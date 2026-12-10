@@ -13,8 +13,9 @@ alias = "/register/anonimous"
 ```
 -->
 
-* `username` `string` - 匿名用户名。空字符串时按当前会话的 `deviceId` 派生。
+* `username` `string` - 由当前会话的 `deviceId` 派生的匿名用户名。
 
 **Returns** `Promise<unknown>`
 
-注册匿名身份。响应体里的 `token` 就是 `MUSIC_A`，session 会自动保存它以及同批下发的 cookie。
+发送匿名注册请求。响应体的 `token` 对应 `MUSIC_A`。
+需要自动派生用户名并保存身份时，使用 `ncm_flows::identity::register_anonymous`。

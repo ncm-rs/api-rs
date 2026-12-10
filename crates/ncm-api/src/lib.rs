@@ -73,7 +73,8 @@ impl Client {
     pub fn playlist_detail(&self) -> generated::playlist_detail::PlaylistDetail {
         generated::playlist_detail::PlaylistDetail::new(self.handle())
     }
-    /// 注册匿名身份。响应体里的 `token` 就是 `MUSIC_A`，session 会自动保存它以及同批下发的 cookie。
+    /** 发送匿名注册请求。响应体的 `token` 对应 `MUSIC_A`。
+    需要自动派生用户名并保存身份时，使用 `ncm_flows::identity::register_anonymous`。*/
     #[cfg(feature = "api-register")]
     pub fn register_anonimous(&self) -> generated::register_anonimous::RegisterAnonimous {
         generated::register_anonimous::RegisterAnonimous::new(self.handle())

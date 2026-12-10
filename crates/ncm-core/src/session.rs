@@ -120,7 +120,8 @@ impl Session {
             .find_map(|name| self.cookie_at(name, now_ms))
     }
 
-    pub(crate) fn has_identity_at(&self, now_ms: u64) -> bool {
+    /// Check for an unexpired identity at the given time in Unix milliseconds.
+    pub fn has_identity_at(&self, now_ms: u64) -> bool {
         IDENTITY_COOKIES
             .iter()
             .any(|name| self.cookie_at(name, now_ms).is_some())

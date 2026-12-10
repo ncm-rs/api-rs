@@ -15,8 +15,6 @@ use crate::types::{
 };
 use crate::util::encode_form;
 
-const REGISTER_ANONYMOUS_PATH: &str = "/api/register/anonimous";
-
 pub struct ClientInner {
     pub(crate) profiles: PlatformProfiles,
     pub(crate) default_platform: Platform,
@@ -262,8 +260,30 @@ impl ClientHandle {
     }
 
     /// Seal, send and decode. Returns the raw decoded response.
-    pub async fn send(&self, mut spec: CallSpec) -> Result<DecodedResponse, Error> {
+    pub async fn send(&self, spec: CallSpec) -> Result<DecodedResponse, Error> {
+        self.send_with_session(|_| Ok(spec), |_, response, _| Ok(response))
+            .await
+    }
+
+    /// Prepare and complete a request within the same session.
+    ///
+    /// Preparation reads a snapshot. Completion receives the final decoded
+    /// response and its receipt time in Unix milliseconds. It runs with the
+    /// session write lock held, after response headers have been applied.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::SessionChanged`] if the originating session is replaced
+    /// before completion. Also propagates preparation, request and completion
+    /// errors.
+    pub async fn send_with_session<T>(
+        &self,
+        prepare: impl FnOnce(&Session) -> Result<CallSpec, Error> + Send,
+        complete: impl FnOnce(&mut Session, DecodedResponse, u64) -> Result<T, Error> + Send,
+    ) -> Result<T, Error> {
         let inner = &self.0;
+        let mut snapshot = inner.session.read().expect("session lock").clone();
+        let spec = prepare(&snapshot)?;
         let platform = spec.platform.unwrap_or(inner.default_platform);
         let profile = inner.profiles.get(platform);
         let effective_envelope = match &spec.envelope {
@@ -271,13 +291,6 @@ impl ClientHandle {
             Some(EnvelopeRef::Custom(_)) => None,
             None => Some(profile.default_envelope),
         };
-        let mut snapshot = inner.session.read().expect("session lock").clone();
-        if spec.path == REGISTER_ANONYMOUS_PATH {
-            let username = spec.params.entry("username".into()).or_default();
-            if username.is_empty() {
-                *username = ncm_crypto::anonymous_username(&snapshot.device_id);
-            }
-        }
         if effective_envelope == Some(EnvelopeId::Xeapi) && snapshot.xeapi.is_none() {
             self.ensure_xeapi_for(&snapshot).await?;
             let session = inner.session.read().expect("session lock");
@@ -335,35 +348,22 @@ impl ClientHandle {
             session.merge_set_cookie_at(&headers, now);
             let decoded = decoded?;
 
-            if spec.path == REGISTER_ANONYMOUS_PATH
-                && let Some(json) = &decoded.json
-                && json.get("code").and_then(serde_json::Value::as_i64) == Some(200)
-                && let Some(token) = json.get("token").and_then(serde_json::Value::as_str)
-                && !token.is_empty()
-            {
-                session.set_cookie("MUSIC_A", token);
+            if is_eapi {
+                // A retry must carry a different NMTID within the same identity.
+                let received_nmtid = session.nmtid_at(now);
+                if can_retry
+                    && !decoded_ok(&decoded)
+                    && received_nmtid.is_some()
+                    && received_nmtid != snapshot.nmtid_at(sent_at)
+                    && session.matches_snapshot(snapshot)
+                {
+                    can_retry = false;
+                    *snapshot = session.clone();
+                    continue;
+                }
+                session.ensure_nmtid_placeholder_at(&*inner.rng, now);
             }
-
-            if !is_eapi {
-                return Ok(decoded);
-            }
-
-            // Retry only when the next request can carry a different NMTID
-            // while keeping the same request identity.
-            let received_nmtid = session.nmtid_at(now);
-            if can_retry
-                && !decoded_ok(&decoded)
-                && received_nmtid.is_some()
-                && received_nmtid != snapshot.nmtid_at(sent_at)
-                && session.matches_snapshot(snapshot)
-            {
-                can_retry = false;
-                *snapshot = session.clone();
-                continue;
-            }
-
-            session.ensure_nmtid_placeholder_at(&*inner.rng, now);
-            return Ok(decoded);
+            return complete(&mut session, decoded, now);
         }
     }
 

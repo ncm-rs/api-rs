@@ -48,7 +48,7 @@ fn eapi_payload(body: &str) -> serde_json::Value {
 }
 
 #[tokio::test]
-async fn typed_registration_persists_the_body_token_and_returns_it() {
+async fn typed_registration_returns_the_body_token() {
     use ncm_crypto::{EAPI_KEY, XeapiServerKey, aes128_ecb_encrypt};
 
     let encrypted = aes128_ecb_encrypt(EAPI_KEY, br#"{"code":200,"token":"anon-token"}"#).unwrap();
@@ -64,29 +64,7 @@ async fn typed_registration_persists_the_body_token_and_returns_it() {
     assert!(!registration.prepare().unwrap().idempotent);
     let data = registration.execute().await.unwrap().into_result().unwrap();
     assert_eq!(data["token"], "anon-token");
-    assert_eq!(
-        client.session().read().unwrap().music_u(),
-        Some("anon-token")
-    );
-}
-
-#[tokio::test]
-async fn registration_uses_the_request_sessions_device_id() {
-    let (log, transport) = capture(r#"{"code":200,"token":"anon-token"}"#);
-    let client = client(transport);
-    client
-        .register_anonimous()
-        .envelope(EnvelopeId::Eapi)
-        .execute()
-        .await
-        .unwrap()
-        .into_result()
-        .unwrap();
-    let captured = log.lock().unwrap();
-    assert_eq!(
-        eapi_payload(&captured[0].body)["username"],
-        ncm_crypto::anonymous_username(&client.device_id()),
-    );
+    assert!(!client.has_identity());
 }
 
 #[tokio::test]

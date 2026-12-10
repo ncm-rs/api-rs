@@ -9,7 +9,7 @@
 
 ## 代码与协议
 
-- 单请求接口通过 `docs/api/` 和 `ncm-gen` 生成 builder。依赖前一步结果的流程放在 `ncm-flows`。
+- 单请求接口通过 `docs/api/` 和 `ncm-gen` 生成 builder。依赖前一步结果的流程，以及端点专属的会话参数派生和响应处理，放在 `ncm-flows`。
 - `ncm-core` 负责会话、信封和业务错误。Transport 收发字节，返回 HTTP 状态、响应头和原始正文。新增 transport 要保持这条边界。
 - 沿用现有类型和入口。新增公开 API、元数据或依赖时，在 PR 说明当前调用场景、兼容性影响和新增依赖对最低 Rust 版本的影响。
 - 写接口在 spec 声明 `idempotent = false`。raw 调用默认发送一次，只有可以安全重放的操作才开启重试。

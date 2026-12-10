@@ -1,0 +1,21 @@
+# Normalize line endings so generated files and diffs are stable across platforms.
+* text=auto eol=lf
+
+# Generated sources are committed (part of the published crate), but GitHub
+# collapses their diffs by default. They stay reviewable via `git diff` and are
+# verified in CI with `cargo run -p ncm-gen -- --check`.
+crates/ncm-api/src/generated/** linguist-generated=true
+openapi/openapi.json linguist-generated=true
+
+# Reviewable inputs: keep them as normal text.
+*.rs text eol=lf
+*.md text eol=lf
+*.toml text eol=lf
+*.json text eol=lf
+
+# Binary artifacts that may appear locally or in release packaging.
+*.so binary
+*.dylib binary
+*.dll binary
+*.a binary
+*.rlib binary

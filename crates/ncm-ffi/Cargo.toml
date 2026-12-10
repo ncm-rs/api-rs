@@ -1,0 +1,25 @@
+[package]
+name = "ncm-ffi"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Typed UniFFI surface for the NCM API crates"
+
+[lib]
+name = "ncm_ffi"
+crate-type = ["cdylib", "lib"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+
+[dependencies]
+ncm-core = { path = "../ncm-core" }
+ncm-api = { path = "../ncm-api" }
+ncm-flows = { path = "../ncm-flows" }
+ncm-transport-reqwest = { path = "../ncm-transport-reqwest" }
+uniffi = { workspace = true, features = ["cli"] }
+thiserror.workspace = true
+serde_json.workspace = true
+tokio = { version = "1", features = ["rt-multi-thread"] }

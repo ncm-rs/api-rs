@@ -1,0 +1,27 @@
+[package]
+name = "ncm-crypto"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Wire-format cryptography for the NetEase Cloud Music private API (weapi / eapi / xeapi)"
+
+[dependencies]
+aes = "0.8"
+cbc = "0.1"
+ecb = "0.1"
+cipher = { version = "0.4", features = ["alloc"] }
+md-5 = "0.10"
+sha2 = "0.10"
+hmac = "0.12"
+rsa = { version = "0.9", features = ["pem"] }
+num-bigint-dig = "0.8"
+x25519-dalek = { version = "2", features = ["static_secrets"] }
+aes-gcm = "0.10"
+base64.workspace = true
+hex.workspace = true
+rand = "0.8"
+flate2 = "1"
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true

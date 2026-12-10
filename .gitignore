@@ -1,0 +1,45 @@
+# ---- Rust build output -----------------------------------------------------
+/target/
+*.rs.bk
+*.pdb
+
+# Local CARGO_HOME, only used when the global one is not writable.
+/.cargo-home/
+
+# ---- Generated language bindings -------------------------------------------
+# Python now, Kotlin/Swift later. Release artifacts, never sources.
+# Also holds bindings/distill: the local reference corpus, intentionally not in git.
+# Regenerate with:
+#   cargo run -p ncm-ffi --bin uniffi-bindgen -- generate \
+#       --library target/debug/libncm_ffi.so --language python --out-dir bindings/python
+/bindings/
+
+# Bytecode from the committed smoke test (tests/python).
+__pycache__/
+*.pyc
+
+# Local Python environments used to run the smoke test.
+/.venv/
+/venv/
+
+# ---- Coverage / profiling --------------------------------------------------
+/coverage/
+lcov.info
+tarpaulin-report.html
+*.profraw
+perf.data
+perf.data.old
+flamegraph.svg
+
+# ---- Editors / OS ----------------------------------------------------------
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ---- Local environment -----------------------------------------------------
+.env
+.env.*
+!.env.example

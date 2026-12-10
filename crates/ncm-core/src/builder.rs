@@ -1,0 +1,159 @@
+use std::borrow::Cow;
+use std::future::Future;
+use std::str::FromStr;
+
+use http::{HeaderMap, HeaderName, HeaderValue};
+
+use crate::client::{ApiResponse, ClientHandle};
+use crate::envelope::{Envelope, EnvelopeRef};
+use crate::error::Error;
+use crate::types::{AntiCheat, CallSpec, DecodeKind, EnvelopeId, Platform, RequestParams};
+
+/// Base trait implemented by every generated builder.
+///
+/// Per-API traits (`SongUrlV1Setters`, ...) extend this with typed setters. The
+/// per-endpoint facts that the pipeline needs are associated constants, so a
+/// call never allocates or copies an "API metadata" struct: `prepare()`
+/// assembles a [`CallSpec`] straight from `const`s.
+pub trait RequestBuilder: Sized {
+    type Params: RequestParams + 'static;
+    type Response: serde::de::DeserializeOwned + Send + 'static;
+
+    /// Stable identifier used in errors and logs.
+    const LABEL: &'static str;
+    /// Logical NCM path, always `/api/...`.
+    const PATH: &'static str;
+    const METHOD: http::Method;
+    /// Default envelope; a call-site override replaces it.
+    const ENVELOPE: EnvelopeId;
+    /// Source platform; selects the runtime fingerprint.
+    const PLATFORM: Platform;
+    const DECODE: DecodeKind;
+    const ANTI_CHEAT: AntiCheat;
+    const IDEMPOTENT: bool;
+
+    fn params(&self) -> &Self::Params;
+    fn params_mut(&mut self) -> &mut Self::Params;
+    fn envelope_override(&mut self) -> &mut Option<EnvelopeRef>;
+    fn envelope_ref(&self) -> &Option<EnvelopeRef>;
+    fn extra_headers(&mut self) -> &mut HeaderMap;
+    fn extra_headers_ref(&self) -> &HeaderMap;
+    fn client(&self) -> &ClientHandle;
+
+    fn label(&self) -> &'static str {
+        Self::LABEL
+    }
+
+    fn platform(&self) -> Platform {
+        Self::PLATFORM
+    }
+
+    fn decode(&self) -> DecodeKind {
+        Self::DECODE
+    }
+
+    fn anti_cheat(&self) -> AntiCheat {
+        Self::ANTI_CHEAT
+    }
+
+    /// Override the envelope for this one call.
+    fn envelope(mut self, id: EnvelopeId) -> Self {
+        *self.envelope_override() = Some(EnvelopeRef::Id(id));
+        self
+    }
+
+    /// Override with a caller-provided envelope implementation.
+    fn envelope_with(mut self, envelope: std::sync::Arc<dyn Envelope>) -> Self {
+        *self.envelope_override() = Some(EnvelopeRef::Custom(envelope));
+        self
+    }
+
+    /// Attach an extra request header (anti-cheat token, X-Real-IP, ...).
+    fn header_str(mut self, name: &str, value: &str) -> Self {
+        if let (Ok(name), Ok(value)) = (HeaderName::from_str(name), HeaderValue::from_str(value)) {
+            self.extra_headers().insert(name, value);
+        }
+        self
+    }
+
+    /// Lower to the transport-independent call description. Pure: no I/O and no
+    /// session mutation.
+    fn prepare(&self) -> Result<CallSpec, Error> {
+        Ok(CallSpec {
+            label: Cow::Borrowed(Self::LABEL),
+            path: Cow::Borrowed(Self::PATH),
+            method: Self::METHOD.clone(),
+            envelope: Some(
+                self.envelope_ref()
+                    .clone()
+                    .unwrap_or(EnvelopeRef::Id(Self::ENVELOPE)),
+            ),
+            platform: Some(Self::PLATFORM),
+            params: self.params().encode()?,
+            headers: self.extra_headers_ref().clone(),
+            decode: Self::DECODE,
+            anti_cheat: Self::ANTI_CHEAT,
+            idempotent: Self::IDEMPOTENT,
+        })
+    }
+
+    /// Send and return the decoded envelope body without interpreting it.
+    fn execute_raw(
+        self,
+    ) -> impl Future<Output = Result<crate::client::DecodedResponse, Error>> + Send
+    where
+        Self: Send + 'static,
+    {
+        let client = self.client().clone();
+        async move {
+            let spec = self.prepare()?;
+            client.send(spec).await
+        }
+    }
+
+    /// For `DecodeKind::Redirect` endpoints: return the 302 `Location`.
+    fn execute_location(self) -> impl Future<Output = Result<String, Error>> + Send
+    where
+        Self: Send + 'static,
+    {
+        let client = self.client().clone();
+        async move {
+            let spec = self.prepare()?;
+            let decoded = client.send(spec).await?;
+            decoded
+                .location
+                .ok_or_else(|| Error::Decode("expected a 302 Location header".into()))
+        }
+    }
+
+    /// Seal, send, decode.
+    fn execute(self) -> impl Future<Output = Result<ApiResponse<Self::Response>, Error>> + Send
+    where
+        Self: Send + 'static,
+    {
+        let client = self.client().clone();
+        async move {
+            let spec = self.prepare()?;
+            client.execute(spec).await
+        }
+    }
+}
+
+/// Object-safe view over a builder, for dynamic dispatch.
+pub trait DynRequestBuilder: Send {
+    fn label(&self) -> &'static str;
+    fn prepare(&self) -> Result<CallSpec, Error>;
+}
+
+impl<T> DynRequestBuilder for T
+where
+    T: RequestBuilder + Send,
+{
+    fn label(&self) -> &'static str {
+        RequestBuilder::label(self)
+    }
+
+    fn prepare(&self) -> Result<CallSpec, Error> {
+        RequestBuilder::prepare(self)
+    }
+}

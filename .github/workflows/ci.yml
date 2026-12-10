@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  checks:
+    name: fmt / clippy / test / codegen
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2.9.3
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Test
+        run: cargo test --workspace
+      - name: Generated code is up to date
+        run: cargo run -p ncm-gen -- --check
+
+  features:
+    name: feature ${{ matrix.features }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - features: ""
+          - features: api-song
+          - features: api-search
+          - features: api-playlist
+          - features: api-user
+          - features: api-comment
+          - features: api-register
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2.9.3
+      - name: Check feature combination
+        env:
+          FEATURES: ${{ matrix.features }}
+        run: |
+          if [ -z "$FEATURES" ]; then
+            cargo check -p ncm-api --no-default-features
+          else
+            cargo check -p ncm-api --no-default-features --features "$FEATURES"
+          fi
+
+  ffi:
+    name: UniFFI / Python
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: Swatinem/rust-cache@v2.9.3
+      - name: Build cdylib
+        run: cargo build -p ncm-ffi
+      - name: Generate Python bindings and smoke test
+        run: |
+          cargo run -p ncm-ffi --bin uniffi-bindgen -- generate \
+            --library target/debug/libncm_ffi.so \
+            --language python \
+            --out-dir bindings/python
+          cp target/debug/libncm_ffi.so bindings/python/
+          python3 tests/python/smoke_test.py

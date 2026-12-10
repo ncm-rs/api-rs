@@ -1,0 +1,230 @@
+# ncm-api-rs
+
+一个非官方、类型化的 Rust 网易云音乐（NCM）私有 API 客户端。
+
+- **类型化 builder**，由手写 Markdown 文档生成
+- **`weapi` / `eapi` / `xeapi`** 信封，包含 xeapi 的 X25519 握手
+- **可替换 transport**（自带 `reqwest` + rustls 实现；core 只处理字节）
+- **身份与会话**：匿名注册、cookie/device 持久化、NMTID 处理
+- **多步流程**放在 `ncm-flows`
+- **实验性 UniFFI 绑定**与生成的 OpenAPI
+
+> **非官方，且尚不稳定。** 本项目与网易无关联，使用的是无公开承诺的私有接口，
+> 上游随时可能变更。请在所在司法辖区确认合规后再使用。
+
+## 状态
+
+Pre-1.0。目前实现了 8 个接口，其中 eapi、xeapi、匿名注册与下载地址已对真实上游验证；
+公开的 Rust API 仍可能在 minor 版本中变化。MSRV 为 Rust 1.85。
+
+| 领域 | 状态 |
+| --- | --- |
+| 信封 | `weapi`、`eapi`、`xeapi`、明文 `api` |
+| xeapi 握手 | `/api/bsr/sk/get` 已实现并验证 |
+| Transport | `reqwest` + rustls，不跟随重定向、不管理 cookie、不自动解压 |
+| 身份 | 匿名注册、`MUSIC_A` / `MUSIC_U`、`NMTID` |
+| 会话 | JSON 导出/导入（device id、cookie、xeapi 会话） |
+| FFI | 类型化 UniFFI facade，Python 冒烟测试，实验性 |
+| OpenAPI | 与 Rust 代码由同一份文档生成 |
+
+已实现接口：
+
+`song.url`、`song.url.v1`、`song.download.url`、`search.get`、
+`playlist.detail`、`user.account`、`comment.add`、`register.anonimous`。
+
+## 安装
+
+尚未发布到 crates.io，从源码构建：
+
+```bash
+git clone <repository>
+cd ncm-api-rs
+cargo build --workspace
+```
+
+在其他 crate 中使用：
+
+```toml
+[dependencies]
+ncm-api = { path = "crates/ncm-api" }
+ncm-core = { path = "crates/ncm-core" }
+ncm-flows = { path = "crates/ncm-flows" }
+ncm-transport-reqwest = { path = "crates/ncm-transport-reqwest" }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+```
+
+## 快速开始
+
+```rust
+use ncm_api::prelude::*;
+use ncm_api::{Client, Level};
+use ncm_transport_reqwest::ReqwestTransport;
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let core = ncm_core::Client::builder()
+        .transport(ReqwestTransport::new()?)
+        .build();
+    let client = Client::from_core(core);
+
+    // 公开接口用匿名身份即可。
+    ncm_flows::identity::ensure_anonymous(&client).await?;
+
+    let items = client
+        .song_url_v1()
+        .ids([33894312])
+        .level(Level::Exhigh)
+        .execute()
+        .await?
+        .into_result()?;
+
+    println!("{:?}", items.first().and_then(|item| item.url.as_deref()));
+    Ok(())
+}
+```
+
+持久化会话，下一次启动复用同一个设备身份：
+
+```rust
+let saved = client.session().read().unwrap().to_json()?;
+// ... 下次启动
+let session = ncm_core::Session::from_json(&saved)?;
+*client.session().write().unwrap() = session;
+```
+
+### 调用未注册的接口
+
+```rust
+use ncm_core::EnvelopeId;
+
+let response: ncm_core::ApiResponse<serde_json::Value> = client
+    .raw("/api/some/new/endpoint")
+    .param("id", "1")
+    .envelope(EnvelopeId::Eapi)
+    .execute()
+    .await?;
+```
+
+`raw` 与 typed API 共用同一条 pipeline：cookie、device id、CSRF、NMTID、xeapi 会话、
+错误归一化。
+
+## FFI（实验性）
+
+`ncm-ffi` 提供类型化的阻塞 facade，内部持有 Tokio runtime，因此不能在已有的 runtime
+线程中调用。绑定不提交进仓库，由生成器产出。
+
+```bash
+cargo build -p ncm-ffi
+cargo run -p ncm-ffi --bin uniffi-bindgen -- generate \
+    --library target/debug/libncm_ffi.so --language python --out-dir bindings/python
+cp target/debug/libncm_ffi.so bindings/python/
+python3 tests/python/smoke_test.py
+```
+
+```python
+import ncm_ffi
+
+client = ncm_ffi.NcmClient("pc")
+client.ensure_anonymous()
+
+saved = client.export_session()
+restored = ncm_ffi.NcmClient("pc")
+restored.import_session(saved)
+
+items = restored.song_url(ncm_ffi.SongUrlArgs(id=[33894312], br=None))
+print(items[0].url)
+```
+
+FFI 面是精选的，且仍是 pre-1.0，尚未覆盖全部接口。
+
+## 文档即源
+
+`docs/api/` 是 API 面的事实来源：
+
+```
+docs/api/
+├── song.md                 一个 category 一页，每个接口一个 `##` 小节
+├── search.md
+├── ...
+├── enums/                  一个枚举一页
+└── structs/                一个响应结构一页
+```
+
+可见部分是 Electron 风格的 Markdown（标题、参数 bullet、Returns）。prose 表达不了的
+协议元数据放在紧跟标题的隐藏 TOML 块里：
+
+````markdown
+## `song.url.v1()`
+
+<!--
+```TOML ncm
+path = "/api/song/enhance/player/url/v1"
+envelope = "xeapi"
+platforms = ["android"]
+auth = "anonymous"
+```
+-->
+
+* `ids` `number[]` - 音乐 id，可传多个。
+* `level` `string` - 音质等级。
+
+**Returns** `Promise<SongUrlItem[]>`
+````
+
+`cargo run -p ncm-gen` 会重新生成 Rust crate 与 `openapi/openapi.json`。
+模板和元数据规则见 [`docs/styleguide.md`](docs/styleguide.md)。
+
+## 项目结构
+
+```
+crates/
+├── ncm-core                pipeline、信封、session、transport trait
+├── ncm-crypto              weapi / eapi / xeapi 算法
+├── ncm-transport-reqwest   真实 HTTPS transport
+├── ncm-api                 生成的 builder、类型、Client
+├── ncm-flows               多步操作（身份、下载地址）
+├── ncm-ffi                 UniFFI facade
+└── ncm-gen                 文档 -> Rust + OpenAPI 生成器
+docs/api/                   API 参考（事实来源）
+openapi/openapi.json        生成的 OpenAPI 3.1
+```
+
+## 开发
+
+```bash
+cargo test --workspace
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo run -p ncm-gen -- --check
+```
+
+CI 还会跑 feature 矩阵与 Python FFI 冒烟测试。
+
+生成物提交进仓库，并由 `rustfmt` 格式化；不要手改
+`crates/ncm-api/src/generated/**` 或 `openapi/openapi.json`。
+
+真实上游示例（需要网络；`460 cheating` 表示出口 IP 被上游风控）：
+
+```bash
+cargo run -p ncm-api --example real_search -- 海阔天空
+cargo run -p ncm-api --example real_song_url_v1 -- 33894312
+cargo run -p ncm-flows --example real_download_url -- 33894312
+cargo run -p ncm-flows --example real_register
+```
+
+仓库约定见 [`AGENTS.md`](AGENTS.md)，文档格式见 [`docs/styleguide.md`](docs/styleguide.md)。
+
+## 尚未实现
+
+- 登录流程（二维码、手机号/邮箱）
+- 易盾 v3 provider；v2 需要宿主注入
+- 上传 / NOS 直传 / NCBL 听歌打卡
+- 提供生成 OpenAPI 的 HTTP server
+- FFI facade 由文档生成；Kotlin/Swift 绑定的 CI
+- 全量接口覆盖（参考语料约 449 个，目前实现 8 个）
+
+## 许可证
+
+MIT，见 [`LICENSE`](LICENSE)。
+
+本项目是独立客户端，不附带任何网易资产或凭证。

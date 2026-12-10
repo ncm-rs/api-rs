@@ -9,9 +9,10 @@ use crate::session::Session;
 use crate::types::{CallSpec, Clock, EnvelopeId, Profile, Rng};
 use crate::util::{encode_form, urlencode};
 
-/// Everything an envelope may read while sealing / opening one call.
+/// Everything an envelope may read while sealing or opening one request.
 pub struct CallContext<'a> {
     pub profile: &'a Profile,
+    /// Snapshot of the session that owns this request.
     pub session: &'a RwLock<Session>,
     pub clock: &'a dyn Clock,
     pub rng: &'a dyn Rng,
@@ -98,7 +99,7 @@ fn base_headers(ctx: &CallContext<'_>) -> HeaderMap {
     let session = ctx.session.read().expect("session lock");
     headers.insert(
         http::header::COOKIE,
-        HeaderValue::from_str(&session.cookie_header(ctx.profile))
+        HeaderValue::from_str(&session.cookie_header_at(ctx.profile, ctx.clock.now_ms()))
             .unwrap_or(HeaderValue::from_static("")),
     );
     headers
@@ -147,6 +148,10 @@ fn body_or_decrypted(body: Bytes) -> Result<Bytes, Error> {
     }
     match ncm_crypto::eapi_decrypt_body(trimmed) {
         Ok(plain) => Ok(Bytes::from(plain)),
+        Err(
+            error @ (ncm_crypto::CryptoError::Gzip(_)
+            | ncm_crypto::CryptoError::ResponseTooLarge { .. }),
+        ) => Err(error.into()),
         Err(_) => Ok(body),
     }
 }
@@ -207,7 +212,10 @@ impl Envelope for WeapiEnvelope {
         let session = ctx.session.read().expect("session lock");
         data.insert(
             "csrf_token".into(),
-            serde_json::Value::String(session.csrf.clone().unwrap_or_default()),
+            session
+                .csrf_at(ctx.clock.now_ms())
+                .unwrap_or_default()
+                .into(),
         );
         drop(session);
         for (k, v) in &spec.params {
@@ -266,18 +274,18 @@ impl EapiEnvelope {
         header.insert("resolution".into(), "1920x1080".into());
         header.insert(
             "__csrf".into(),
-            session.csrf.clone().unwrap_or_default().into(),
+            session.csrf_at(now).unwrap_or_default().into(),
         );
         header.insert("channel".into(), ctx.profile.channel.into());
         header.insert("requestId".into(), request_id.into());
-        if let Some(v) = session.cookies.get("MUSIC_U") {
-            header.insert("MUSIC_U".into(), v.clone().into());
+        if let Some(v) = session.cookie_at("MUSIC_U", now) {
+            header.insert("MUSIC_U".into(), v.into());
         }
-        if let Some(v) = session.cookies.get("MUSIC_A") {
-            header.insert("MUSIC_A".into(), v.clone().into());
+        if let Some(v) = session.cookie_at("MUSIC_A", now) {
+            header.insert("MUSIC_A".into(), v.into());
         }
-        if let Some(v) = &session.nmtid {
-            header.insert("NMTID".into(), v.clone().into());
+        if let Some(v) = session.nmtid_at(now) {
+            header.insert("NMTID".into(), v.into());
         }
         serde_json::Value::Object(header)
     }
@@ -358,10 +366,10 @@ impl XeapiEnvelope {
             HeaderValue::from_str(&ctx.clock.now_ms().to_string())
                 .unwrap_or(HeaderValue::from_static("0")),
         );
-        if let Some(music_u) = session.cookies.get("MUSIC_U") {
-            if let Ok(v) = HeaderValue::from_str(music_u) {
-                headers.insert("x-music-u", v);
-            }
+        if let Some(music_u) = session.cookie_at("MUSIC_U", ctx.clock.now_ms())
+            && let Ok(v) = HeaderValue::from_str(music_u)
+        {
+            headers.insert("x-music-u", v);
         }
         headers
     }

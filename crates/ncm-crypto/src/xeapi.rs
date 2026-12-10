@@ -11,6 +11,7 @@ use x25519_dalek::{PublicKey, StaticSecret};
 use crate::{
     CryptoError, EAPI_KEY, XEAPI_SIGN_KEY, XEAPI_STATIC_KEY, aes128_ecb_decrypt,
     aes128_ecb_encrypt, aes256_ecb_decrypt, aes256_ecb_encrypt, b64, b64_decode_loose, b64url,
+    decode_response_body,
 };
 
 type HmacSha256 = Hmac<Sha256>;
@@ -172,18 +173,12 @@ fn seal_s(input: &XeapiSealInput<'_>) -> Result<String, CryptoError> {
 ///
 /// xeapi responses are raw ciphertext bytes (unlike eapi's `e_r=true`, which is
 /// hex-encoded).
+///
+/// # Errors
+///
+/// Returns an error if decoding fails or the decoded body exceeds 128 MiB.
 pub fn xeapi_decrypt_response_bytes(body: &[u8]) -> Result<Vec<u8>, CryptoError> {
-    let mut plain = aes128_ecb_decrypt(EAPI_KEY, body)?;
-    if plain.starts_with(&[0x1f, 0x8b]) {
-        use std::io::Read;
-        let mut decoder = flate2::read::GzDecoder::new(plain.as_slice());
-        let mut out = Vec::new();
-        decoder
-            .read_to_end(&mut out)
-            .map_err(|e| CryptoError::Gzip(e.to_string()))?;
-        plain = out;
-    }
-    Ok(plain)
+    decode_response_body(aes128_ecb_decrypt(EAPI_KEY, body)?)
 }
 
 /// Hex variant, kept for traffic-debugging and `e_r=true` style bodies.

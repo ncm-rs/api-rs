@@ -1,6 +1,8 @@
 use md5::{Digest, Md5};
 
-use crate::{CryptoError, EAPI_KEY, EAPI_SEP, aes128_ecb_decrypt, aes128_ecb_encrypt};
+use crate::{
+    CryptoError, EAPI_KEY, EAPI_SEP, aes128_ecb_decrypt, aes128_ecb_encrypt, decode_response_body,
+};
 
 /// Seal a logical `uri` + JSON payload into an eapi `params` hex string.
 pub fn eapi_seal(uri: &str, json: &str) -> Result<String, CryptoError> {
@@ -19,16 +21,10 @@ pub fn eapi_decrypt(hex_body: &str) -> Result<Vec<u8>, CryptoError> {
 
 /// Decrypt an eapi response body, transparently handling the optional gzip layer
 /// used when the client advertises `x-aeapi`.
+///
+/// # Errors
+///
+/// Returns an error if decoding fails or the decoded body exceeds 128 MiB.
 pub fn eapi_decrypt_body(hex_body: &str) -> Result<Vec<u8>, CryptoError> {
-    let mut plain = eapi_decrypt(hex_body)?;
-    if plain.starts_with(&[0x1f, 0x8b]) {
-        use std::io::Read;
-        let mut decoder = flate2::read::GzDecoder::new(plain.as_slice());
-        let mut out = Vec::new();
-        decoder
-            .read_to_end(&mut out)
-            .map_err(|e| CryptoError::Gzip(e.to_string()))?;
-        plain = out;
-    }
-    Ok(plain)
+    decode_response_body(eapi_decrypt(hex_body)?)
 }

@@ -305,7 +305,7 @@ impl NcmClient {
                 message: "session has an empty deviceId".into(),
             });
         }
-        *self.client.session().write().expect("session lock") = session;
+        self.client.replace_session(session);
         Ok(())
     }
 

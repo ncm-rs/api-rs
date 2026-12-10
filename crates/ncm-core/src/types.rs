@@ -329,9 +329,8 @@ pub struct OsRngImpl;
 
 impl Rng for OsRngImpl {
     fn fill(&self, buf: &mut [u8]) {
-        use std::io::Read;
-        let mut f = std::fs::File::open("/dev/urandom").expect("/dev/urandom");
-        f.read_exact(buf).expect("read /dev/urandom");
+        use rand::RngCore;
+        rand::rngs::OsRng.fill_bytes(buf);
     }
 }
 

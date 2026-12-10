@@ -3,8 +3,8 @@ use std::sync::{Arc, Mutex};
 use bytes::Bytes;
 use http::{HeaderMap, HeaderValue, Response, StatusCode};
 use ncm_core::{
-    AntiCheat, ApiResponse, CallSpec, Client, Clock, DecodeKind, EnvelopeId, EnvelopeRef,
-    MockTransport, Platform, Rng,
+    AntiCheat, ApiResponse, BoxFuture, CallSpec, Client, Clock, DecodeKind, EnvelopeId,
+    EnvelopeRef, Error, MockTransport, Platform, Rng, Session, Transport, TransportError,
 };
 use ncm_crypto::{EAPI_KEY, XeapiServerKey, aes128_ecb_encrypt, eapi_decrypt};
 
@@ -533,4 +533,127 @@ async fn tolerates_duplicated_json_objects() {
     let decoded = client.raw("/api/duplicated").execute_raw().await.unwrap();
 
     assert_eq!(decoded.json.unwrap()["code"], 400);
+}
+
+#[tokio::test]
+async fn raw_post_retry_is_opt_in() {
+    for (idempotent, expected) in [(false, 1), (true, 2)] {
+        let attempts = Arc::new(Mutex::new(0));
+        let calls = Arc::clone(&attempts);
+        let transport = MockTransport::new(move |request| {
+            assert_eq!(request.method(), http::Method::POST);
+            let mut calls = calls.lock().unwrap();
+            *calls += 1;
+            if *calls == 1 {
+                Response::builder()
+                    .header(http::header::SET_COOKIE, "NMTID=ready; Path=/")
+                    .body(Bytes::from_static(br#"{"code":403}"#))
+                    .unwrap()
+            } else {
+                Response::new(Bytes::from_static(br#"{"code":200}"#))
+            }
+        });
+        let client = client(transport);
+        let mut call = client.raw("/api/example");
+        if idempotent {
+            call = call.idempotent(true);
+        }
+        call.execute_raw().await.unwrap();
+        assert_eq!(*attempts.lock().unwrap(), expected);
+    }
+}
+
+#[tokio::test]
+async fn eapi_retries_after_x_nmtid_replaces_placeholder() {
+    let attempts = Arc::new(Mutex::new(0));
+    let calls = Arc::clone(&attempts);
+    let transport = MockTransport::new(move |request| {
+        let mut calls = calls.lock().unwrap();
+        *calls += 1;
+        if *calls == 1 {
+            assert!(
+                request.headers()["cookie"]
+                    .to_str()
+                    .unwrap()
+                    .contains("NMTID=00O")
+            );
+            Response::builder()
+                .header("x-nmtid", "from-server")
+                .body(Bytes::from_static(br#"{"code":403}"#))
+                .unwrap()
+        } else {
+            let cookie = request.headers()["cookie"].to_str().unwrap();
+            assert_eq!(cookie.matches("NMTID=").count(), 1);
+            assert!(cookie.contains("NMTID=from-server"));
+            Response::new(Bytes::from_static(br#"{"code":200}"#))
+        }
+    });
+    let client = client(transport);
+    client
+        .session()
+        .write()
+        .unwrap()
+        .ensure_nmtid_placeholder(&ZeroRng);
+    let response = client
+        .raw("/api/example")
+        .idempotent(true)
+        .execute_raw()
+        .await
+        .unwrap();
+    assert_eq!(response.json.unwrap()["code"], 200);
+    assert_eq!(*attempts.lock().unwrap(), 2);
+}
+
+#[tokio::test]
+async fn response_cannot_update_a_restored_session() {
+    struct DelayedResponse {
+        started: Arc<tokio::sync::Notify>,
+        release: Arc<tokio::sync::Notify>,
+    }
+
+    impl Transport for DelayedResponse {
+        fn execute<'a>(
+            &'a self,
+            _request: http::Request<Bytes>,
+        ) -> BoxFuture<'a, Result<Response<Bytes>, TransportError>> {
+            Box::pin(async move {
+                self.started.notify_one();
+                self.release.notified().await;
+                Ok(Response::builder()
+                    .header(
+                        http::header::SET_COOKIE,
+                        "MUSIC_U=previous-response; Path=/",
+                    )
+                    .body(Bytes::from_static(br#"{"code":200}"#))
+                    .unwrap())
+            })
+        }
+    }
+
+    let started = Arc::new(tokio::sync::Notify::new());
+    let release = Arc::new(tokio::sync::Notify::new());
+    let client = Client::builder()
+        .transport(DelayedResponse {
+            started: Arc::clone(&started),
+            release: Arc::clone(&release),
+        })
+        .build();
+    client
+        .session()
+        .write()
+        .unwrap()
+        .set_cookie("MUSIC_U", "restored");
+    let saved = client.session().read().unwrap().to_json().unwrap();
+
+    let call = client.raw("/api/example").envelope(EnvelopeId::Plain);
+    let in_flight = tokio::spawn(call.execute_raw());
+    started.notified().await;
+    *client.session().write().unwrap() = Session::from_json(&saved).unwrap();
+    release.notify_one();
+
+    assert!(matches!(
+        in_flight.await.unwrap(),
+        Err(Error::SessionChanged)
+    ));
+    assert_eq!(client.session().read().unwrap().music_u(), Some("restored"));
 }

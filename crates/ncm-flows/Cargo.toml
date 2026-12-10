@@ -9,7 +9,6 @@ description = "Multi-step NCM flows that do not fit a single request builder"
 [dependencies]
 ncm-api = { path = "../ncm-api" }
 ncm-core = { path = "../ncm-core" }
-ncm-crypto = { path = "../ncm-crypto" }
 
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

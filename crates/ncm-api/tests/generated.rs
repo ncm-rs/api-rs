@@ -48,6 +48,63 @@ fn eapi_payload(body: &str) -> serde_json::Value {
 }
 
 #[tokio::test]
+async fn typed_registration_persists_the_body_token_and_returns_it() {
+    use ncm_crypto::{EAPI_KEY, XeapiServerKey, aes128_ecb_encrypt};
+
+    let encrypted = aes128_ecb_encrypt(EAPI_KEY, br#"{"code":200,"token":"anon-token"}"#).unwrap();
+    let client = client(ncm_core::MockTransport::new(move |_| {
+        Response::new(Bytes::copy_from_slice(&encrypted))
+    }));
+    client.session().write().unwrap().set_xeapi(XeapiServerKey {
+        public_key: [7; 32],
+        version: "9.5.61".into(),
+        sk: "key".into(),
+    });
+    let registration = client.register_anonimous().username("fixture");
+    assert!(!registration.prepare().unwrap().idempotent);
+    let data = registration.execute().await.unwrap().into_result().unwrap();
+    assert_eq!(data["token"], "anon-token");
+    assert_eq!(
+        client.session().read().unwrap().music_u(),
+        Some("anon-token")
+    );
+}
+
+#[tokio::test]
+async fn registration_uses_the_request_sessions_device_id() {
+    let (log, transport) = capture(r#"{"code":200,"token":"anon-token"}"#);
+    let client = client(transport);
+    client
+        .register_anonimous()
+        .envelope(EnvelopeId::Eapi)
+        .execute()
+        .await
+        .unwrap()
+        .into_result()
+        .unwrap();
+    let captured = log.lock().unwrap();
+    assert_eq!(
+        eapi_payload(&captured[0].body)["username"],
+        ncm_crypto::anonymous_username(&client.device_id()),
+    );
+}
+
+#[tokio::test]
+async fn error_payload_shape_keeps_the_api_error_code() {
+    let (_, transport) = capture(r#"{"code":301,"msg":"login required","data":{}}"#);
+    let response = client(transport)
+        .song_url()
+        .ids([1])
+        .execute()
+        .await
+        .unwrap();
+    assert!(matches!(
+        response.into_result(),
+        Err(Error::AuthRequired { code: 301 })
+    ));
+}
+
+#[tokio::test]
 async fn csv_params_are_joined() {
     let (log, transport) = capture(r#"{"code":200,"data":[{"id":1,"url":null}]}"#);
     let client = client(transport);

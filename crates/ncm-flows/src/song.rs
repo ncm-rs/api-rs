@@ -4,8 +4,9 @@ use ncm_core::Error;
 
 /// Resolve a download URL for one track.
 ///
-/// `None` in the result means the upstream returned no URL, which normally
-/// indicates a trial/region/fee restriction rather than a protocol error.
+/// # Errors
+///
+/// Returns [`Error::Decode`] if the upstream omits the URL.
 pub async fn download_url(
     client: &Client,
     song_id: u64,

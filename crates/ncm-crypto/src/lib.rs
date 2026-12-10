@@ -15,6 +15,7 @@ use aes::{Aes128, Aes256};
 use base64::Engine;
 use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
 use ecb::cipher::block_padding::Pkcs7;
+use std::io::Read;
 
 pub mod anonymous;
 pub mod eapi;
@@ -72,10 +73,53 @@ pub enum CryptoError {
     Utf8(#[from] std::string::FromUtf8Error),
     #[error("gzip: {0}")]
     Gzip(String),
+    #[error("decoded response body exceeds the {limit}-byte limit")]
+    ResponseTooLarge { limit: usize },
     #[error("json: {0}")]
     Json(String),
     #[error("plaintext too large for RSA modulus")]
     MessageTooLarge,
+}
+
+const MAX_DECODED_RESPONSE_BYTES: usize = 128 * 1024 * 1024;
+
+fn decode_response_body(plain: Vec<u8>) -> Result<Vec<u8>, CryptoError> {
+    decode_response_body_with_limit(plain, MAX_DECODED_RESPONSE_BYTES)
+}
+
+fn decode_response_body_with_limit(plain: Vec<u8>, limit: usize) -> Result<Vec<u8>, CryptoError> {
+    let body = if plain.starts_with(&[0x1f, 0x8b]) {
+        let mut body = Vec::new();
+        flate2::read::GzDecoder::new(plain.as_slice())
+            .take(limit as u64 + 1)
+            .read_to_end(&mut body)
+            .map_err(|error| CryptoError::Gzip(error.to_string()))?;
+        body
+    } else {
+        plain
+    };
+    if body.len() > limit {
+        return Err(CryptoError::ResponseTooLarge { limit });
+    }
+    Ok(body)
+}
+
+#[cfg(test)]
+#[test]
+fn decoded_size_limit_applies_at_the_gzip_boundary() {
+    use std::io::Write;
+
+    let mut encoder = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+    encoder.write_all(b"body").unwrap();
+    let compressed = encoder.finish().unwrap();
+    assert_eq!(
+        decode_response_body_with_limit(compressed.clone(), 4).unwrap(),
+        b"body"
+    );
+    assert!(matches!(
+        decode_response_body_with_limit(compressed, 3),
+        Err(CryptoError::ResponseTooLarge { limit: 3 }),
+    ));
 }
 
 pub(crate) fn key16(key: &[u8]) -> Result<[u8; 16], CryptoError> {

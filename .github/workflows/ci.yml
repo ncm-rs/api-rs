@@ -31,11 +31,33 @@ jobs:
       - name: Format
         run: cargo fmt --all --check
       - name: Clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - name: Test
-        run: cargo test --workspace
+        run: cargo test --locked --workspace
       - name: Generated code is up to date
-        run: cargo run -p ncm-gen -- --check
+        run: cargo run --locked -p ncm-gen -- --check
+
+  windows:
+    name: Windows tests
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2.9.3
+      - run: cargo test --locked --workspace
+
+  msrv:
+    name: Rust 1.88
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.88.0"
+      - uses: Swatinem/rust-cache@v2.9.3
+      - run: cargo check --locked --workspace --all-targets
 
   features:
     name: feature ${{ matrix.features }}
@@ -52,6 +74,7 @@ jobs:
           - features: api-user
           - features: api-comment
           - features: api-register
+          - features: api-song,reqwest-transport
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -61,15 +84,23 @@ jobs:
           FEATURES: ${{ matrix.features }}
         run: |
           if [ -z "$FEATURES" ]; then
-            cargo check -p ncm-api --no-default-features
+            cargo check --locked -p ncm-api --no-default-features
           else
-            cargo check -p ncm-api --no-default-features --features "$FEATURES"
+            cargo check --locked -p ncm-api --no-default-features --features "$FEATURES"
           fi
 
   ffi:
-    name: UniFFI / Python
-    runs-on: ubuntu-latest
+    name: UniFFI / Python (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            library: libncm_ffi.so
+          - os: windows-latest
+            library: ncm_ffi.dll
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -78,12 +109,15 @@ jobs:
           python-version: "3.12"
       - uses: Swatinem/rust-cache@v2.9.3
       - name: Build cdylib
-        run: cargo build -p ncm-ffi
+        run: cargo build --locked -p ncm-ffi
       - name: Generate Python bindings and smoke test
+        shell: bash
+        env:
+          NCM_FFI_LIBRARY: target/debug/${{ matrix.library }}
         run: |
-          cargo run -p ncm-ffi --bin uniffi-bindgen -- generate \
-            --library target/debug/libncm_ffi.so \
+          cargo run --locked -p ncm-ffi --bin uniffi-bindgen -- generate \
+            --library "$NCM_FFI_LIBRARY" \
             --language python \
             --out-dir bindings/python
-          cp target/debug/libncm_ffi.so bindings/python/
-          python3 tests/python/smoke_test.py
+          cp "$NCM_FFI_LIBRARY" bindings/python/
+          python -B tests/python/smoke_test.py

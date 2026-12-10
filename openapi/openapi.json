@@ -46,15 +46,36 @@
         "additionalProperties": true,
         "properties": {
           "br": {
-            "format": "int64",
-            "type": "integer"
+            "anyOf": [
+              {
+                "format": "int64",
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "encodeType": {
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "fee": {
-            "format": "int64",
-            "type": "integer"
+            "anyOf": [
+              {
+                "format": "int64",
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "freeTrialInfo": {},
           "id": {
@@ -62,14 +83,35 @@
             "type": "integer"
           },
           "level": {
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "size": {
-            "format": "int64",
-            "type": "integer"
+            "anyOf": [
+              {
+                "format": "int64",
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "url": {
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [

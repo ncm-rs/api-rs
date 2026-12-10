@@ -144,9 +144,12 @@ fn api_crate(root: &Path, spec: &Spec) -> Result<Vec<GeneratedFile>, String> {
         .map(|category| format!("api-{category} = []"))
         .collect::<Vec<_>>()
         .join("\n");
-    let default_features = categories
-        .iter()
-        .map(|category| format!("\"api-{category}\""))
+    let default_features = std::iter::once("\"reqwest-transport\"".to_owned())
+        .chain(
+            categories
+                .iter()
+                .map(|category| format!("\"api-{category}\"")),
+        )
         .collect::<Vec<_>>()
         .join(", ");
 
@@ -163,13 +166,14 @@ license.workspace = true
 description = "Generated NCM API surface: one crate, platform recorded as metadata"
 
 [dependencies]
-ncm-core = {{ path = "../ncm-core" }}
+ncm-core = {{ path = "../ncm-core", default-features = false }}
 http.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
 [features]
 default = [{default_features}]
+reqwest-transport = ["ncm-core/reqwest-transport"]
 {feature_lines}
 
 [dev-dependencies]
@@ -876,10 +880,15 @@ fn model_schema(model: &Model, spec: &Spec) -> Result<Value, String> {
     let mut properties = serde_json::Map::new();
     let mut required = Vec::new();
     for field in &model.fields {
-        properties.insert(field.wire_name().to_owned(), schema_for(&field.ty, spec)?);
-        if !field.optional {
+        let mut schema = schema_for(&field.ty, spec)?;
+        if field.optional {
+            if field.ty != Ty::Json {
+                schema = json!({ "anyOf": [schema, { "type": "null" }] });
+            }
+        } else {
             required.push(Value::String(field.wire_name().to_owned()));
         }
+        properties.insert(field.wire_name().to_owned(), schema);
     }
     Ok(json!({
         "type": "object",
@@ -887,4 +896,22 @@ fn model_schema(model: &Model, spec: &Spec) -> Result<Value, String> {
         "required": required,
         "additionalProperties": true,
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn song_url_model_accepts_null_urls() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let spec = crate::ir::load(&root).unwrap();
+        let document: Value = serde_json::from_str(&openapi(&spec).unwrap()).unwrap();
+        let schema = &document["components"]["schemas"]["SongUrlItem"];
+        assert_eq!(schema["required"], json!(["id"]));
+        assert_eq!(
+            schema["properties"]["url"]["anyOf"],
+            json!([{ "type": "string" }, { "type": "null" }]),
+        );
+    }
 }

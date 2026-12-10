@@ -60,7 +60,7 @@ HTML 注释内的 TOML fence 只放 bullet 表达不了的信息：
 | `platforms` | `pc` / `android` / `web` 的数组 |
 | `auth` | `anonymous` / `authenticated` / `unknown`，省略为 `unknown` |
 | `anti_cheat` | `v2` / `v3`，没有就省略 |
-| `idempotent` | 写操作设 `false`；默认 `true`，仅幂等调用会在学到 NMTID 后重试 |
+| `idempotent` | 写操作设 `false`。生成的调用默认 `true`，只有幂等调用会在学到不同的 NMTID 后重试一次 |
 | `alias` | 调用别名，没有就省略 |
 | `[params.<name>]` | 仅当需要覆盖时：`wire`、`encoding`、`ty`、`default` |
 | `[response]` | `model` 和 `list` |
@@ -115,3 +115,4 @@ wire = "encodeType"
 ````
 
 `number` / `string` / `boolean` / `number[]` / `string[]` / `object` 的映射与参数一致。
+响应结构中的 `(optional)` 表示字段可省略，也可显式返回 `null`。Rust 对应 `Option<T>`，OpenAPI 同时声明这两种情况。

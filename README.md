@@ -15,13 +15,13 @@
 ## 状态
 
 Pre-1.0。目前实现了 8 个接口，其中 eapi、xeapi、匿名注册与下载地址已对真实上游验证；
-公开的 Rust API 仍可能在 minor 版本中变化。MSRV 为 Rust 1.85。
+公开的 Rust API 仍可能在 minor 版本中变化。工作区的最低支持版本为 Rust 1.88。
 
 | 领域 | 状态 |
 | --- | --- |
 | 信封 | `weapi`、`eapi`、`xeapi`、明文 `api` |
 | xeapi 握手 | `/api/bsr/sk/get` 已实现并验证 |
-| Transport | `reqwest` + rustls，不跟随重定向、不管理 cookie、不自动解压 |
+| Transport | 默认使用 `reqwest` + rustls，重定向、cookie、解压与重试由协议层处理 |
 | 身份 | 匿名注册、`MUSIC_A` / `MUSIC_U`、`NMTID` |
 | 会话 | JSON 导出/导入（device id、cookie、xeapi 会话） |
 | FFI | 类型化 UniFFI facade，Python 冒烟测试，实验性 |
@@ -49,7 +49,6 @@ cargo build --workspace
 ncm-api = { path = "crates/ncm-api" }
 ncm-core = { path = "crates/ncm-core" }
 ncm-flows = { path = "crates/ncm-flows" }
-ncm-transport-reqwest = { path = "crates/ncm-transport-reqwest" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -58,14 +57,10 @@ tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```rust
 use ncm_api::prelude::*;
 use ncm_api::{Client, Level};
-use ncm_transport_reqwest::ReqwestTransport;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let core = ncm_core::Client::builder()
-        .transport(ReqwestTransport::new()?)
-        .build();
-    let client = Client::from_core(core);
+    let client = Client::new();
 
     // 公开接口用匿名身份即可。
     ncm_flows::identity::ensure_anonymous(&client).await?;
@@ -89,8 +84,20 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 let saved = client.session().read().unwrap().to_json()?;
 // ... 下次启动
 let session = ncm_core::Session::from_json(&saved)?;
-*client.session().write().unwrap() = session;
+client.replace_session(session);
 ```
+
+用 `Session::new` 创建新会话，或用 `Session::from_json` 读取已有导出。
+导出的 JSON 含有会话凭证，请按凭证保存。
+调用 `replace_session` 后，上一会话的在途响应会返回 `Error::SessionChanged`。
+收到这个错误时，已发送的写操作仍可能在上游完成。
+
+### 自定义 Transport
+
+`reqwest-transport` 是 `ncm-core` 与 `ncm-api` 的默认 feature。关闭它后，可以用
+`Client::builder().transport(...)` 注入自己的实现。未注入时使用仅支持本地 IP
+明文 HTTP 的 `TcpTransport`。`ncm-transport-reqwest` 继续提供 `ReqwestTransport` 的导入入口。
+内置 transport 的响应正文上限为 64 MiB，eapi 和 xeapi 解密与解压后的正文上限为 128 MiB。
 
 ### 调用未注册的接口
 
@@ -106,7 +113,7 @@ let response: ncm_core::ApiResponse<serde_json::Value> = client
 ```
 
 `raw` 与 typed API 共用同一条 pipeline：cookie、device id、CSRF、NMTID、xeapi 会话、
-错误归一化。
+错误归一化。raw 调用默认只发送一次，确认请求可安全重放时可使用 `.idempotent(true)`。
 
 ## FFI（实验性）
 
@@ -120,6 +127,9 @@ cargo run -p ncm-ffi --bin uniffi-bindgen -- generate \
 cp target/debug/libncm_ffi.so bindings/python/
 python3 tests/python/smoke_test.py
 ```
+
+Windows 使用 `target/debug/ncm_ffi.dll`，macOS 使用 `target/debug/libncm_ffi.dylib`。
+将对应的库复制到 `bindings/python`，再用本机的 Python 运行测试。
 
 ```python
 import ncm_ffi
@@ -180,7 +190,7 @@ auth = "anonymous"
 crates/
 ├── ncm-core                pipeline、信封、session、transport trait
 ├── ncm-crypto              weapi / eapi / xeapi 算法
-├── ncm-transport-reqwest   真实 HTTPS transport
+├── ncm-transport-reqwest   HTTPS transport 的兼容入口
 ├── ncm-api                 生成的 builder、类型、Client
 ├── ncm-flows               多步操作（身份、下载地址）
 ├── ncm-ffi                 UniFFI facade
@@ -192,13 +202,13 @@ openapi/openapi.json        生成的 OpenAPI 3.1
 ## 开发
 
 ```bash
-cargo test --workspace
+cargo test --locked --workspace
 cargo fmt --all --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo run -p ncm-gen -- --check
+cargo clippy --locked --workspace --all-targets -- -D warnings
+cargo run --locked -p ncm-gen -- --check
 ```
 
-CI 还会跑 feature 矩阵与 Python FFI 冒烟测试。
+CI 覆盖 Linux 和 Windows 的 Rust 测试与 Python FFI 冒烟测试，还会检查最低 Rust 版本与 feature 矩阵。
 
 生成物提交进仓库，并由 `rustfmt` 格式化；不要手改
 `crates/ncm-api/src/generated/**` 或 `openapi/openapi.json`。

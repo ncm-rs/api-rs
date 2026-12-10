@@ -8,12 +8,14 @@ use serde::de::DeserializeOwned;
 use crate::envelope::{CallContext, DecodedBody, EnvelopeRef, resolve};
 use crate::error::Error;
 use crate::session::Session;
-use crate::transport::{TcpTransport, Transport};
+use crate::transport::{DefaultTransport, Transport};
 use crate::types::{
     AntiCheat, AntiCheatProvider, CallSpec, Clock, DecodeKind, EnvelopeId, OsRngImpl, ParamsMap,
     Platform, PlatformProfiles, Profile, Rng, SystemClock,
 };
 use crate::util::encode_form;
+
+const REGISTER_ANONYMOUS_PATH: &str = "/api/register/anonimous";
 
 pub struct ClientInner {
     pub(crate) profiles: PlatformProfiles,
@@ -59,7 +61,9 @@ impl Client {
         }
     }
 
-    /// PC default, fresh device id, plain-HTTP transport.
+    /// Create a client with a fresh device id and the default transport.
+    ///
+    /// The default transport supports HTTPS with the default features.
     pub fn new() -> Self {
         Self::builder().build()
     }
@@ -94,6 +98,21 @@ impl Client {
         &self.inner.session
     }
 
+    /// Replace the session and discard responses belonging to the previous one.
+    pub fn replace_session(&self, mut session: Session) {
+        session.renew_generation();
+        *self.inner.session.write().expect("session lock") = session;
+    }
+
+    /// Check for a current account or anonymous identity.
+    pub fn has_identity(&self) -> bool {
+        self.inner
+            .session
+            .read()
+            .expect("session lock")
+            .has_identity_at(self.inner.clock.now_ms())
+    }
+
     /// Explicitly perform the xeapi key exchange (normally automatic).
     pub async fn ensure_xeapi(&self) -> Result<(), Error> {
         self.handle().ensure_xeapi().await
@@ -110,6 +129,7 @@ impl Client {
 
     /// Call an endpoint that is not in the generated registry, reusing the full
     /// pipeline (cookies, device id, csrf, xeapi session, error normalisation).
+    /// Opt in to NMTID retries with [`RawCall::idempotent`] for repeatable calls.
     pub fn raw(&self, path: impl Into<String>) -> RawCall {
         let path = path.into();
         let mut call = RawCall {
@@ -121,7 +141,7 @@ impl Client {
             headers: HeaderMap::new(),
             decode: DecodeKind::Json,
             anti_cheat: AntiCheat::None,
-            idempotent: true,
+            idempotent: false,
             error: None,
         };
         if !path.starts_with("/api/") {
@@ -211,7 +231,7 @@ impl ClientBuilder {
         });
         let transport = self
             .transport
-            .unwrap_or_else(|| Arc::new(TcpTransport::default()));
+            .unwrap_or_else(|| Arc::new(DefaultTransport::default()));
         Client {
             inner: Arc::new(ClientInner {
                 profiles: self.profiles,
@@ -242,7 +262,7 @@ impl ClientHandle {
     }
 
     /// Seal, send and decode. Returns the raw decoded response.
-    pub async fn send(&self, spec: CallSpec) -> Result<DecodedResponse, Error> {
+    pub async fn send(&self, mut spec: CallSpec) -> Result<DecodedResponse, Error> {
         let inner = &self.0;
         let platform = spec.platform.unwrap_or(inner.default_platform);
         let profile = inner.profiles.get(platform);
@@ -251,27 +271,35 @@ impl ClientHandle {
             Some(EnvelopeRef::Custom(_)) => None,
             None => Some(profile.default_envelope),
         };
-        if effective_envelope == Some(EnvelopeId::Xeapi) {
-            self.ensure_xeapi().await?;
+        let mut snapshot = inner.session.read().expect("session lock").clone();
+        if spec.path == REGISTER_ANONYMOUS_PATH {
+            let username = spec.params.entry("username".into()).or_default();
+            if username.is_empty() {
+                *username = ncm_crypto::anonymous_username(&snapshot.device_id);
+            }
+        }
+        if effective_envelope == Some(EnvelopeId::Xeapi) && snapshot.xeapi.is_none() {
+            self.ensure_xeapi_for(&snapshot).await?;
+            let session = inner.session.read().expect("session lock");
+            if !session.matches_snapshot(&snapshot) {
+                return Err(Error::SessionChanged);
+            }
+            snapshot = session.clone();
         }
         let envelope = resolve(&spec, profile);
         let is_eapi = envelope.id() == EnvelopeId::Eapi;
-        let mut attempts = 0u8;
+        let mut can_retry = is_eapi && spec.idempotent;
+        let mut request_session = RwLock::new(snapshot);
 
         loop {
-            attempts += 1;
-            let missing_nmtid =
-                is_eapi && inner.session.read().expect("session lock").nmtid.is_none();
-
-            let mut request = {
-                let ctx = CallContext {
-                    profile,
-                    session: &inner.session,
-                    clock: &*inner.clock,
-                    rng: &*inner.rng,
-                };
-                envelope.seal(&spec, &ctx)?
+            let ctx = CallContext {
+                profile,
+                session: &request_session,
+                clock: &*inner.clock,
+                rng: &*inner.rng,
             };
+            let sent_at = inner.clock.now_ms();
+            let mut request = envelope.seal(&spec, &ctx)?;
 
             for (name, value) in spec.headers.iter() {
                 request.headers_mut().insert(name.clone(), value.clone());
@@ -292,39 +320,49 @@ impl ClientHandle {
             }
 
             let response = inner.transport.execute(request).await?;
+            let headers = response.headers().clone();
+            let decoded = envelope
+                .open(response, &ctx)
+                .and_then(|body| decode_body(spec.decode, body));
 
-            {
-                let mut session = inner.session.write().expect("session lock");
-                session.merge_set_cookie(response.headers());
-                session.observe_headers(response.headers());
+            let snapshot = request_session.get_mut().expect("session snapshot lock");
+            let mut session = inner.session.write().expect("session lock");
+            if !session.matches_snapshot(snapshot) {
+                return Err(Error::SessionChanged);
             }
+            let now = inner.clock.now_ms();
+            session.observe_headers(&headers);
+            session.merge_set_cookie_at(&headers, now);
+            let decoded = decoded?;
 
-            let ctx = CallContext {
-                profile,
-                session: &inner.session,
-                clock: &*inner.clock,
-                rng: &*inner.rng,
-            };
-            let body = envelope.open(response, &ctx)?;
-            let decoded = decode_body(spec.decode, body)?;
+            if spec.path == REGISTER_ANONYMOUS_PATH
+                && let Some(json) = &decoded.json
+                && json.get("code").and_then(serde_json::Value::as_i64) == Some(200)
+                && let Some(token) = json.get("token").and_then(serde_json::Value::as_str)
+                && !token.is_empty()
+            {
+                session.set_cookie("MUSIC_A", token);
+            }
 
             if !is_eapi {
                 return Ok(decoded);
             }
 
-            let learned = inner.session.read().expect("session lock").nmtid.is_some();
-            let failed = !decoded_ok(&decoded);
-
-            // An eapi call sent without NMTID may have been rejected; if this
-            // response taught us one, retry idempotent calls with it.
-            if missing_nmtid && failed && learned && spec.idempotent && attempts < 3 {
+            // Retry only when the next request can carry a different NMTID
+            // while keeping the same request identity.
+            let received_nmtid = session.nmtid_at(now);
+            if can_retry
+                && !decoded_ok(&decoded)
+                && received_nmtid.is_some()
+                && received_nmtid != snapshot.nmtid_at(sent_at)
+                && session.matches_snapshot(snapshot)
+            {
+                can_retry = false;
+                *snapshot = session.clone();
                 continue;
             }
 
-            if !learned {
-                let mut session = inner.session.write().expect("session lock");
-                session.ensure_nmtid_placeholder(&*inner.rng);
-            }
+            session.ensure_nmtid_placeholder_at(&*inner.rng, now);
             return Ok(decoded);
         }
     }
@@ -341,7 +379,7 @@ impl ClientHandle {
                 "{label}: response is not JSON (use execute_raw for redirect endpoints)"
             ))
         })?;
-        Ok(serde_json::from_value(json)?)
+        ApiResponse::from_json(json)
     }
 }
 
@@ -354,19 +392,19 @@ impl ClientHandle {
     /// TODO: coalesce concurrent first calls (single-flight); today a burst of
     /// parallel xeapi calls can each perform one handshake.
     pub async fn ensure_xeapi(&self) -> Result<(), Error> {
-        if self.0.session.read().expect("session lock").xeapi.is_some() {
+        let snapshot = self.0.session.read().expect("session lock").clone();
+        self.ensure_xeapi_for(&snapshot).await
+    }
+
+    async fn ensure_xeapi_for(&self, snapshot: &Session) -> Result<(), Error> {
+        if snapshot.xeapi.is_some() {
             return Ok(());
         }
 
         let inner = &self.0;
         // The key exchange only exists for the App shape.
         let profile = inner.profiles.get(Platform::Android);
-        let device_id = inner
-            .session
-            .read()
-            .expect("session lock")
-            .device_id
-            .clone();
+        let device_id = &snapshot.device_id;
         let current_version = String::new();
 
         let timestamp = inner.clock.now_ms().to_string();
@@ -459,8 +497,13 @@ impl ClientHandle {
         let key = ncm_crypto::xeapi_unwrap_server_key(encrypted)?;
 
         let mut session = inner.session.write().expect("session lock");
-        session.set_xeapi(key);
-        session.observe_headers(&headers);
+        if !session.matches_snapshot(snapshot) {
+            return Err(Error::SessionChanged);
+        }
+        if session.xeapi.is_none() {
+            session.set_xeapi(key);
+            session.observe_headers(&headers);
+        }
         Ok(())
     }
 }
@@ -557,6 +600,42 @@ pub struct ApiResponse<T> {
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
+impl<T: DeserializeOwned> ApiResponse<T> {
+    fn from_json(value: serde_json::Value) -> Result<Self, Error> {
+        let has_named_payload = value.get("data").is_some() || value.get("result").is_some();
+        let ApiResponse {
+            code,
+            msg,
+            message,
+            data,
+            result,
+            extra,
+        } = serde_json::from_value::<ApiResponse<serde_json::Value>>(value)?;
+        let parse_payload = |payload: Option<serde_json::Value>| {
+            let parsed = payload.map(serde_json::from_value).transpose();
+            if code == 200 {
+                parsed
+            } else {
+                Ok(parsed.ok().flatten())
+            }
+        };
+        let mut data = parse_payload(data)?;
+        let result = parse_payload(result)?;
+        if code == 200 && !has_named_payload && !extra.is_empty() {
+            // Some endpoints return business fields next to `code`.
+            data = serde_json::from_value(serde_json::Value::Object(extra.clone())).ok();
+        }
+        Ok(Self {
+            code,
+            msg,
+            message,
+            data,
+            result,
+            extra,
+        })
+    }
+}
+
 impl<T> ApiResponse<T> {
     pub fn is_ok(&self) -> bool {
         self.code == 200
@@ -570,7 +649,7 @@ impl<T> ApiResponse<T> {
         self.data.as_ref().or(self.result.as_ref())
     }
 
-    /// Turn a non-200 `body.code` into an error, then return the payload.
+    /// Check the business code and return the decoded payload.
     pub fn into_result(self) -> Result<T, Error> {
         if self.code != 200 {
             return Err(match self.code {

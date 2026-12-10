@@ -310,21 +310,21 @@ impl Spec {
                     ));
                 }
             }
-            if let Some(auth) = &api.auth {
-                if !["anonymous", "authenticated", "unknown"].contains(&auth.as_str()) {
-                    return Err(format!(
-                        "{}: unknown auth {auth:?} (expected anonymous, authenticated or unknown)",
-                        api.id
-                    ));
-                }
+            if let Some(auth) = &api.auth
+                && !["anonymous", "authenticated", "unknown"].contains(&auth.as_str())
+            {
+                return Err(format!(
+                    "{}: unknown auth {auth:?} (expected anonymous, authenticated or unknown)",
+                    api.id
+                ));
             }
-            if let Some(version) = &api.anti_cheat {
-                if !["none", "v2", "v3"].contains(&version.as_str()) {
-                    return Err(format!(
-                        "{}: unknown anti_cheat {version:?} (expected none, v2 or v3)",
-                        api.id
-                    ));
-                }
+            if let Some(version) = &api.anti_cheat
+                && !["none", "v2", "v3"].contains(&version.as_str())
+            {
+                return Err(format!(
+                    "{}: unknown anti_cheat {version:?} (expected none, v2 or v3)",
+                    api.id
+                ));
             }
             if api.platforms.is_empty() {
                 return Err(format!("{}: platforms must not be empty", api.id));
@@ -338,10 +338,10 @@ impl Spec {
             let mut seen = std::collections::BTreeSet::new();
             for param in &api.param {
                 let ty = Ty::parse(&param.ty)?;
-                if let Ty::Enum(name) = &ty {
-                    if !self.enums.contains_key(name) {
-                        return Err(format!("{}: unknown enum {name}", api.id));
-                    }
+                if let Ty::Enum(name) = &ty
+                    && !self.enums.contains_key(name)
+                {
+                    return Err(format!("{}: unknown enum {name}", api.id));
                 }
                 if param.wire.as_deref() == Some("") {
                     return Err(format!(
@@ -360,13 +360,13 @@ impl Spec {
         }
         for model in &self.model {
             for field in &model.fields {
-                if let Ty::Enum(name) = &field.ty {
-                    if !self.enums.contains_key(name) {
-                        return Err(format!(
-                            "model {}: field {} references unknown enum {name}",
-                            model.name, field.name
-                        ));
-                    }
+                if let Ty::Enum(name) = &field.ty
+                    && !self.enums.contains_key(name)
+                {
+                    return Err(format!(
+                        "model {}: field {} references unknown enum {name}",
+                        model.name, field.name
+                    ));
                 }
             }
         }

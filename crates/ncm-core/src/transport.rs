@@ -7,9 +7,22 @@ use std::time::Duration;
 use bytes::Bytes;
 use http::{HeaderMap, HeaderValue, Response, StatusCode};
 
+#[cfg(feature = "reqwest-transport")]
+mod reqwest;
+#[cfg(feature = "reqwest-transport")]
+pub use self::reqwest::ReqwestTransport;
+
+#[cfg(feature = "reqwest-transport")]
+pub(crate) use self::reqwest::ReqwestTransport as DefaultTransport;
+#[cfg(not(feature = "reqwest-transport"))]
+pub(crate) use TcpTransport as DefaultTransport;
+
+const MAX_RESPONSE_BYTES: usize = 64 * 1024 * 1024;
+const MAX_RESPONSE_HEAD_BYTES: usize = 64 * 1024;
+
 pub type BoxFuture<'a, T> = Pin<Box<dyn std::future::Future<Output = T> + Send + 'a>>;
 
-#[derive(Debug, thiserror::Error)]
+#[derive(Clone, Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum TransportError {
     #[error("connect: {0}")]
@@ -22,6 +35,8 @@ pub enum TransportError {
     Protocol(String),
     #[error("tls: {0}")]
     Tls(String),
+    #[error("response body exceeds the {limit}-byte limit")]
+    ResponseTooLarge { limit: usize },
 }
 
 /// The only I/O boundary of the pipeline.
@@ -43,11 +58,10 @@ pub trait Transport: Send + Sync + 'static {
     ) -> BoxFuture<'a, Result<http::Response<Bytes>, TransportError>>;
 }
 
-/// Minimal plain-HTTP transport used by tests and local proxies.
+/// Minimal plain-HTTP transport for local IP addresses.
 ///
-/// It intentionally does not implement TLS. Real deployments should plug in a
-/// `reqwest`/`hyper` backed [`Transport`]; the point of the trait is that the
-/// pipeline cannot tell the difference.
+/// Supports Content-Length and connection-close framing. For HTTPS, DNS,
+/// chunked responses or async I/O, use an HTTP client-backed transport.
 #[derive(Debug, Clone)]
 pub struct TcpTransport {
     pub connect_timeout: Duration,
@@ -66,9 +80,15 @@ impl Default for TcpTransport {
 impl TcpTransport {
     fn call(&self, request: http::Request<Bytes>) -> Result<http::Response<Bytes>, TransportError> {
         let uri = request.uri();
+        if uri.scheme_str() != Some("http") {
+            return Err(TransportError::Protocol(
+                "TcpTransport requires an http:// origin".into(),
+            ));
+        }
         let host = uri
             .host()
             .ok_or_else(|| TransportError::Protocol("request uri has no host".into()))?;
+        let authority = uri.authority().expect("host requires an authority");
         let port = uri.port_u16().unwrap_or(80);
         let path = uri
             .path_and_query()
@@ -98,7 +118,7 @@ impl TcpTransport {
             "{} {} HTTP/1.1\r\nHost: {}\r\nConnection: close\r\n",
             request.method(),
             path,
-            host
+            authority
         )
         .unwrap();
         for (name, value) in request.headers() {
@@ -124,9 +144,8 @@ impl TcpTransport {
 
         let mut reader = BufReader::new(stream);
         let mut status_line = String::new();
-        reader
-            .read_line(&mut status_line)
-            .map_err(|e| TransportError::Io(e.to_string()))?;
+        let mut head_bytes_left = MAX_RESPONSE_HEAD_BYTES;
+        read_head_line(&mut reader, &mut status_line, &mut head_bytes_left)?;
         let status = status_line
             .split_whitespace()
             .nth(1)
@@ -136,38 +155,52 @@ impl TcpTransport {
         let mut headers = HeaderMap::new();
         loop {
             let mut line = String::new();
-            reader
-                .read_line(&mut line)
-                .map_err(|e| TransportError::Io(e.to_string()))?;
-            if line == "\r\n" || line == "\n" || line.is_empty() {
+            read_head_line(&mut reader, &mut line, &mut head_bytes_left)?;
+            if line == "\r\n" || line == "\n" {
                 break;
             }
-            if let Some((name, value)) = line.split_once(':') {
-                if let (Ok(name), Ok(value)) = (
+            if let Some((name, value)) = line.split_once(':')
+                && let (Ok(name), Ok(value)) = (
                     http::HeaderName::from_bytes(name.trim().as_bytes()),
                     HeaderValue::from_str(value.trim()),
-                ) {
-                    headers.append(name, value);
-                }
+                )
+            {
+                headers.append(name, value);
             }
         }
 
+        let body_allowed = request.method() != http::Method::HEAD
+            && !matches!(status, 100..=199 | 204 | 205 | 304);
         let mut body = Vec::new();
-        match headers
-            .get(http::header::CONTENT_LENGTH)
-            .and_then(|v| v.to_str().ok())
-            .and_then(|v| v.parse::<usize>().ok())
-        {
-            Some(len) => {
-                body.resize(len, 0);
-                reader
-                    .read_exact(&mut body)
-                    .map_err(|e| TransportError::Io(e.to_string()))?;
+        if body_allowed {
+            if headers.contains_key(http::header::TRANSFER_ENCODING) {
+                return Err(TransportError::Protocol(
+                    "TcpTransport does not support Transfer-Encoding".into(),
+                ));
             }
-            None => {
-                reader
-                    .read_to_end(&mut body)
-                    .map_err(|e| TransportError::Io(e.to_string()))?;
+            let length = headers
+                .get(http::header::CONTENT_LENGTH)
+                .and_then(|v| v.to_str().ok())
+                .and_then(|v| v.parse::<u64>().ok());
+            if length.is_some_and(|len| len > MAX_RESPONSE_BYTES as u64) {
+                return Err(TransportError::ResponseTooLarge {
+                    limit: MAX_RESPONSE_BYTES,
+                });
+            }
+            let read_limit = length.unwrap_or(MAX_RESPONSE_BYTES as u64 + 1);
+            reader
+                .take(read_limit)
+                .read_to_end(&mut body)
+                .map_err(|e| TransportError::Io(e.to_string()))?;
+            if body.len() > MAX_RESPONSE_BYTES {
+                return Err(TransportError::ResponseTooLarge {
+                    limit: MAX_RESPONSE_BYTES,
+                });
+            }
+            if length.is_some_and(|len| body.len() as u64 != len) {
+                return Err(TransportError::Protocol(
+                    "truncated HTTP response body".into(),
+                ));
             }
         }
 
@@ -176,6 +209,24 @@ impl TcpTransport {
         *response.headers_mut() = headers;
         Ok(response)
     }
+}
+
+fn read_head_line(
+    reader: &mut impl BufRead,
+    line: &mut String,
+    bytes_left: &mut usize,
+) -> Result<(), TransportError> {
+    let length = reader
+        .take(*bytes_left as u64)
+        .read_line(line)
+        .map_err(|error| TransportError::Io(error.to_string()))?;
+    *bytes_left -= length;
+    if !line.ends_with('\n') {
+        return Err(TransportError::Protocol(
+            "HTTP response head is incomplete or too large".into(),
+        ));
+    }
+    Ok(())
 }
 
 impl Transport for TcpTransport {
@@ -225,5 +276,22 @@ impl Transport for MockTransport {
     ) -> BoxFuture<'a, Result<http::Response<Bytes>, TransportError>> {
         let response = (self.handler)(&request);
         Box::pin(async move { Ok(response) })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn plain_tcp_rejects_https() {
+        let request = http::Request::builder()
+            .uri("https://127.0.0.1:9/")
+            .body(Bytes::new())
+            .unwrap();
+        assert!(matches!(
+            TcpTransport::default().execute(request).await,
+            Err(TransportError::Protocol(message)) if message.contains("requires an http:// origin"),
+        ));
     }
 }

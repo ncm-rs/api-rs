@@ -8,11 +8,12 @@ path = "/api/register/anonimous"
 envelope = "xeapi"
 platforms = ["android"]
 auth = "anonymous"
+idempotent = false
 alias = "/register/anonimous"
 ```
 -->
 
-* `username` `string` - 由 `deviceId` 派生的匿名用户名。
+* `username` `string` - 匿名用户名。空字符串时按当前会话的 `deviceId` 派生。
 
 **Returns** `Promise<unknown>`
 

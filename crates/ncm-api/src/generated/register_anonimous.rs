@@ -8,7 +8,7 @@ use ncm_core::{
 };
 #[derive(Debug, Clone, Default)]
 pub struct RegisterAnonimousParams {
-    /// 由 `deviceId` 派生的匿名用户名。
+    /// 匿名用户名。空字符串时按当前会话的 `deviceId` 派生。
     pub username: String,
 }
 impl RequestParams for RegisterAnonimousParams {
@@ -49,11 +49,11 @@ impl RegisterAnonimous {
 pub trait RegisterAnonimousSetters:
     RequestBuilder<Params = RegisterAnonimousParams, Response = serde_json::Value>
 {
-    /// 由 `deviceId` 派生的匿名用户名。
+    /// 匿名用户名。空字符串时按当前会话的 `deviceId` 派生。
     fn username<S: Into<String>>(self, value: S) -> Self;
 }
 impl RegisterAnonimousSetters for RegisterAnonimous {
-    /// 由 `deviceId` 派生的匿名用户名。
+    /// 匿名用户名。空字符串时按当前会话的 `deviceId` 派生。
     fn username<S: Into<String>>(mut self, value: S) -> Self {
         self.params.username = value.into();
         self
@@ -69,7 +69,7 @@ impl RequestBuilder for RegisterAnonimous {
     const PLATFORM: Platform = Platform::Android;
     const DECODE: DecodeKind = DecodeKind::Json;
     const ANTI_CHEAT: AntiCheat = AntiCheat::None;
-    const IDEMPOTENT: bool = true;
+    const IDEMPOTENT: bool = false;
     fn params(&self) -> &Self::Params {
         &self.params
     }

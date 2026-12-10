@@ -6,6 +6,10 @@ rust-version.workspace = true
 license.workspace = true
 description = "Transport-agnostic pipeline for the NetEase Cloud Music private API"
 
+[features]
+default = ["reqwest-transport"]
+reqwest-transport = ["dep:reqwest"]
+
 [dependencies]
 ncm-crypto = { path = "../ncm-crypto" }
 http.workspace = true
@@ -15,6 +19,9 @@ bytes.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
+httpdate = "1"
+rand = "0.8"
+reqwest = { version = "0.12.28", default-features = false, features = ["rustls-tls"], optional = true }
 
 [dev-dependencies]
-tokio = { version = "1", features = ["macros", "rt"] }
+tokio = { version = "1", features = ["macros", "rt", "sync"] }

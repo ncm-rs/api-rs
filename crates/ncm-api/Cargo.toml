@@ -8,13 +8,14 @@ license.workspace = true
 description = "Generated NCM API surface: one crate, platform recorded as metadata"
 
 [dependencies]
-ncm-core = { path = "../ncm-core" }
+ncm-core = { path = "../ncm-core", default-features = false }
 http.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
 [features]
-default = ["api-comment", "api-playlist", "api-register", "api-search", "api-song", "api-user"]
+default = ["reqwest-transport", "api-comment", "api-playlist", "api-register", "api-search", "api-song", "api-user"]
+reqwest-transport = ["ncm-core/reqwest-transport"]
 api-comment = []
 api-playlist = []
 api-register = []

@@ -1,4 +1,6 @@
 use std::collections::BTreeMap;
+use std::sync::Arc;
+use std::time::UNIX_EPOCH;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
@@ -6,12 +8,14 @@ use http::HeaderMap;
 use ncm_crypto::XeapiServerKey;
 
 use crate::error::Error;
-use crate::types::{Profile, Rng};
+use crate::types::{Clock, Profile, Rng, SystemClock};
+
+const IDENTITY_COOKIES: [&str; 2] = ["MUSIC_U", "MUSIC_A"];
 
 /// Everything identity-related that survives across calls.
 ///
-/// This is protocol state, not transport state: the transport must not touch
-/// cookies, and the envelope only reads from here.
+/// Use [`Session::new`] for a fresh device or [`Session::from_json`] to restore
+/// its persisted state.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Session {
     pub device_id: String,
@@ -19,6 +23,10 @@ pub struct Session {
     pub csrf: Option<String>,
     pub nmtid: Option<String>,
     pub xeapi: Option<XeapiState>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    cookie_expires_at: BTreeMap<String, u64>,
+    #[serde(skip)]
+    generation: Arc<()>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -37,6 +45,8 @@ impl Session {
             csrf: None,
             nmtid: None,
             xeapi: None,
+            cookie_expires_at: BTreeMap::new(),
+            generation: Arc::new(()),
         }
     }
 
@@ -56,10 +66,9 @@ impl Session {
         self
     }
 
-    /// True when either an account (`MUSIC_U`) or anonymous (`MUSIC_A`) identity
-    /// is present.
+    /// Check for an unexpired account or anonymous identity.
     pub fn has_identity(&self) -> bool {
-        self.cookies.contains_key("MUSIC_U") || self.cookies.contains_key("MUSIC_A")
+        self.has_identity_at(SystemClock.now_ms())
     }
 
     /// Persist the session (device id, cookies, xeapi state) as JSON.
@@ -72,9 +81,25 @@ impl Session {
         Ok(serde_json::from_str(json)?)
     }
 
+    pub(crate) fn renew_generation(&mut self) {
+        self.generation = Arc::new(());
+    }
+
+    pub(crate) fn matches_snapshot(&self, snapshot: &Self) -> bool {
+        Arc::ptr_eq(&self.generation, &snapshot.generation)
+            && self.device_id == snapshot.device_id
+            && IDENTITY_COOKIES
+                .iter()
+                .all(|name| self.cookies.get(*name) == snapshot.cookies.get(*name))
+    }
+
     /// Placeholder used when eapi never handed out an `NMTID`.
     pub fn ensure_nmtid_placeholder(&mut self, rng: &dyn Rng) {
-        if self.nmtid.is_some() {
+        self.ensure_nmtid_placeholder_at(rng, SystemClock.now_ms());
+    }
+
+    pub(crate) fn ensure_nmtid_placeholder_at(&mut self, rng: &dyn Rng, now_ms: u64) {
+        if self.nmtid_at(now_ms).is_some() {
             return;
         }
         const ALPHABET: &[u8] = b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -84,19 +109,65 @@ impl Session {
             .iter()
             .map(|byte| ALPHABET[*byte as usize % ALPHABET.len()] as char)
             .collect();
+        self.remove_cookie("NMTID");
         self.nmtid = Some(format!("00O{suffix}"));
     }
 
     pub fn music_u(&self) -> Option<&str> {
-        self.cookies
-            .get("MUSIC_U")
-            .or_else(|| self.cookies.get("MUSIC_A"))
-            .map(String::as_str)
+        let now_ms = SystemClock.now_ms();
+        IDENTITY_COOKIES
+            .iter()
+            .find_map(|name| self.cookie_at(name, now_ms))
     }
 
+    pub(crate) fn has_identity_at(&self, now_ms: u64) -> bool {
+        IDENTITY_COOKIES
+            .iter()
+            .any(|name| self.cookie_at(name, now_ms).is_some())
+    }
+
+    pub(crate) fn cookie_at(&self, name: &str, now_ms: u64) -> Option<&str> {
+        if self.is_expired(name, now_ms) {
+            return None;
+        }
+        self.cookies
+            .get(name)
+            .map(String::as_str)
+            .filter(|value| !value.is_empty())
+    }
+
+    pub(crate) fn nmtid_at(&self, now_ms: u64) -> Option<&str> {
+        if self.is_expired("NMTID", now_ms) {
+            return None;
+        }
+        self.nmtid
+            .as_deref()
+            .filter(|value| !value.is_empty())
+            .or_else(|| self.cookie_at("NMTID", now_ms))
+    }
+
+    pub(crate) fn csrf_at(&self, now_ms: u64) -> Option<&str> {
+        if self.is_expired("__csrf", now_ms) {
+            return None;
+        }
+        self.csrf
+            .as_deref()
+            .filter(|value| !value.is_empty())
+            .or_else(|| self.cookie_at("__csrf", now_ms))
+    }
+
+    /// Set a session cookie without an expiry deadline.
     pub fn set_cookie(&mut self, name: impl Into<String>, value: impl Into<String>) {
         let name = name.into();
         let value = value.into();
+        if value.is_empty() && clears_on_empty(&name) {
+            self.remove_cookie(&name);
+            return;
+        }
+        if IDENTITY_COOKIES.contains(&name.as_str()) && self.cookies.get(&name) != Some(&value) {
+            self.renew_generation();
+        }
+        self.cookie_expires_at.remove(&name);
         if name == "__csrf" {
             self.csrf = Some(value.clone());
         }
@@ -106,29 +177,56 @@ impl Session {
         self.cookies.insert(name, value);
     }
 
+    fn remove_cookie(&mut self, name: &str) {
+        if self.cookies.remove(name).is_some() && IDENTITY_COOKIES.contains(&name) {
+            self.renew_generation();
+        }
+        self.cookie_expires_at.remove(name);
+        match name {
+            "__csrf" => self.csrf = None,
+            "NMTID" => self.nmtid = None,
+            _ => {}
+        }
+    }
+
+    fn is_expired(&self, name: &str, now_ms: u64) -> bool {
+        self.cookie_expires_at
+            .get(name)
+            .is_some_and(|expires| *expires <= now_ms)
+    }
+
     /// Cookie header in the shape the official clients send: user cookies plus
     /// the fingerprint fields the web/app clients always add.
     pub fn cookie_header(&self, profile: &Profile) -> String {
-        let mut pairs: Vec<(String, String)> = self
+        self.cookie_header_at(profile, SystemClock.now_ms())
+    }
+
+    pub(crate) fn cookie_header_at(&self, profile: &Profile, now_ms: u64) -> String {
+        let mut pairs: Vec<(&str, &str)> = self
             .cookies
             .iter()
-            .map(|(k, v)| (k.clone(), v.clone()))
+            .filter(|(name, value)| {
+                name.as_str() != "NMTID"
+                    && !self.is_expired(name, now_ms)
+                    && !(value.is_empty() && clears_on_empty(name))
+            })
+            .map(|(name, value)| (name.as_str(), value.as_str()))
             .collect();
 
         let defaults = [
-            ("__remember_me", "true".to_string()),
-            ("os", profile.os.to_string()),
-            ("appver", profile.appver.to_string()),
-            ("channel", profile.channel.to_string()),
-            ("deviceId", self.device_id.clone()),
+            ("__remember_me", "true"),
+            ("os", profile.os),
+            ("appver", profile.appver),
+            ("channel", profile.channel),
+            ("deviceId", self.device_id.as_str()),
         ];
         for (name, value) in defaults {
-            if !self.cookies.contains_key(name) {
-                pairs.push((name.to_string(), value));
+            if !pairs.iter().any(|(cookie, _)| *cookie == name) {
+                pairs.push((name, value));
             }
         }
-        if let Some(nmtid) = &self.nmtid {
-            pairs.push(("NMTID".to_string(), nmtid.clone()));
+        if let Some(nmtid) = self.nmtid_at(now_ms) {
+            pairs.push(("NMTID", nmtid));
         }
 
         pairs
@@ -138,13 +236,34 @@ impl Session {
             .join("; ")
     }
 
-    /// Merge every `Set-Cookie` into the jar, last value wins.
+    /// Apply `Set-Cookie` values and expiry deadlines to the NCM session.
     pub fn merge_set_cookie(&mut self, headers: &HeaderMap) {
+        self.merge_set_cookie_at(headers, SystemClock.now_ms());
+    }
+
+    pub(crate) fn merge_set_cookie_at(&mut self, headers: &HeaderMap, now_ms: u64) {
         for value in headers.get_all(http::header::SET_COOKIE) {
             let Ok(value) = value.to_str() else { continue };
-            let pair = value.split(';').next().unwrap_or_default().trim();
-            if let Some((name, val)) = pair.split_once('=') {
-                self.set_cookie(name.trim(), val.trim());
+            let mut parts = value.split(';');
+            let Some((name, value)) = parts.next().and_then(|pair| pair.trim().split_once('='))
+            else {
+                continue;
+            };
+            let name = name.trim();
+            let value = value.trim();
+            if name.is_empty() {
+                continue;
+            }
+            let expires = cookie_expiry(parts, now_ms);
+            if expires.is_some_and(|expires| expires <= now_ms)
+                || (value.is_empty() && clears_on_empty(name))
+            {
+                self.remove_cookie(name);
+                continue;
+            }
+            self.set_cookie(name, value);
+            if let Some(expires) = expires {
+                self.cookie_expires_at.insert(name.to_owned(), expires);
             }
         }
     }
@@ -159,10 +278,8 @@ impl Session {
                 state.session_key = decode_session_key(sskey);
             }
         }
-        if self.nmtid.is_none() {
-            if let Some(nmtid) = header_str(headers, "x-nmtid") {
-                self.nmtid = Some(nmtid.to_owned());
-            }
+        if let Some(nmtid) = header_str(headers, "x-nmtid").filter(|value| !value.is_empty()) {
+            self.set_cookie("NMTID", nmtid);
         }
     }
 
@@ -176,20 +293,112 @@ impl Session {
     }
 }
 
+fn clears_on_empty(name: &str) -> bool {
+    IDENTITY_COOKIES.contains(&name) || matches!(name, "__csrf" | "NMTID")
+}
+
+fn cookie_expiry<'a>(attributes: impl Iterator<Item = &'a str>, now_ms: u64) -> Option<u64> {
+    let mut max_age = None;
+    let mut expires = None;
+    for (name, value) in attributes.filter_map(|attribute| attribute.trim().split_once('=')) {
+        let name = name.trim();
+        let value = value.trim();
+        if name.eq_ignore_ascii_case("Max-Age") {
+            if let Ok(seconds) = value.parse::<i64>() {
+                max_age = Some(seconds);
+            }
+        } else if name.eq_ignore_ascii_case("Expires")
+            && let Ok(time) = httpdate::parse_http_date(value)
+                .or_else(|_| httpdate::parse_http_date(&value.replace('-', " ")))
+        {
+            expires = Some(
+                time.duration_since(UNIX_EPOCH)
+                    .map_or(0, |duration| duration.as_secs().saturating_mul(1000)),
+            );
+        }
+    }
+    max_age
+        .map(|seconds| now_ms.saturating_add((seconds.max(0) as u64).saturating_mul(1000)))
+        .or(expires)
+}
+
 fn header_str<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
     headers.get(name).and_then(|v| v.to_str().ok())
 }
 
 fn decode_session_key(raw: &str) -> Option<[u8; 16]> {
-    if let Ok(bytes) = hex::decode(raw) {
-        if bytes.len() >= 16 {
-            return bytes[..16].try_into().ok();
-        }
+    if let Ok(bytes) = hex::decode(raw)
+        && bytes.len() >= 16
+    {
+        return bytes[..16].try_into().ok();
     }
-    if let Ok(bytes) = STANDARD.decode(raw) {
-        if bytes.len() >= 16 {
-            return bytes[..16].try_into().ok();
-        }
+    if let Ok(bytes) = STANDARD.decode(raw)
+        && bytes.len() >= 16
+    {
+        return bytes[..16].try_into().ok();
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cookie_deadlines_survive_session_restore() {
+        let mut session = Session::new("device");
+        let now = 1_700_000_000_000;
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            http::header::SET_COOKIE,
+            "MUSIC_U=account; Max-Age=2; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+                .parse()
+                .unwrap(),
+        );
+        session.merge_set_cookie_at(&headers, now);
+        let session = Session::from_json(&session.to_json().unwrap()).unwrap();
+        assert!(session.has_identity_at(now + 1_999));
+        assert!(!session.has_identity_at(now + 2_000));
+        assert!(
+            !session
+                .cookie_header_at(&Profile::pc(), now + 2_000)
+                .contains("MUSIC_U")
+        );
+    }
+
+    #[test]
+    fn explicit_cookie_expiry_clears_identity_and_session_fields() {
+        let mut session = Session::new("device");
+        session.set_cookie("MUSIC_U", "account");
+        session.set_cookie("NMTID", "tracking");
+        session.set_cookie("__csrf", "csrf");
+        let mut headers = HeaderMap::new();
+        headers.append(
+            http::header::SET_COOKIE,
+            "MUSIC_U=deleted; Max-Age=0".parse().unwrap(),
+        );
+        headers.append(
+            http::header::SET_COOKIE,
+            "NMTID=tracking; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+                .parse()
+                .unwrap(),
+        );
+        headers.append(http::header::SET_COOKIE, "__csrf=; Path=/".parse().unwrap());
+        session.merge_set_cookie_at(&headers, 1_700_000_000_000);
+        assert!(!session.has_identity());
+        assert!(session.nmtid.is_none());
+        assert!(session.csrf.is_none());
+    }
+
+    #[test]
+    fn legacy_session_exports_one_nmtid_and_skips_empty_credentials() {
+        let session = Session::from_json(
+            r#"{"device_id":"device","cookies":{"MUSIC_U":"","MUSIC_A":"anon","NMTID":"older"},"nmtid":"current"}"#,
+        ).unwrap();
+        let header = session.cookie_header(&Profile::pc());
+        assert_eq!(session.music_u(), Some("anon"));
+        assert_eq!(header.matches("NMTID=").count(), 1);
+        assert!(header.contains("NMTID=current"));
+        assert!(!header.contains("MUSIC_U="));
+    }
 }

@@ -7,7 +7,4 @@ license.workspace = true
 description = "reqwest + rustls implementation of the ncm-core Transport contract"
 
 [dependencies]
-ncm-core = { path = "../ncm-core" }
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
-http.workspace = true
-bytes.workspace = true
+ncm-core = { path = "../ncm-core", default-features = false, features = ["reqwest-transport"] }

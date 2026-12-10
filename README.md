@@ -222,7 +222,8 @@ cargo run -p ncm-flows --example real_download_url -- 33894312
 cargo run -p ncm-flows --example real_register
 ```
 
-仓库约定见 [`AGENTS.md`](AGENTS.md)，文档格式见 [`docs/styleguide.md`](docs/styleguide.md)。
+贡献流程、提交格式与撰写规范见 [贡献指南](CONTRIBUTING.md)。
+代理工作约定见 [`AGENTS.md`](AGENTS.md)，API 文档格式见 [`docs/styleguide.md`](docs/styleguide.md)。
 
 ## 尚未实现
 

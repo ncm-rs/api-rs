@@ -115,11 +115,27 @@ cargo run -p ncm-flows --example real_register
 
 ## 设计约束
 
-- 单一 `ncm-api` crate；平台（pc/android/web）只是 API 元数据，不是 crate 划分依据。
-- 不为「以后可能有用」加抽象。没有运行时消费者的元数据、没有调用方的 registry 都不要加。
-- 单请求操作用生成的 builder；多步/依赖前一步响应的操作放 `crates/ncm-flows`。
-- `Transport` 只做「字节进、字节出」；cookie、重定向、解压、重试属于协议层。
-- 未知 API 走 `Client::raw`，与 typed API 共用同一条 pipeline。
+只为已有调用方或运行时消费者引入抽象、元数据和 registry。
+
+### Crate 职责
+
+- **`ncm-core`** 负责通用协议管线，包括信封、协议握手、会话与 cookie、重试和错误归一化。业务端点的路径、字段和专属状态更新由 API spec 和 flow 定义。未知 API 走 `Client::raw`，与 typed API 共用这条管线。
+- **`ncm-api`** 提供由 `docs/api/` 生成的单请求 builder 和响应类型。pc/android/web 是同一 crate 的 API 元数据。
+- **`ncm-flows`** 编排多步操作，负责端点专属的会话参数派生和响应状态更新。需要这些步骤的操作即使只发一次请求，也归此 crate。
+- **`ncm-crypto`** 实现编解码、加解密和凭据派生算法。调用方负责提供输入、发起请求和持久化状态。
+- **`ncm-transport-reqwest`** 提供 reqwest/rustls 适配器入口。`Transport` 收发 HTTP 字节，返回状态码、响应头和原始正文。cookie 合并、重定向、协议解压和重试由协议层决定。
+- **`ncm-gen`** 从 spec 生成 Rust 与 OpenAPI。
+- **`ncm-ffi`** 负责 UniFFI 和宿主类型转换，业务操作复用已有 builder 和 flow。
+
+### 会话流程
+
+需要从会话派生参数并根据响应写回时，使用 `ClientHandle::send_with_session`。
+准备请求时读取会话快照，回写时使用 core 在锁内校验后传入完成回调的 `Session`。
+完成回调前发现会话已切换时，core 返回 `Error::SessionChanged`。
+
+匿名注册的 `register_anonimous()` builder 接收调用方传入的 `username`，返回响应中的 `token`。
+`ncm_flows::identity::register_anonymous` 从快照的 `device_id` 派生用户名，使用生成的 builder 发请求，并在完成回调中保存 `MUSIC_A`。
+响应中的 `Set-Cookie` 由 core 按通用规则合并。
 
 ## Git
 

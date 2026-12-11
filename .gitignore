@@ -33,7 +33,11 @@ flamegraph.svg
 
 # ---- Editors / OS ----------------------------------------------------------
 .idea/
-.vscode/
+# VS Code: commit shared workspace config, ignore machine-local settings.
+**/.vscode/*
+!**/.vscode/extensions.json
+!**/.vscode/launch.json
+!**/.vscode/tasks.json
 *.swp
 *.swo
 .DS_Store

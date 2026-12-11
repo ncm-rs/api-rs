@@ -343,9 +343,7 @@ typo = 1
     }
 }
 
-// ---------------------------------------------------------------------------
-// Types: docs/api/enums/<name>.md and docs/api/structs/<name>.md
-// ---------------------------------------------------------------------------
+// region: Types: docs/api/enums/<name>.md and docs/api/structs/<name>.md
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -519,3 +517,5 @@ fn page_title(lines: &[&str]) -> Option<String> {
         Some(rest.trim_matches('`').to_owned())
     })
 }
+
+// endregion

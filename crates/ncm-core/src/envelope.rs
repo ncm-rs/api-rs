@@ -74,9 +74,7 @@ pub fn resolve(spec: &CallSpec, profile: &Profile) -> Arc<dyn Envelope> {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Shared helpers
-// ---------------------------------------------------------------------------
+// region: Shared helpers
 
 fn endpoint(host: &str, prefix: &str, path: &str) -> String {
     let suffix = path
@@ -165,9 +163,9 @@ fn split_response(response: http::Response<Bytes>, body: Bytes) -> DecodedBody {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Plain `/api/...`
-// ---------------------------------------------------------------------------
+// endregion
+
+// region: Plain `/api/...`
 
 pub struct PlainEnvelope;
 
@@ -196,9 +194,9 @@ impl Envelope for PlainEnvelope {
     }
 }
 
-// ---------------------------------------------------------------------------
-// weapi
-// ---------------------------------------------------------------------------
+// endregion
+
+// region: weapi
 
 pub struct WeapiEnvelope;
 
@@ -251,9 +249,9 @@ impl Envelope for WeapiEnvelope {
     }
 }
 
-// ---------------------------------------------------------------------------
-// eapi
-// ---------------------------------------------------------------------------
+// endregion
+
+// region: eapi
 
 pub struct EapiEnvelope;
 
@@ -328,9 +326,9 @@ impl Envelope for EapiEnvelope {
     }
 }
 
-// ---------------------------------------------------------------------------
-// xeapi
-// ---------------------------------------------------------------------------
+// endregion
+
+// region: xeapi
 
 pub struct XeapiEnvelope;
 
@@ -429,3 +427,5 @@ impl Envelope for XeapiEnvelope {
         Ok(split_response(response, Bytes::from(plain)))
     }
 }
+
+// endregion

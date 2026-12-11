@@ -84,9 +84,7 @@ fn text_file(path: PathBuf, content: impl Into<String>) -> GeneratedFile {
     }
 }
 
-// ---------------------------------------------------------------------------
-// ncm-api::types: shared enums and response models
-// ---------------------------------------------------------------------------
+// region: ncm-api::types: shared enums and response models
 
 fn types_file(root: &Path, spec: &Spec) -> Result<GeneratedFile, String> {
     let enums = spec
@@ -380,9 +378,9 @@ fn lib_tokens(apis: &[&Api]) -> Result<TokenStream, String> {
     })
 }
 
-// ---------------------------------------------------------------------------
-// One API
-// ---------------------------------------------------------------------------
+// endregion
+
+// region: One API
 
 fn api_tokens(api: &Api) -> Result<TokenStream, String> {
     let type_ident = format_ident!("{}", api.type_name());
@@ -732,9 +730,9 @@ fn setter_pair(param: &crate::ir::Param, ty: &Ty) -> Result<(TokenStream, TokenS
     Ok((sig, body))
 }
 
-// ---------------------------------------------------------------------------
-// OpenAPI
-// ---------------------------------------------------------------------------
+// endregion
+
+// region: OpenAPI
 
 fn openapi(spec: &Spec) -> Result<String, String> {
     let mut paths = serde_json::Map::new();
@@ -906,3 +904,5 @@ mod tests {
         );
     }
 }
+
+// endregion

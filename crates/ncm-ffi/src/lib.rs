@@ -42,9 +42,7 @@ impl From<ncm_core::Error> for FfiError {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Typed enums
-// ---------------------------------------------------------------------------
+// region: Typed enums
 
 #[derive(Debug, Clone, Copy, uniffi::Enum)]
 pub enum FfiLevel {
@@ -131,9 +129,9 @@ impl From<FfiSearchType> for ncm_api::SearchType {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Typed records
-// ---------------------------------------------------------------------------
+// endregion
+
+// region: Typed records
 
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct SongUrlArgs {
@@ -201,9 +199,9 @@ impl From<ncm_api::SongUrlItem> for SongUrlItem {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Client
-// ---------------------------------------------------------------------------
+// endregion
+
+// region: Client
 
 #[derive(uniffi::Object)]
 pub struct NcmClient {
@@ -510,3 +508,5 @@ impl NcmClient {
 fn json_string(value: serde_json::Value) -> String {
     serde_json::to_string(&value).unwrap_or_else(|_| "null".into())
 }
+
+// endregion

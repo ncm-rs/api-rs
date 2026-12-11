@@ -39,9 +39,18 @@ COMMENT_REPLIES = (
 )
 DYNAMIC_COVER_PATH = "/eapi/songplay/dynamic-cover"
 DATA_ROUTES = {
-    "/eapi/song/music/detail/get": ("song_music_detail", (9,)),
-    DYNAMIC_COVER_PATH: ("song_dynamic_cover", (9,)),
-    "/eapi/song/play/about/block/page": ("song_wiki_summary", (9,)),
+    "/eapi/song/music/detail/get": (
+        "song_music_detail",
+        (ncm_ffi.SongMusicDetailArgs(song_id=9),),
+    ),
+    DYNAMIC_COVER_PATH: (
+        "song_dynamic_cover",
+        (ncm_ffi.SongDynamicCoverArgs(song_id=9),),
+    ),
+    "/eapi/song/play/about/block/page": (
+        "song_wiki_summary",
+        (ncm_ffi.SongWikiSummaryArgs(song_id=9),),
+    ),
     "/eapi/playlist/catalogue": ("playlist_catlist", ()),
     "/weapi/playlist/hottags": ("playlist_hot", ()),
     "/weapi/user/level": ("user_level", ()),
@@ -112,7 +121,7 @@ async def check_comment_add(client) -> None:
     }
     session = ncm_ffi.NcmSession.from_json(json.dumps(state).encode())
     args = ncm_ffi.CommentAddArgs(
-        resource_type=2, id=17, content="fixture", anti_cheat_token="fixture"
+        resource_type=2, resource_id=17, content="fixture", anti_cheat_token="fixture"
     )
 
     for expected in (None, {"comment": {"id": 17}}, {"id": 18}):
@@ -145,7 +154,7 @@ async def main() -> None:
         session = client.new_session()
         assert len(session.device_id()) == 52, session.device_id()
 
-        items = await client.song_url(session, ncm_ffi.SongUrlArgs(id=[1, 2], br=None))
+        items = await client.song_url(session, ncm_ffi.SongUrlArgs(ids=[1, 2], br=None))
         assert len(items) == 1
         assert items[0].url == "http://cdn.example/a.mp3"
         assert items[0].br == 320000
@@ -153,8 +162,17 @@ async def main() -> None:
         assert items[0].free_trial_info is None
         print("song_url ->", items[0])
 
+        raw = await client.song_url_raw(
+            session, ncm_ffi.SongUrlArgs(ids=[1], br=None)
+        )
+        assert raw.status == 200
+        assert raw.body
+        raw_json = json.loads(raw.json)
+        assert raw_json["code"] == 200, raw_json
+        print("song_url_raw ->", raw.status, len(raw.body), raw.location)
+
         ids = [9, 4, 9]
-        details = json.loads(await client.song_detail(session, ids))
+        details = json.loads(await client.song_detail(session, ncm_ffi.SongDetailArgs(ids=ids)))
         assert details == {
             "songs": [{"id": song_id} for song_id in ids],
             "privileges": [{"id": 4, "fee": 0}],
@@ -164,10 +182,10 @@ async def main() -> None:
             payload = json.loads(await getattr(client, name)(session, *args))
             assert payload == {"fixturePath": path}, (name, payload)
 
-        assert json.loads(await client.song_dynamic_cover(session, 10)) is None
-        assert json.loads(await client.song_dynamic_cover(session, 11)) is None
+        assert json.loads(await client.song_dynamic_cover(session, ncm_ffi.SongDynamicCoverArgs(song_id=10))) is None
+        assert json.loads(await client.song_dynamic_cover(session, ncm_ffi.SongDynamicCoverArgs(song_id=11))) is None
         try:
-            await client.song_dynamic_cover(session, 12)
+            await client.song_dynamic_cover(session, ncm_ffi.SongDynamicCoverArgs(song_id=12))
         except ncm_ffi.FfiError as error:
             assert "301" in str(error), error
         else:
@@ -191,7 +209,7 @@ async def main() -> None:
         saved = session.to_json()
         restored = ncm_ffi.NcmSession.from_json(saved)
         assert restored.device_id() == session.device_id()
-        items2 = await client.song_url(restored, ncm_ffi.SongUrlArgs(id=[1], br=None))
+        items2 = await client.song_url(restored, ncm_ffi.SongUrlArgs(ids=[1], br=None))
         assert items2[0].url == "http://cdn.example/a.mp3"
         print("session restore ->", restored.device_id())
 
@@ -224,7 +242,7 @@ async def main() -> None:
         host_client = ncm_ffi.NcmClient.with_base_url_and_transport("pc", base, HostTransport())
         host_session = host_client.new_session()
         host_items = await host_client.song_url(
-            host_session, ncm_ffi.SongUrlArgs(id=[1], br=None)
+            host_session, ncm_ffi.SongUrlArgs(ids=[1], br=None)
         )
         assert host_items[0].url == "http://cdn.example/a.mp3"
         print("host transport ->", host_items[0].url)

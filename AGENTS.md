@@ -76,7 +76,7 @@ pub async fn download_url(client: &Client, song_id: u64) -> Result<String, Error
 ### 生成代码的注释
 
 `crates/ncm-api/Cargo.toml`、`crates/ncm-api/src/lib.rs`、`crates/ncm-api/src/types.rs`、
-`crates/ncm-api/src/generated/`、`crates/ncm-http/src/routes.rs` 和 `openapi/openapi.json`
+`crates/ncm-api/src/generated/`、`crates/ncm-http/src/routes.rs`、`crates/ncm-ffi/src/generated.rs` 和 `openapi/openapi.json`
 由生成器维护。
 修改 `docs/api/` 的源文档或 `crates/ncm-gen` 的模板后运行以下命令。
 

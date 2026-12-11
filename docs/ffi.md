@@ -1,6 +1,6 @@
 # FFI（实验性）
 
-`ncm-ffi` 提供类型化的异步 facade：API 方法导出为 Python `await`、Kotlin `suspend`、Swift `async`。HTTP 栈仍用 reqwest + Tokio，由 UniFFI 的 `async_runtime = "tokio"` 桥接；`NcmClient` 不持有 runtime。绑定不提交进仓库，由生成器产出。
+`ncm-ffi` 提供由文档生成的类型化异步 facade：API 方法导出为 Python `await`、Kotlin `suspend`、Swift `async`。HTTP 栈仍用 reqwest + Tokio，由 UniFFI 的 `async_runtime = "tokio"` 桥接；`NcmClient` 不持有 runtime。绑定不提交进仓库，由生成器产出。
 
 ```bash
 cargo build -p ncm-ffi
@@ -33,6 +33,17 @@ async def main():
     )
 
 asyncio.run(main())
+```
+
+FFI 的 enums、Args、响应模型、typed 方法和 `_raw` 变体由 `ncm-gen` 生成；手写部分只剩 client、session、transport、flow 和错误映射。
+
+每个 API 都有一个 `_raw` 变体，返回 `FfiRawResponse`：
+
+```python
+raw = await client.song_url_raw(
+    session, ncm_ffi.SongUrlArgs(ids=[33894312], br=None)
+)
+print(raw.status, raw.headers, len(raw.body), raw.json, raw.location)
 ```
 
 `NcmClient` 只管配置，`NcmSession` 才是身份。一个 client 可以创建任意多个 session，宿主可以把同一个 session 并发传给多个调用；不同 session 完全独立。`NcmSession` 的 `to_json` / `replace_json` / `from_json` 仍是同步方法。

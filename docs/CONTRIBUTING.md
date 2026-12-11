@@ -11,7 +11,7 @@
 
 | Crate | 输入与输出 | 负责的决策 |
 | --- | --- | --- |
-| `ncm-gen` | 读取 `docs/api/`，生成 `ncm-api` 的 manifest、Rust 源码、OpenAPI 和 `ncm-http` 的 route 表 | 校验字段映射、默认值和编码组合，使 Rust 与 OpenAPI 描述同一套调用参数 |
+| `ncm-gen` | 读取 `docs/api/`，生成 `ncm-api` 的 manifest、Rust 源码、OpenAPI、`ncm-http` 的 route 表与 `ncm-ffi` 的绑定类型/方法 | 校验字段映射、默认值和编码组合，使 Rust 与 OpenAPI 描述同一套调用参数 |
 | `ncm-api` | builder 接收调用方参数，`prepare()` 生成 `CallSpec`，`execute` / `execute_store` 返回 `ApiResponse<T>` | 端点的路径、平台、信封、wire 字段、幂等性和响应模型来自 spec。每个 builder 表示一个逻辑请求 |
 | `ncm-flows` | 接收 client、会话和业务参数，调用生成的 builder，返回业务结果或更新会话 | 编排依赖前一步结果的请求，处理端点专属的参数派生、凭证选择与结果判定。匿名注册和提取下载 URL 都属于此层 |
 | `ncm-core` | 接收 typed 或 raw 的 `CallSpec` 和会话，通过 `Transport` 执行，返回解封后的响应或 `ApiResponse<T>` | 选择 profile、构造和打开信封、xeapi 握手、合并 cookie、受幂等性约束的重试、校验会话身份、映射通用业务错误 |

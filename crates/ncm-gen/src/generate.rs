@@ -18,6 +18,10 @@ pub fn generate(root: &Path, spec: &Spec) -> Result<Vec<GeneratedFile>, String> 
     let mut files = vec![types_file(root, spec)?];
     files.extend(api_crate(root, spec)?);
     files.push(rust_file(
+        root.join("crates/ncm-ffi/src/generated.rs"),
+        ffi_tokens(spec)?,
+    )?);
+    files.push(rust_file(
         root.join("crates/ncm-http/src/routes.rs"),
         http_routes_tokens(spec)?,
     )?);
@@ -783,6 +787,332 @@ fn encode_stmt(param: &crate::ir::Param, encoding: &Encoding, ty: &Ty) -> TokenS
             }
         }
     }
+}
+
+fn ffi_type(ty: &Ty) -> String {
+    match ty {
+        Ty::U64 => "u64".into(),
+        Ty::String => "String".into(),
+        Ty::Bool => "bool".into(),
+        Ty::Json => "String".into(),
+        Ty::U64List => "Vec<u64>".into(),
+        Ty::StringList => "Vec<String>".into(),
+        Ty::Enum(name) => format!("Ffi{name}"),
+    }
+}
+
+fn ffi_field_type(ty: &Ty, optional: bool) -> String {
+    let base = ffi_type(ty);
+    if optional {
+        format!("Option<{base}>")
+    } else {
+        base
+    }
+}
+
+fn ffi_tokens(spec: &Spec) -> Result<TokenStream, String> {
+    let enums = spec
+        .enums
+        .values()
+        .map(ffi_enum_tokens)
+        .collect::<Result<Vec<_>, String>>()?;
+    let models = spec
+        .model
+        .iter()
+        .map(|model| ffi_model_tokens(model, spec))
+        .collect::<Result<Vec<_>, String>>()?;
+    let args = spec
+        .api
+        .iter()
+        .filter(|api| ffi_needs_args(api))
+        .map(ffi_args_tokens)
+        .collect::<Result<Vec<_>, String>>()?;
+
+    let methods = spec
+        .api
+        .iter()
+        .map(|api| ffi_api_tokens(api, spec))
+        .collect::<Result<Vec<_>, String>>()?;
+
+    Ok(quote! {
+        #![allow(unused_imports, unused_mut)]
+
+        use super::{
+            FfiError, FfiRawResponse, NcmClient, NcmSession, json_string, raw_response,
+        };
+        use ncm_api::prelude::RequestBuilder;
+
+        #(#enums)*
+        #(#models)*
+        #(#args)*
+
+        #[uniffi::export(async_runtime = "tokio")]
+        impl NcmClient {
+            #(#methods)*
+        }
+    })
+}
+
+fn ffi_enum_tokens(def: &crate::ir::EnumDef) -> Result<TokenStream, String> {
+    let ident = format_ident!("Ffi{}", def.name);
+    let api_ident = format_ident!("{}", def.name);
+    let variants = def
+        .variants
+        .iter()
+        .map(|variant| format_ident!("{}", variant.name))
+        .collect::<Vec<_>>();
+    let wires = def
+        .variants
+        .iter()
+        .map(|variant| format_ident!("{}", variant.name))
+        .collect::<Vec<_>>();
+    let doc = doc_attr(def.doc.as_deref().unwrap_or_default());
+    Ok(quote! {
+        #doc
+        #[derive(Debug, Clone, Copy, uniffi::Enum)]
+        pub enum #ident {
+            #(#variants),*
+        }
+
+        impl From<#ident> for ncm_api::#api_ident {
+            fn from(value: #ident) -> Self {
+                match value {
+                    #(#ident::#wires => ncm_api::#api_ident::#wires),*
+                }
+            }
+        }
+    })
+}
+
+fn ffi_model_tokens(model: &Model, spec: &Spec) -> Result<TokenStream, String> {
+    let ident = format_ident!("{}", model.name);
+    let api_ident = format_ident!("{}", model.name);
+    let doc = doc_attr(model.doc.as_deref().unwrap_or_default());
+
+    let fields = model
+        .fields
+        .iter()
+        .map(|field| {
+            let field_ident = format_ident!("{}", field.name);
+            let ty = ffi_field_type(&field.ty, field.optional);
+            let ty: syn::Type =
+                syn::parse_str(&ty).map_err(|error| format!("model {}: {error}", model.name))?;
+            let doc = doc_attr(field.doc.as_deref().unwrap_or_default());
+            Ok(quote! {
+                #doc
+                pub #field_ident: #ty,
+            })
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+
+    let conversions = model
+        .fields
+        .iter()
+        .map(|field| {
+            let field_ident = format_ident!("{}", field.name);
+            let value = match (&field.ty, field.optional) {
+                (Ty::Json, true) => quote! { value.#field_ident.map(|value| value.to_string()) },
+                (Ty::Json, false) => quote! { value.#field_ident.to_string() },
+                (Ty::Enum(_), true) => quote! { value.#field_ident.map(Into::into) },
+                (Ty::Enum(_), false) => quote! { value.#field_ident.into() },
+                (_, _) => quote! { value.#field_ident },
+            };
+            quote! {
+                #field_ident: #value,
+            }
+        })
+        .collect::<Vec<_>>();
+
+    let _ = spec;
+    Ok(quote! {
+        #doc
+        #[derive(Debug, Clone, uniffi::Record)]
+        pub struct #ident {
+            #(#fields)*
+        }
+
+        impl From<ncm_api::#api_ident> for #ident {
+            fn from(value: ncm_api::#api_ident) -> Self {
+                Self {
+                    #(#conversions)*
+                }
+            }
+        }
+    })
+}
+
+fn ffi_needs_args(api: &Api) -> bool {
+    !api.param.is_empty() || matches!(api.anti_cheat.as_deref(), Some("v2" | "v3"))
+}
+
+fn ffi_args_tokens(api: &Api) -> Result<TokenStream, String> {
+    let ident = format_ident!("{}Args", api.type_name());
+    let params = api.typed_params()?;
+    let fields = params
+        .iter()
+        .map(|(param, _, ty)| {
+            let field = format_ident!("{}", to_snake(&param.name));
+            let ty = ffi_field_type(ty, !param.required);
+            let ty: syn::Type =
+                syn::parse_str(&ty).map_err(|error| format!("{}: {error}", api.id))?;
+            let doc = doc_attr(param.doc.as_deref().unwrap_or_default());
+            Ok(quote! {
+                #doc
+                pub #field: #ty,
+            })
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+
+    let anti_cheat = if matches!(api.anti_cheat.as_deref(), Some("v2" | "v3")) {
+        quote! {
+            /// 易盾 token; supplied by the host.
+            pub anti_cheat_token: Option<String>,
+        }
+    } else {
+        quote! {}
+    };
+
+    Ok(quote! {
+        #[derive(Debug, Clone, uniffi::Record)]
+        pub struct #ident {
+            #(#fields)*
+            #anti_cheat
+        }
+    })
+}
+
+fn ffi_builder_statements(api: &Api) -> Result<Vec<TokenStream>, String> {
+    let method = format_ident!("{}", api.module());
+    let mut prelude = Vec::new();
+    let mut chain = Vec::new();
+    let mut optional = Vec::new();
+
+    for (param, _, ty) in api.typed_params()? {
+        let field = format_ident!("{}", to_snake(&param.name));
+        let setter = field.clone();
+        if param.required {
+            match ty {
+                Ty::Json => {
+                    let value = format_ident!("value_{}", to_snake(&param.name));
+                    let message = format!("{}: `{}` must be JSON", api.id, param.name);
+                    prelude.push(quote! {
+                        let #value = serde_json::from_str(&args.#field).map_err(|error| {
+                            FfiError::Unsupported { message: format!("{}: {error}", #message) }
+                        })?;
+                    });
+                    chain.push(quote! { .#setter(#value) });
+                }
+                Ty::Enum(_) => chain.push(quote! { .#setter(args.#field.into()) }),
+                _ => chain.push(quote! { .#setter(args.#field) }),
+            }
+        } else {
+            match ty {
+                Ty::Json => {
+                    let message = format!("{}: `{}` must be JSON", api.id, param.name);
+                    optional.push(quote! {
+                        if let Some(value) = args.#field {
+                            let value = serde_json::from_str(&value).map_err(|error| {
+                                FfiError::Unsupported { message: format!("{}: {error}", #message) }
+                            })?;
+                            builder = builder.#setter(value);
+                        }
+                    });
+                }
+                Ty::Enum(_) => optional.push(quote! {
+                    if let Some(value) = args.#field {
+                        builder = builder.#setter(value.into());
+                    }
+                }),
+                _ => optional.push(quote! {
+                    if let Some(value) = args.#field {
+                        builder = builder.#setter(value);
+                    }
+                }),
+            }
+        }
+    }
+
+    let anti_cheat = if matches!(api.anti_cheat.as_deref(), Some("v2" | "v3")) {
+        quote! {
+            if let Some(token) = args.anti_cheat_token {
+                builder = builder.header_str("X-antiCheatToken", &token);
+            }
+        }
+    } else {
+        quote! {}
+    };
+
+    let mut statements = prelude;
+    statements.push(quote! {
+        let mut builder = self.client.#method()#(#chain)*;
+    });
+    statements.extend(optional);
+    statements.push(anti_cheat);
+    Ok(statements)
+}
+
+fn ffi_api_tokens(api: &Api, spec: &Spec) -> Result<TokenStream, String> {
+    let method = format_ident!("{}", api.module());
+    let raw_method = format_ident!("{}_raw", api.module());
+    let args_ty = format_ident!("{}Args", api.type_name());
+    let takes_args = ffi_needs_args(api);
+    let args_param = if takes_args {
+        quote! { args: #args_ty, }
+    } else {
+        quote! {}
+    };
+    let doc = doc_attr(api.doc.as_deref().unwrap_or_default());
+    let raw_doc = doc_attr(&format!(
+        "{} (raw response: status, headers, body, JSON, location).",
+        api.doc.as_deref().unwrap_or(api.id.as_str())
+    ));
+    let build = ffi_builder_statements(api)?;
+
+    let (return_ty, return_expr) = match &api.response {
+        Some(response) if response.model.is_some() => {
+            let model = format_ident!("{}", response.model.as_deref().unwrap());
+            if response.list {
+                (
+                    quote! { Vec<#model> },
+                    quote! { Ok(response.into_result()?.into_iter().map(Into::into).collect()) },
+                )
+            } else {
+                (
+                    quote! { #model },
+                    quote! { Ok(response.into_result()?.into()) },
+                )
+            }
+        }
+        _ => (
+            quote! { String },
+            quote! { Ok(json_string(response.into_optional_result()?.unwrap_or(serde_json::Value::Null))) },
+        ),
+    };
+    let _ = spec;
+
+    Ok(quote! {
+        #doc
+        pub async fn #method(
+            &self,
+            session: std::sync::Arc<NcmSession>,
+            #args_param
+        ) -> Result<#return_ty, FfiError> {
+            #(#build)*
+            let response = builder.execute_store(&session.store).await?;
+            #return_expr
+        }
+
+        #raw_doc
+        pub async fn #raw_method(
+            &self,
+            session: std::sync::Arc<NcmSession>,
+            #args_param
+        ) -> Result<FfiRawResponse, FfiError> {
+            #(#build)*
+            let decoded = builder.execute_raw_store(&session.store).await?;
+            Ok(raw_response(decoded))
+        }
+    })
 }
 
 fn http_routes_tokens(spec: &Spec) -> Result<TokenStream, String> {

@@ -34,23 +34,27 @@ Pre-1.0。目前实现了 8 个接口，其中 eapi、xeapi、匿名注册与下
 
 ## 安装
 
-尚未发布到 crates.io，从源码构建：
+尚未发布到 crates.io，先克隆仓库，再用 path 依赖：
 
 ```bash
-git clone <repository>
-cd ncm-api-rs
+git clone https://github.com/ncm-rs/api-rs.git
+cd api-rs
 cargo build --workspace
 ```
 
-在其他 crate 中使用：
+在其他 crate 中依赖 workspace 里的各个 crate：
 
 ```toml
 [dependencies]
-ncm-api = { path = "crates/ncm-api" }
-ncm-core = { path = "crates/ncm-core" }
-ncm-flows = { path = "crates/ncm-flows" }
+ncm-api = { path = "../api-rs/crates/ncm-api" }
+ncm-core = { path = "../api-rs/crates/ncm-core" }
+ncm-flows = { path = "../api-rs/crates/ncm-flows" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
+
+> 目前不要直接用 `git = "https://github.com/ncm-rs/api-rs"`：这个 GitHub 仓库使用
+> SHA-256 object format，当前 Cargo 的 git 客户端会报 `client sha1, server sha256`。
+> 等仓库迁移到 SHA-1 或发布到 crates.io 后，才能直接写 git 依赖。
 
 ## 快速开始
 

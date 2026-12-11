@@ -9,6 +9,7 @@ envelope = "weapi"
 platforms = ["pc"]
 auth = "authenticated"
 http.route = "/user/account"
+http.method = "GET"
 ```
 -->
 
@@ -24,6 +25,7 @@ envelope = "weapi"
 platforms = ["pc"]
 auth = "authenticated"
 http.route = "/user/level"
+http.method = "GET"
 ```
 -->
 

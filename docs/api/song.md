@@ -11,6 +11,7 @@ envelope = "weapi"
 platforms = ["pc"]
 auth = "anonymous"
 http.route = "/song/detail"
+http.method = "GET"
 
 [params.ids]
 wire = "c"
@@ -32,6 +33,7 @@ path = "/api/song/enhance/player/url"
 envelope = "eapi"
 platforms = ["pc"]
 auth = "anonymous"
+http.method = "GET"
 
 [params.ids]
 wire = "id"
@@ -54,6 +56,29 @@ list = true
 
 按码率获取播放地址，结果保持服务端响应的顺序。请求多首歌时可按返回条目的 `id` 关联。
 
+<details>
+<summary>示例返回</summary>
+
+```json
+{
+  "code": 200,
+  "data": [
+    {
+      "id": 33894312,
+      "url": "https://m801.music.126.net/demo/33894312.mp3",
+      "br": 320000,
+      "size": 12345678,
+      "fee": 0,
+      "level": "exhigh",
+      "encodeType": "flac",
+      "freeTrialInfo": null
+    }
+  ]
+}
+```
+
+</details>
+
 ## `song.url.v1()`
 
 <!--
@@ -62,6 +87,7 @@ path = "/api/song/enhance/player/url/v1"
 envelope = "xeapi"
 platforms = ["android"]
 auth = "anonymous"
+http.method = "GET"
 
 [params.ids]
 encoding = "json_array"
@@ -101,6 +127,7 @@ path = "/api/song/enhance/download/url/v1"
 envelope = "eapi"
 platforms = ["pc"]
 auth = "anonymous"
+http.method = "GET"
 
 [params.song_id]
 wire = "id"
@@ -131,6 +158,7 @@ envelope = "eapi"
 platforms = ["pc"]
 auth = "anonymous"
 http.route = "/song/music/detail"
+http.method = "GET"
 
 [params.song_id]
 wire = "songId"
@@ -152,6 +180,7 @@ envelope = "eapi"
 platforms = ["pc"]
 auth = "authenticated"
 http.route = "/song/dynamic/cover"
+http.method = "GET"
 
 [params.song_id]
 wire = "songId"
@@ -173,6 +202,7 @@ envelope = "eapi"
 platforms = ["pc"]
 auth = "anonymous"
 http.route = "/song/wiki/summary"
+http.method = "GET"
 
 [params.song_id]
 wire = "songId"

@@ -9,6 +9,7 @@ envelope = "eapi"
 platforms = ["pc"]
 auth = "anonymous"
 http.route = "/search"
+http.method = "GET"
 
 [params.keyword]
 wire = "s"
@@ -34,3 +35,24 @@ default = 0
 * `offset` `number` (optional) - 跳过的结果数，默认 `0`。
 
 搜索单曲/专辑/歌手/歌单等。
+
+<details>
+<summary>示例返回</summary>
+
+```json
+{
+  "code": 200,
+  "result": {
+    "songs": [
+      {
+        "id": 33894312,
+        "name": "海阔天空"
+      }
+    ],
+    "songCount": 1,
+    "hasMore": false
+  }
+}
+```
+
+</details>

@@ -1,0 +1,17 @@
+[package]
+name = "ncm-http"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Minimal HTTP server exposing the generated NCM API routes"
+
+[dependencies]
+ncm-api = { path = "../ncm-api" }
+ncm-core = { path = "../ncm-core" }
+axum = "0.8"
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread"] }
+serde_json.workspace = true
+http.workspace = true
+bytes.workspace = true
+form_urlencoded = "1"

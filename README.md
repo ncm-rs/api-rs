@@ -92,6 +92,7 @@ let mut session = ncm_core::Session::from_json(&saved)?;
 - [架构与项目结构](docs/architecture.md)
 - [进阶用法：自定义 transport、调用未注册接口](docs/advanced.md)
 - [FFI（实验性）](docs/ffi.md)
+- [HTTP 服务](docs/http.md)
 - [路线图](docs/roadmap.md)
 - [贡献指南](docs/CONTRIBUTING.md)
 - [API 文档格式](docs/styleguide.md)

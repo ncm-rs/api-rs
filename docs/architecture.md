@@ -6,6 +6,7 @@
 
 ```
 docs/api/<category>.md ──► ncm-gen ──► crates/ncm-api/src/generated/*.rs
+                              │          crates/ncm-http/src/routes.rs
                               │          openapi/openapi.json
                               └────────► 本站的 /api/ 与 /docs/
 ```
@@ -24,6 +25,7 @@ crates/
 ├── ncm-api                 从接口文档生成的单请求 builder 和响应类型
 ├── ncm-flows               校验业务结果、编排请求和更新端点专属状态
 ├── ncm-ffi                 UniFFI facade
+├── ncm-http                HTTP 路由与参数解析
 └── ncm-gen                 文档 -> Rust + OpenAPI + 站点数据
 web/                        Astro 文档站点
 docs/api/                   API 参考（事实来源）
@@ -43,6 +45,7 @@ openapi/openapi.json        生成的 OpenAPI 3.1
 | `ncm-transport-reqwest` | reqwest/rustls 适配器；只收发字节，不管理 cookie、重定向或解压 |
 | `ncm-gen` | 从 spec 生成 Rust、OpenAPI 与文档站点 |
 | `ncm-ffi` | UniFFI 与宿主类型转换，复用已有 builder 和 flow |
+| `ncm-http` | 按生成的路由表解析 HTTP 参数，组装 `CallSpec`，不复制协议逻辑 |
 
 `Transport` 的边界是字节：cookie 合并、重定向、协议解压和重试都由协议层决定，换 transport 不会改变这些语义。
 

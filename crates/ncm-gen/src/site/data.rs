@@ -76,6 +76,7 @@ struct ApiData {
     doc_html: String,
     params: Vec<ParamData>,
     response: Option<ResponseData>,
+    details_html: Option<String>,
     rust_url: String,
     source_url: String,
 }
@@ -387,8 +388,8 @@ fn api_data(root: &Path, config: &Config, api: &Api, base: &str) -> ApiData {
 
     ApiData {
         id: api.id.clone(),
-        path: api.path.clone(),
-        method: api.method().to_owned(),
+        path: api.route().to_owned(),
+        method: api.http_method().to_owned(),
         envelope: api.envelope.clone(),
         platforms: api.platforms.clone(),
         auth: api.auth().to_owned(),
@@ -401,6 +402,7 @@ fn api_data(root: &Path, config: &Config, api: &Api, base: &str) -> ApiData {
             .unwrap_or_default(),
         params,
         response: response_data(api, base),
+        details_html: api.details_html.clone(),
         rust_url: rust_url(config, api, base),
         source_url: source_url(root, config, api),
     }

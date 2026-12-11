@@ -138,8 +138,30 @@ fn parse_section(path: &Path, category: &str, id: &str, lines: &[&str]) -> Resul
     let mut bullets = Vec::new();
     let mut returns = None;
     let mut prose = Vec::new();
+    let mut details_blocks = Vec::new();
+    let mut examples = Vec::new();
+    let mut details: Option<Vec<&str>> = None;
     for line in body {
         let trimmed = line.trim();
+        if details.is_none() && trimmed.starts_with("<details") {
+            details = Some(Vec::new());
+        }
+        if let Some(block) = &mut details {
+            block.push(line);
+            if trimmed.starts_with("</details>") {
+                let (html, value) =
+                    example_block(block).map_err(|error| format!("{where_}: {error}"))?;
+                if let (Some(summary), Some(value)) = (summary_text(&html), value)
+                    && is_example_summary(&summary)
+                {
+                    let name = unique_name(&summary, &examples);
+                    examples.push(crate::ir::Example { name, value });
+                }
+                details_blocks.push(html);
+                details = None;
+            }
+            continue;
+        }
         if trimmed.is_empty() {
             continue;
         }
@@ -150,6 +172,9 @@ fn parse_section(path: &Path, category: &str, id: &str, lines: &[&str]) -> Resul
         } else {
             prose.push(trimmed.to_owned());
         }
+    }
+    if details.is_some() {
+        return Err(format!("{where_}: unterminated `<details>` example block"));
     }
 
     for name in meta.params.keys() {
@@ -202,6 +227,12 @@ fn parse_section(path: &Path, category: &str, id: &str, lines: &[&str]) -> Resul
         idempotent: meta.idempotent,
         param: params,
         response,
+        examples,
+        details_html: if details_blocks.is_empty() {
+            None
+        } else {
+            Some(details_blocks.join("\n\n"))
+        },
     })
 }
 
@@ -241,6 +272,82 @@ fn extract_meta<'a>(lines: &'a [&'a str]) -> Option<(String, Vec<&'a str>)> {
     body.extend_from_slice(&lines[..start]);
     body.extend_from_slice(&lines[index + 1..]);
     Some((toml, body))
+}
+
+fn summary_text(html: &str) -> Option<String> {
+    let start = html.find("<summary")?;
+    let rest = &html[start..];
+    let open = rest.find('>')? + 1;
+    let end = rest[open..].find("</summary>")?;
+    Some(rest[open..open + end].trim().to_lowercase())
+}
+
+fn is_example_summary(summary: &str) -> bool {
+    summary.contains("example") || summary.contains("示例")
+}
+
+fn unique_name(summary: &str, examples: &[crate::ir::Example]) -> String {
+    let base = if summary.is_empty() {
+        "example"
+    } else {
+        summary
+    };
+    if !examples.iter().any(|example| example.name == base) {
+        return base.to_owned();
+    }
+    let mut index = 2;
+    loop {
+        let candidate = format!("{base} ({index})");
+        if !examples.iter().any(|example| example.name == candidate) {
+            return candidate;
+        }
+        index += 1;
+    }
+}
+
+fn example_block(lines: &[&str]) -> Result<(String, Option<serde_json::Value>), String> {
+    let mut rendered = Vec::new();
+    let mut value = None;
+    let mut in_json = false;
+    let mut text = String::new();
+    for line in lines {
+        let trimmed = line.trim();
+        if !in_json && trimmed.starts_with("```json") {
+            in_json = true;
+            continue;
+        }
+        if in_json {
+            if trimmed == "```" {
+                let parsed: serde_json::Value = serde_json::from_str(&text)
+                    .map_err(|error| format!("invalid example JSON: {error}"))?;
+                let pretty =
+                    serde_json::to_string_pretty(&parsed).map_err(|error| error.to_string())?;
+                rendered.push(format!(
+                    "<pre><code class=\"language-json\">{}</code></pre>",
+                    escape_html(&pretty)
+                ));
+                value = Some(parsed);
+                in_json = false;
+                text.clear();
+                continue;
+            }
+            text.push_str(line);
+            text.push('\n');
+            continue;
+        }
+        rendered.push((*line).to_owned());
+    }
+    if in_json {
+        return Err("unterminated JSON fence in `<details>`".into());
+    }
+    Ok((rendered.join("\n"), value))
+}
+
+fn escape_html(value: &str) -> String {
+    value
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
 }
 
 fn parse_bullet(line: &str) -> Result<Bullet, String> {
@@ -356,6 +463,28 @@ typo = 1
         assert_eq!(bullet.doc, "音乐 id");
 
         assert!(parse_bullet("* ids number[]").is_err());
+    }
+
+    #[test]
+    fn details_examples_are_selected_by_summary() {
+        let block = [
+            "<details>",
+            "<summary>示例返回</summary>",
+            "",
+            "```json",
+            r#"{"code":200}"#,
+            "```",
+            "</details>",
+        ];
+        let (html, value) = example_block(&block).unwrap();
+        assert!(html.contains("<pre><code class=\"language-json\">"));
+        assert_eq!(summary_text(&html).as_deref(), Some("示例返回"));
+        assert!(is_example_summary("示例返回"));
+        assert_eq!(value.unwrap()["code"], 200);
+
+        let block = ["<details>", "<summary>说明</summary>", "</details>"];
+        let (_, value) = example_block(&block).unwrap();
+        assert!(value.is_none());
     }
 
     #[test]

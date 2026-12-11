@@ -9,6 +9,7 @@ envelope = "eapi"
 platforms = ["pc"]
 auth = "anonymous"
 http.route = "/playlist/detail"
+http.method = "GET"
 
 [params.playlist_id]
 wire = "id"
@@ -40,6 +41,7 @@ envelope = "eapi"
 platforms = ["pc"]
 auth = "anonymous"
 http.route = "/playlist/catlist"
+http.method = "GET"
 ```
 -->
 
@@ -56,6 +58,7 @@ envelope = "weapi"
 platforms = ["pc"]
 auth = "anonymous"
 http.route = "/playlist/hot"
+http.method = "GET"
 ```
 -->
 

@@ -126,66 +126,77 @@
     }
   },
   "info": {
-    "description": "Generated from docs/. Paths are the local HTTP routes; the encrypted upstream call is described in x-ncm-upstream.",
+    "description": "Local HTTP service generated from docs/. Paths and methods come from http.route/http.method, falling back to the upstream path/method; the encrypted upstream call is described in x-ncm-upstream.",
     "title": "NCM API",
     "version": "0.1.0"
   },
   "openapi": "3.1.0",
   "paths": {
     "/api/song/enhance/download/url/v1": {
-      "post": {
+      "get": {
         "operationId": "song_download_url",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "properties": {
-                  "level": {
-                    "enum": [
-                      "standard",
-                      "higher",
-                      "exhigh",
-                      "lossless",
-                      "hires",
-                      "jyeffect",
-                      "dolby",
-                      "vivid",
-                      "jymaster",
-                      "sky"
-                    ],
-                    "type": "string"
-                  },
-                  "song_id": {
-                    "maximum": 18446744073709551615,
-                    "minimum": 0,
-                    "type": "integer",
-                    "x-ncm-name": "id"
-                  },
-                  "unblock": {
-                    "type": "boolean"
-                  }
-                },
-                "required": [
-                  "song_id",
-                  "level"
-                ],
-                "type": "object"
-              }
+        "parameters": [
+          {
+            "description": "音乐 id，只允许单个。",
+            "in": "query",
+            "name": "song_id",
+            "required": true,
+            "schema": {
+              "maximum": 18446744073709551615,
+              "minimum": 0,
+              "type": "integer",
+              "x-ncm-name": "id"
             }
           },
-          "required": true
-        },
+          {
+            "description": "音质等级。",
+            "in": "query",
+            "name": "level",
+            "required": true,
+            "schema": {
+              "enum": [
+                "standard",
+                "higher",
+                "exhigh",
+                "lossless",
+                "hires",
+                "jyeffect",
+                "dolby",
+                "vivid",
+                "jymaster",
+                "sky"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "随请求发给上游的解锁选项。",
+            "in": "query",
+            "name": "unblock",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
+                  "additionalProperties": true,
                   "properties": {
                     "code": {
                       "type": "integer"
                     },
                     "data": {
                       "$ref": "#/components/schemas/SongUrlItem"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
                     },
                     "result": {
                       "$ref": "#/components/schemas/SongUrlItem"
@@ -196,6 +207,72 @@
               }
             },
             "description": "NCM upstream JSON"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid local parameters"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Method not allowed for this route"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Upstream transport or payload error"
           }
         },
         "summary": "获取单曲下载地址。",
@@ -207,6 +284,7 @@
           "auth": "anonymous",
           "envelope": "eapi",
           "kind": "json",
+          "method": "POST",
           "path": "/api/song/enhance/download/url/v1",
           "platforms": [
             "pc"
@@ -215,43 +293,63 @@
       }
     },
     "/api/song/enhance/player/url": {
-      "post": {
+      "get": {
         "operationId": "song_url",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "properties": {
-                  "br": {
-                    "default": 999000,
-                    "maximum": 18446744073709551615,
-                    "minimum": 0,
-                    "type": "integer"
-                  },
-                  "ids": {
-                    "items": {
-                      "maximum": 18446744073709551615,
-                      "minimum": 0,
-                      "type": "integer"
-                    },
-                    "type": "array",
-                    "x-ncm-name": "id"
-                  }
-                },
-                "required": [
-                  "ids"
-                ],
-                "type": "object"
-              }
+        "parameters": [
+          {
+            "description": "音乐 id，可传多个。",
+            "in": "query",
+            "name": "ids",
+            "required": true,
+            "schema": {
+              "items": {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": "array",
+              "x-ncm-name": "id"
             }
           },
-          "required": true
-        },
+          {
+            "description": "码率，默认 `999000`。",
+            "in": "query",
+            "name": "br",
+            "required": false,
+            "schema": {
+              "default": 999000,
+              "maximum": 18446744073709551615,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
+                "examples": {
+                  "示例返回": {
+                    "summary": "示例返回",
+                    "value": {
+                      "code": 200,
+                      "data": [
+                        {
+                          "br": 320000,
+                          "encodeType": "flac",
+                          "fee": 0,
+                          "freeTrialInfo": null,
+                          "id": 33894312,
+                          "level": "exhigh",
+                          "size": 12345678,
+                          "url": "https://m801.music.126.net/demo/33894312.mp3"
+                        }
+                      ]
+                    }
+                  }
+                },
                 "schema": {
+                  "additionalProperties": true,
                   "properties": {
                     "code": {
                       "type": "integer"
@@ -261,6 +359,12 @@
                         "$ref": "#/components/schemas/SongUrlItem"
                       },
                       "type": "array"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
                     },
                     "result": {
                       "items": {
@@ -274,6 +378,72 @@
               }
             },
             "description": "NCM upstream JSON"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid local parameters"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Method not allowed for this route"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Upstream transport or payload error"
           }
         },
         "summary": "按码率获取播放地址，结果保持服务端响应的顺序。请求多首歌时可按返回条目的 `id` 关联。",
@@ -285,6 +455,7 @@
           "auth": "anonymous",
           "envelope": "eapi",
           "kind": "json",
+          "method": "POST",
           "path": "/api/song/enhance/player/url",
           "platforms": [
             "pc"
@@ -293,72 +464,89 @@
       }
     },
     "/api/song/enhance/player/url/v1": {
-      "post": {
+      "get": {
         "operationId": "song_url_v1",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "properties": {
-                  "encode_type": {
-                    "default": "flac",
-                    "type": "string",
-                    "x-ncm-name": "encodeType"
-                  },
-                  "ids": {
-                    "items": {
-                      "maximum": 18446744073709551615,
-                      "minimum": 0,
-                      "type": "integer"
-                    },
-                    "type": "array"
-                  },
-                  "immerse_type": {
-                    "enum": [
-                      "c51",
-                      "c512",
-                      "ste",
-                      "ste2",
-                      "aac",
-                      "aac2"
-                    ],
-                    "type": "string",
-                    "x-ncm-name": "immerseType"
-                  },
-                  "level": {
-                    "enum": [
-                      "standard",
-                      "higher",
-                      "exhigh",
-                      "lossless",
-                      "hires",
-                      "jyeffect",
-                      "dolby",
-                      "vivid",
-                      "jymaster",
-                      "sky"
-                    ],
-                    "type": "string"
-                  },
-                  "unblock": {
-                    "type": "boolean"
-                  }
-                },
-                "required": [
-                  "ids",
-                  "level"
-                ],
-                "type": "object"
-              }
+        "parameters": [
+          {
+            "description": "音乐 id，可传多个。",
+            "in": "query",
+            "name": "ids",
+            "required": true,
+            "schema": {
+              "items": {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": "array"
             }
           },
-          "required": true
-        },
+          {
+            "description": "音质等级：`standard`、`exhigh`、`lossless`、`hires`、`jymaster`、`sky`。",
+            "in": "query",
+            "name": "level",
+            "required": true,
+            "schema": {
+              "enum": [
+                "standard",
+                "higher",
+                "exhigh",
+                "lossless",
+                "hires",
+                "jyeffect",
+                "dolby",
+                "vivid",
+                "jymaster",
+                "sky"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "随请求发给上游的解锁选项。",
+            "in": "query",
+            "name": "unblock",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "空间音频类型，使用 `level=sky` 时可指定 `c51`。省略时由上游处理。",
+            "in": "query",
+            "name": "immerse_type",
+            "required": false,
+            "schema": {
+              "enum": [
+                "c51",
+                "c512",
+                "ste",
+                "ste2",
+                "aac",
+                "aac2"
+              ],
+              "type": "string",
+              "x-ncm-name": "immerseType"
+            }
+          },
+          {
+            "description": "编码类型，默认 `flac`。",
+            "in": "query",
+            "name": "encode_type",
+            "required": false,
+            "schema": {
+              "default": "flac",
+              "type": "string",
+              "x-ncm-name": "encodeType"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
+                  "additionalProperties": true,
                   "properties": {
                     "code": {
                       "type": "integer"
@@ -368,6 +556,12 @@
                         "$ref": "#/components/schemas/SongUrlItem"
                       },
                       "type": "array"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
                     },
                     "result": {
                       "items": {
@@ -381,6 +575,72 @@
               }
             },
             "description": "NCM upstream JSON"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid local parameters"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Method not allowed for this route"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Upstream transport or payload error"
           }
         },
         "summary": "按音质等级获取播放地址。",
@@ -392,6 +652,7 @@
           "auth": "anonymous",
           "envelope": "xeapi",
           "kind": "json",
+          "method": "POST",
           "path": "/api/song/enhance/player/url/v1",
           "platforms": [
             "android"
@@ -402,9 +663,71 @@
     "/comment/add": {
       "post": {
         "operationId": "comment_add",
+        "parameters": [
+          {
+            "description": "资源类型 0 歌曲 / 1 MV / 2 歌单 / 3 专辑 / 4 电台 / 5 视频 / 6 动态 / 7 声音",
+            "in": "query",
+            "name": "resource_type",
+            "required": true,
+            "schema": {
+              "maximum": 18446744073709551615,
+              "minimum": 0,
+              "type": "integer",
+              "x-ncm-name": "type"
+            }
+          },
+          {
+            "description": "资源 id",
+            "in": "query",
+            "name": "resource_id",
+            "required": true,
+            "schema": {
+              "maximum": 18446744073709551615,
+              "minimum": 0,
+              "type": "integer",
+              "x-ncm-name": "id"
+            }
+          },
+          {
+            "description": "评论内容",
+            "in": "query",
+            "name": "content",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
+              "schema": {
+                "properties": {
+                  "content": {
+                    "type": "string"
+                  },
+                  "resource_id": {
+                    "maximum": 18446744073709551615,
+                    "minimum": 0,
+                    "type": "integer",
+                    "x-ncm-name": "id"
+                  },
+                  "resource_type": {
+                    "maximum": 18446744073709551615,
+                    "minimum": 0,
+                    "type": "integer",
+                    "x-ncm-name": "type"
+                  }
+                },
+                "required": [
+                  "resource_type",
+                  "resource_id",
+                  "content"
+                ],
+                "type": "object"
+              }
+            },
+            "application/x-www-form-urlencoded": {
               "schema": {
                 "properties": {
                   "content": {
@@ -439,11 +762,18 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "additionalProperties": true,
                   "properties": {
                     "code": {
                       "type": "integer"
                     },
                     "data": {},
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
                     "result": {}
                   },
                   "type": "object"
@@ -451,6 +781,72 @@
               }
             },
             "description": "NCM upstream JSON"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid local parameters"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Method not allowed for this route"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Upstream transport or payload error"
           }
         },
         "summary": "发送评论需要登录态和易盾 v3 token。`code = 200` 表示发送成功。响应只含 `{\"code\":200}` 时，Rust 的 `into_optional_result()` 返回 `Ok(None)`，FFI 返回 JSON 文本 `null`。\n有业务数据时，优先返回 `data`，其次返回 `result`。两者都省略时，顶层业务字段作为一个对象返回。业务码为 `301` 时需要重新登录。",
@@ -462,6 +858,7 @@
           "auth": "authenticated",
           "envelope": "xeapi",
           "kind": "json",
+          "method": "POST",
           "path": "/api/resource/comments/add",
           "platforms": [
             "android"
@@ -470,30 +867,26 @@
       }
     },
     "/playlist/catlist": {
-      "post": {
+      "get": {
         "operationId": "playlist_catlist",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "properties": {},
-                "required": [],
-                "type": "object"
-              }
-            }
-          },
-          "required": false
-        },
+        "parameters": [],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
+                  "additionalProperties": true,
                   "properties": {
                     "code": {
                       "type": "integer"
                     },
                     "data": {},
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
                     "result": {}
                   },
                   "type": "object"
@@ -501,6 +894,72 @@
               }
             },
             "description": "NCM upstream JSON"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid local parameters"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Method not allowed for this route"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Upstream transport or payload error"
           }
         },
         "summary": "获取歌单分类目录。`categories` 包含分类名称，`sub` 中的标签通过 `category` 关联分类。",
@@ -512,6 +971,7 @@
           "auth": "anonymous",
           "envelope": "eapi",
           "kind": "json",
+          "method": "POST",
           "path": "/api/playlist/catalogue",
           "platforms": [
             "pc"
@@ -520,53 +980,65 @@
       }
     },
     "/playlist/detail": {
-      "post": {
+      "get": {
         "operationId": "playlist_detail",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "properties": {
-                  "client_version": {
-                    "default": 8,
-                    "maximum": 18446744073709551615,
-                    "minimum": 0,
-                    "type": "integer",
-                    "x-ncm-name": "s"
-                  },
-                  "playlist_id": {
-                    "maximum": 18446744073709551615,
-                    "minimum": 0,
-                    "type": "integer",
-                    "x-ncm-name": "id"
-                  },
-                  "track_limit": {
-                    "default": 100000,
-                    "maximum": 18446744073709551615,
-                    "minimum": 0,
-                    "type": "integer",
-                    "x-ncm-name": "n"
-                  }
-                },
-                "required": [
-                  "playlist_id"
-                ],
-                "type": "object"
-              }
+        "parameters": [
+          {
+            "description": "歌单 id",
+            "in": "query",
+            "name": "playlist_id",
+            "required": true,
+            "schema": {
+              "maximum": 18446744073709551615,
+              "minimum": 0,
+              "type": "integer",
+              "x-ncm-name": "id"
             }
           },
-          "required": true
-        },
+          {
+            "description": "请求的歌曲数量上限，默认 `100000`。",
+            "in": "query",
+            "name": "track_limit",
+            "required": false,
+            "schema": {
+              "default": 100000,
+              "maximum": 18446744073709551615,
+              "minimum": 0,
+              "type": "integer",
+              "x-ncm-name": "n"
+            }
+          },
+          {
+            "description": "返回最近收藏该歌单的用户数，默认 `8`。",
+            "in": "query",
+            "name": "client_version",
+            "required": false,
+            "schema": {
+              "default": 8,
+              "maximum": 18446744073709551615,
+              "minimum": 0,
+              "type": "integer",
+              "x-ncm-name": "s"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
+                  "additionalProperties": true,
                   "properties": {
                     "code": {
                       "type": "integer"
                     },
                     "data": {},
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
                     "result": {}
                   },
                   "type": "object"
@@ -574,6 +1046,72 @@
               }
             },
             "description": "NCM upstream JSON"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid local parameters"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Method not allowed for this route"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Upstream transport or payload error"
           }
         },
         "summary": "歌单详情；要拿全部歌曲需再调 song/detail。",
@@ -585,6 +1123,7 @@
           "auth": "anonymous",
           "envelope": "eapi",
           "kind": "json",
+          "method": "POST",
           "path": "/api/v6/playlist/detail",
           "platforms": [
             "pc"
@@ -593,30 +1132,26 @@
       }
     },
     "/playlist/hot": {
-      "post": {
+      "get": {
         "operationId": "playlist_hot",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "properties": {},
-                "required": [],
-                "type": "object"
-              }
-            }
-          },
-          "required": false
-        },
+        "parameters": [],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
+                  "additionalProperties": true,
                   "properties": {
                     "code": {
                       "type": "integer"
                     },
                     "data": {},
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
                     "result": {}
                   },
                   "type": "object"
@@ -624,6 +1159,72 @@
               }
             },
             "description": "NCM upstream JSON"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid local parameters"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Method not allowed for this route"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Upstream transport or payload error"
           }
         },
         "summary": "获取热门歌单分类，返回对象的 `tags` 列出热门标签。",
@@ -635,6 +1236,7 @@
           "auth": "anonymous",
           "envelope": "weapi",
           "kind": "json",
+          "method": "POST",
           "path": "/api/playlist/hottags",
           "platforms": [
             "pc"
@@ -645,9 +1247,33 @@
     "/register/anonimous": {
       "post": {
         "operationId": "register_anonimous",
+        "parameters": [
+          {
+            "description": "由当前会话的 `deviceId` 派生的匿名用户名，可调用 `ncm_crypto::anonymous_username` 计算。",
+            "in": "query",
+            "name": "username",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
+              "schema": {
+                "properties": {
+                  "username": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "username"
+                ],
+                "type": "object"
+              }
+            },
+            "application/x-www-form-urlencoded": {
               "schema": {
                 "properties": {
                   "username": {
@@ -668,11 +1294,18 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "additionalProperties": true,
                   "properties": {
                     "code": {
                       "type": "integer"
                     },
                     "data": {},
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
                     "result": {}
                   },
                   "type": "object"
@@ -680,6 +1313,72 @@
               }
             },
             "description": "NCM upstream JSON"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid local parameters"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Method not allowed for this route"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Upstream transport or payload error"
           }
         },
         "summary": "发送匿名注册请求。响应体的 `token` 对应 `MUSIC_A`。需要自动派生用户名并保存身份时，使用 `ncm_flows::identity::register_anonymous`。新会话会先完成 xeapi 握手，再发送注册请求。",
@@ -691,6 +1390,7 @@
           "auth": "anonymous",
           "envelope": "xeapi",
           "kind": "json",
+          "method": "POST",
           "path": "/api/register/anonimous",
           "platforms": [
             "android"
@@ -699,66 +1399,101 @@
       }
     },
     "/search": {
-      "post": {
+      "get": {
         "operationId": "search_get",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "properties": {
-                  "keyword": {
-                    "type": "string",
-                    "x-ncm-name": "s"
-                  },
-                  "limit": {
-                    "default": 30,
-                    "maximum": 18446744073709551615,
-                    "minimum": 0,
-                    "type": "integer"
-                  },
-                  "offset": {
-                    "default": 0,
-                    "maximum": 18446744073709551615,
-                    "minimum": 0,
-                    "type": "integer"
-                  },
-                  "search_type": {
-                    "enum": [
-                      "1",
-                      "10",
-                      "100",
-                      "1000",
-                      "1002",
-                      "1004",
-                      "1006",
-                      "1009",
-                      "1014",
-                      "1018"
-                    ],
-                    "type": "string",
-                    "x-ncm-name": "type"
-                  }
-                },
-                "required": [
-                  "keyword",
-                  "search_type"
-                ],
-                "type": "object"
-              }
+        "parameters": [
+          {
+            "description": "关键词",
+            "in": "query",
+            "name": "keyword",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "x-ncm-name": "s"
             }
           },
-          "required": true
-        },
+          {
+            "description": "搜索类型",
+            "in": "query",
+            "name": "search_type",
+            "required": true,
+            "schema": {
+              "enum": [
+                "1",
+                "10",
+                "100",
+                "1000",
+                "1002",
+                "1004",
+                "1006",
+                "1009",
+                "1014",
+                "1018"
+              ],
+              "type": "string",
+              "x-ncm-name": "type"
+            }
+          },
+          {
+            "description": "每页结果数，默认 `30`。",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 18446744073709551615,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "跳过的结果数，默认 `0`。",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 18446744073709551615,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
+                "examples": {
+                  "示例返回": {
+                    "summary": "示例返回",
+                    "value": {
+                      "code": 200,
+                      "result": {
+                        "hasMore": false,
+                        "songCount": 1,
+                        "songs": [
+                          {
+                            "id": 33894312,
+                            "name": "海阔天空"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
                 "schema": {
+                  "additionalProperties": true,
                   "properties": {
                     "code": {
                       "type": "integer"
                     },
                     "data": {},
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
                     "result": {}
                   },
                   "type": "object"
@@ -766,6 +1501,72 @@
               }
             },
             "description": "NCM upstream JSON"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid local parameters"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Method not allowed for this route"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Upstream transport or payload error"
           }
         },
         "summary": "搜索单曲/专辑/歌手/歌单等。",
@@ -777,6 +1578,7 @@
           "auth": "anonymous",
           "envelope": "eapi",
           "kind": "json",
+          "method": "POST",
           "path": "/api/search/get",
           "platforms": [
             "pc"
@@ -785,42 +1587,42 @@
       }
     },
     "/song/detail": {
-      "post": {
+      "get": {
         "operationId": "song_detail",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "properties": {
-                  "ids": {
-                    "items": {
-                      "maximum": 18446744073709551615,
-                      "minimum": 0,
-                      "type": "integer"
-                    },
-                    "type": "array",
-                    "x-ncm-name": "c"
-                  }
-                },
-                "required": [
-                  "ids"
-                ],
-                "type": "object"
-              }
+        "parameters": [
+          {
+            "description": "音乐 id，每次查询建议不超过 1000 首。",
+            "in": "query",
+            "name": "ids",
+            "required": true,
+            "schema": {
+              "items": {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": "array",
+              "x-ncm-name": "c"
             }
-          },
-          "required": true
-        },
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
+                  "additionalProperties": true,
                   "properties": {
                     "code": {
                       "type": "integer"
                     },
                     "data": {},
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
                     "result": {}
                   },
                   "type": "object"
@@ -828,6 +1630,72 @@
               }
             },
             "description": "NCM upstream JSON"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid local parameters"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Method not allowed for this route"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Upstream transport or payload error"
           }
         },
         "summary": "按 id 批量查询歌曲详情。返回对象保留同级的 `songs` 和 `privileges` 字段，分别包含歌曲详情和播放权限。",
@@ -839,6 +1707,7 @@
           "auth": "anonymous",
           "envelope": "weapi",
           "kind": "json",
+          "method": "POST",
           "path": "/api/v3/song/detail",
           "platforms": [
             "pc"
@@ -847,39 +1716,39 @@
       }
     },
     "/song/dynamic/cover": {
-      "post": {
+      "get": {
         "operationId": "song_dynamic_cover",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "properties": {
-                  "song_id": {
-                    "maximum": 18446744073709551615,
-                    "minimum": 0,
-                    "type": "integer",
-                    "x-ncm-name": "songId"
-                  }
-                },
-                "required": [
-                  "song_id"
-                ],
-                "type": "object"
-              }
+        "parameters": [
+          {
+            "description": "歌曲 id。",
+            "in": "query",
+            "name": "song_id",
+            "required": true,
+            "schema": {
+              "maximum": 18446744073709551615,
+              "minimum": 0,
+              "type": "integer",
+              "x-ncm-name": "songId"
             }
-          },
-          "required": true
-        },
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
+                  "additionalProperties": true,
                   "properties": {
                     "code": {
                       "type": "integer"
                     },
                     "data": {},
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
                     "result": {}
                   },
                   "type": "object"
@@ -887,6 +1756,72 @@
               }
             },
             "description": "NCM upstream JSON"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid local parameters"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Method not allowed for this route"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Upstream transport or payload error"
           }
         },
         "summary": "登录后获取指定歌曲的动态封面。Rust 调用方使用 `into_optional_result()`，有封面时得到 `Some`，成功且载荷为空时得到 `None`，登录失效时得到 `Error::AuthRequired`。",
@@ -898,6 +1833,7 @@
           "auth": "authenticated",
           "envelope": "eapi",
           "kind": "json",
+          "method": "POST",
           "path": "/api/songplay/dynamic-cover",
           "platforms": [
             "pc"
@@ -906,39 +1842,39 @@
       }
     },
     "/song/music/detail": {
-      "post": {
+      "get": {
         "operationId": "song_music_detail",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "properties": {
-                  "song_id": {
-                    "maximum": 18446744073709551615,
-                    "minimum": 0,
-                    "type": "integer",
-                    "x-ncm-name": "songId"
-                  }
-                },
-                "required": [
-                  "song_id"
-                ],
-                "type": "object"
-              }
+        "parameters": [
+          {
+            "description": "歌曲 id。",
+            "in": "query",
+            "name": "song_id",
+            "required": true,
+            "schema": {
+              "maximum": 18446744073709551615,
+              "minimum": 0,
+              "type": "integer",
+              "x-ncm-name": "songId"
             }
-          },
-          "required": true
-        },
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
+                  "additionalProperties": true,
                   "properties": {
                     "code": {
                       "type": "integer"
                     },
                     "data": {},
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
                     "result": {}
                   },
                   "type": "object"
@@ -946,6 +1882,72 @@
               }
             },
             "description": "NCM upstream JSON"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid local parameters"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Method not allowed for this route"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Upstream transport or payload error"
           }
         },
         "summary": "获取指定歌曲各音质对应的音频文件信息。`h`、`sq`、`hr` 等字段可能为 `null`。",
@@ -957,6 +1959,7 @@
           "auth": "anonymous",
           "envelope": "eapi",
           "kind": "json",
+          "method": "POST",
           "path": "/api/song/music/detail/get",
           "platforms": [
             "pc"
@@ -965,39 +1968,39 @@
       }
     },
     "/song/wiki/summary": {
-      "post": {
+      "get": {
         "operationId": "song_wiki_summary",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "properties": {
-                  "song_id": {
-                    "maximum": 18446744073709551615,
-                    "minimum": 0,
-                    "type": "integer",
-                    "x-ncm-name": "songId"
-                  }
-                },
-                "required": [
-                  "song_id"
-                ],
-                "type": "object"
-              }
+        "parameters": [
+          {
+            "description": "歌曲 id。",
+            "in": "query",
+            "name": "song_id",
+            "required": true,
+            "schema": {
+              "maximum": 18446744073709551615,
+              "minimum": 0,
+              "type": "integer",
+              "x-ncm-name": "songId"
             }
-          },
-          "required": true
-        },
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
+                  "additionalProperties": true,
                   "properties": {
                     "code": {
                       "type": "integer"
                     },
                     "data": {},
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
                     "result": {}
                   },
                   "type": "object"
@@ -1005,6 +2008,72 @@
               }
             },
             "description": "NCM upstream JSON"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid local parameters"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Method not allowed for this route"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Upstream transport or payload error"
           }
         },
         "summary": "获取指定歌曲的音乐百科摘要。返回对象的 `blocks` 列出本页内容。",
@@ -1016,6 +2085,7 @@
           "auth": "anonymous",
           "envelope": "eapi",
           "kind": "json",
+          "method": "POST",
           "path": "/api/song/play/about/block/page",
           "platforms": [
             "pc"
@@ -1024,30 +2094,26 @@
       }
     },
     "/user/account": {
-      "post": {
+      "get": {
         "operationId": "user_account",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "properties": {},
-                "required": [],
-                "type": "object"
-              }
-            }
-          },
-          "required": false
-        },
+        "parameters": [],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
+                  "additionalProperties": true,
                   "properties": {
                     "code": {
                       "type": "integer"
                     },
                     "data": {},
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
                     "result": {}
                   },
                   "type": "object"
@@ -1055,6 +2121,72 @@
               }
             },
             "description": "NCM upstream JSON"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid local parameters"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Method not allowed for this route"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Upstream transport or payload error"
           }
         },
         "summary": "获取当前登录账号信息。",
@@ -1066,6 +2198,7 @@
           "auth": "authenticated",
           "envelope": "weapi",
           "kind": "json",
+          "method": "POST",
           "path": "/api/nuser/account/get",
           "platforms": [
             "pc"
@@ -1074,30 +2207,26 @@
       }
     },
     "/user/level": {
-      "post": {
+      "get": {
         "operationId": "user_level",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "properties": {},
-                "required": [],
-                "type": "object"
-              }
-            }
-          },
-          "required": false
-        },
+        "parameters": [],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
+                  "additionalProperties": true,
                   "properties": {
                     "code": {
                       "type": "integer"
                     },
                     "data": {},
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
                     "result": {}
                   },
                   "type": "object"
@@ -1105,6 +2234,72 @@
               }
             },
             "description": "NCM upstream JSON"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Invalid local parameters"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Method not allowed for this route"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Upstream transport or payload error"
           }
         },
         "summary": "获取当前登录用户的等级、登录天数、听歌次数和升到下一等级的进度。",
@@ -1116,6 +2311,7 @@
           "auth": "authenticated",
           "envelope": "weapi",
           "kind": "json",
+          "method": "POST",
           "path": "/api/user/level",
           "platforms": [
             "pc"
@@ -1123,5 +2319,10 @@
         }
       }
     }
-  }
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ]
 }

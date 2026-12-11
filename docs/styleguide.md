@@ -61,7 +61,8 @@ HTML 注释内的 TOML fence 只放 bullet 表达不了的信息：
 | `auth` | `anonymous` / `authenticated` / `unknown`，省略为 `unknown` |
 | `anti_cheat` | `v2` / `v3`，没有就省略 |
 | `idempotent` | 写操作设 `false`。生成的调用默认 `true`，只有幂等调用会在学到不同的 NMTID 后重试一次 |
-| `http.route` | 未来 HTTP 服务暴露的路由，没有就省略；不在站点 API 文档中展示 |
+| `http.route` | 本地 HTTP 服务暴露的路由；没有时回落到上游 `path` |
+| `http.method` | 本地 HTTP 方法；没有时回落到上游 `method`。GET 与 POST 不互认 |
 | `[params.<name>]` | 可覆盖 `wire`、`ty`、`wire_type`、`encoding` 和 `default` |
 | `[response]` | `model` 和 `list` |
 
@@ -88,6 +89,25 @@ HTML 注释内的 TOML fence 只放 bullet 表达不了的信息：
 - 不写日期、版本、变更记录、验证过程。
 - 不把 wire 格式写进可见说明（「逗号分隔」「JSON 字符串」属于 `encoding`，不是调用方需要知道的）。
 - 不手写路径表、参数表之外的重复信息；能由注释推导的不要重复。
+
+## 示例返回
+
+API 正文里可以写任意多个原生 `<details>` 块，站点会按顺序原样渲染。`<summary>` 包含 `Example` 或 `示例` 的块，其第一个 `json` fence 会进入 OpenAPI 的 `examples`；其他 `<details>` 只展示，不产生 OpenAPI 示例。
+
+````markdown
+<details>
+<summary>示例返回</summary>
+
+```json
+{
+  "code": 200,
+  "data": []
+}
+```
+</details>
+````
+
+示例应是完整响应，不是单独的 `data` 或 `result`。OpenAPI 的 example key 使用 `<summary>` 文本；重名时自动加 ` (2)`、` (3)`。`<details open>` 可以让该示例默认展开。
 
 ## 枚举页：`docs/api/enums/<name>.md`
 

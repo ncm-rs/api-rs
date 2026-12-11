@@ -1080,3 +1080,19 @@ h4 {
     padding: 0;
   }
 }
+
+.api-example {
+  margin: 1rem 0;
+  border: 1px solid var(--c-line);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.api-example summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.api-example pre {
+  margin: 0.5rem 0 0;
+}

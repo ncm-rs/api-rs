@@ -17,6 +17,10 @@ pub struct GeneratedFile {
 pub fn generate(root: &Path, spec: &Spec) -> Result<Vec<GeneratedFile>, String> {
     let mut files = vec![types_file(root, spec)?];
     files.extend(api_crate(root, spec)?);
+    files.push(rust_file(
+        root.join("crates/ncm-http/src/routes.rs"),
+        http_routes_tokens(spec)?,
+    )?);
     files.push(GeneratedFile {
         path: root.join("openapi/openapi.json"),
         content: openapi(spec)?,
@@ -781,6 +785,145 @@ fn encode_stmt(param: &crate::ir::Param, encoding: &Encoding, ty: &Ty) -> TokenS
     }
 }
 
+fn http_routes_tokens(spec: &Spec) -> Result<TokenStream, String> {
+    let routes = spec
+        .api
+        .iter()
+        .map(|api| {
+            let params = api
+                .typed_params()?
+                .into_iter()
+                .map(|(param, encoding, ty)| {
+                    let name = &param.name;
+                    let wire = param.wire_name();
+                    let ty_tag = match &ty {
+                        Ty::U64 => "u64",
+                        Ty::String => "string",
+                        Ty::Bool => "bool",
+                        Ty::Json => "json",
+                        Ty::U64List => "u64_list",
+                        Ty::StringList => "string_list",
+                        Ty::Enum(_) => "enum",
+                    };
+                    let enum_values = match &ty {
+                        Ty::Enum(enum_name) => {
+                            let def = spec
+                                .enums
+                                .get(enum_name)
+                                .ok_or_else(|| format!("unknown enum {enum_name}"))?;
+                            def.variants
+                                .iter()
+                                .map(|variant| variant.wire.as_str())
+                                .collect::<Vec<_>>()
+                        }
+                        _ => Vec::new(),
+                    };
+                    let encoding_tag = match &encoding {
+                        Encoding::Scalar => "scalar",
+                        Encoding::Csv => "csv",
+                        Encoding::JsonArray => "json_array",
+                        Encoding::JsonObjectArray(_) => "json_object_array",
+                    };
+                    let object_key = match &encoding {
+                        Encoding::JsonObjectArray(key) => quote! { Some(#key) },
+                        _ => quote! { None },
+                    };
+                    let wire_type = match param.wire_type {
+                        crate::ir::WireType::String => "string",
+                        crate::ir::WireType::Integer => "integer",
+                        crate::ir::WireType::Boolean => "boolean",
+                        crate::ir::WireType::Json => "json",
+                    };
+                    let default = param
+                        .input_default(&ty, &encoding)?
+                        .map(|value| serde_json::to_string(&value).unwrap());
+                    let default = match default {
+                        Some(value) => quote! { Some(#value) },
+                        None => quote! { None },
+                    };
+                    let required = param.required;
+                    Ok(quote! {
+                        HttpParam {
+                            name: #name,
+                            wire: #wire,
+                            ty: #ty_tag,
+                            enum_values: &[#(#enum_values),*],
+                            wire_type: #wire_type,
+                            encoding: #encoding_tag,
+                            object_key: #object_key,
+                            required: #required,
+                            default: #default,
+                        }
+                    })
+                })
+                .collect::<Result<Vec<_>, String>>()?;
+
+            let id = &api.id;
+            let route = api.route();
+            let path = &api.path;
+            let method = api.http_method();
+            let upstream_method = api.method();
+            let envelope = &api.envelope;
+            let platform = api.platforms.first().map(String::as_str).unwrap_or("pc");
+            let decode = api.kind();
+            let anti_cheat = api.anti_cheat.as_deref().unwrap_or("none");
+            let idempotent = api.idempotent.unwrap_or(true);
+            Ok(quote! {
+                HttpRoute {
+                    id: #id,
+                    route: #route,
+                    path: #path,
+                    method: #method,
+                    upstream_method: #upstream_method,
+                    envelope: #envelope,
+                    platform: #platform,
+                    decode: #decode,
+                    anti_cheat: #anti_cheat,
+                    idempotent: #idempotent,
+                    params: &[#(#params),*],
+                }
+            })
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+
+    Ok(quote! {
+        /// One parameter accepted by the local HTTP server.
+        pub struct HttpParam {
+            pub name: &'static str,
+            pub wire: &'static str,
+            /// `u64`, `string`, `bool`, `json`, `u64_list`, `string_list` or `enum`.
+            pub ty: &'static str,
+            /// Wire values accepted by an enum parameter.
+            pub enum_values: &'static [&'static str],
+            /// `string`, `integer`, `boolean` or `json`.
+            pub wire_type: &'static str,
+            /// `scalar`, `csv`, `json_array` or `json_object_array`.
+            pub encoding: &'static str,
+            pub object_key: Option<&'static str>,
+            pub required: bool,
+            /// Default input value encoded as JSON.
+            pub default: Option<&'static str>,
+        }
+
+        /// One HTTP route exposed by the local server.
+        pub struct HttpRoute {
+            pub id: &'static str,
+            pub route: &'static str,
+            pub path: &'static str,
+            pub method: &'static str,
+            pub upstream_method: &'static str,
+            pub envelope: &'static str,
+            pub platform: &'static str,
+            pub decode: &'static str,
+            pub anti_cheat: &'static str,
+            pub idempotent: bool,
+            pub params: &'static [HttpParam],
+        }
+
+        pub static ROUTES: &[HttpRoute] = &[#(#routes),*];
+    })
+}
+
 fn default_value(value: &Value) -> TokenStream {
     if let Some(number) = value.as_u64() {
         quote! { serde_json::Value::from(#number) }
@@ -831,8 +974,10 @@ fn openapi(spec: &Spec) -> Result<String, String> {
     let mut paths = serde_json::Map::new();
     for api in &spec.api {
         let route = api.route().to_owned();
+        let method = api.http_method().to_ascii_uppercase();
         let mut properties = serde_json::Map::new();
         let mut required = Vec::new();
+        let mut parameters = Vec::new();
         for (param, encoding, ty) in api.typed_params()? {
             let mut schema = schema_for(&ty, spec)?;
             if let Some(default) = param.input_default(&ty, &encoding)? {
@@ -841,6 +986,13 @@ fn openapi(spec: &Spec) -> Result<String, String> {
             if param.wire_name() != param.name {
                 schema["x-ncm-name"] = json!(param.wire_name());
             }
+            parameters.push(json!({
+                "name": param.name,
+                "in": "query",
+                "required": param.required,
+                "description": param.doc.clone().unwrap_or_default(),
+                "schema": schema.clone(),
+            }));
             properties.insert(param.name.clone(), schema);
             if param.required {
                 required.push(Value::String(param.name.clone()));
@@ -869,14 +1021,20 @@ fn openapi(spec: &Spec) -> Result<String, String> {
             None => json!({}),
         };
 
-        let operation = json!({
+        let error_schema = json!({
+            "type": "object",
+            "properties": {
+                "code": { "type": "integer" },
+                "msg": { "type": "string" },
+            },
+            "required": ["code", "msg"],
+        });
+
+        let mut operation = json!({
             "tags": [api.category()],
             "summary": api.doc.clone().unwrap_or_default(),
             "operationId": api.module(),
-            "requestBody": {
-                "required": body_required,
-                "content": { "application/json": { "schema": body_schema } }
-            },
+            "parameters": parameters,
             "responses": {
                 "200": {
                     "description": "NCM upstream JSON",
@@ -886,16 +1044,32 @@ fn openapi(spec: &Spec) -> Result<String, String> {
                                 "type": "object",
                                 "properties": {
                                     "code": { "type": "integer" },
+                                    "msg": { "type": "string" },
+                                    "message": { "type": "string" },
                                     "data": data_schema,
                                     "result": data_schema,
-                                }
+                                },
+                                "additionalProperties": true,
                             }
                         }
                     }
+                },
+                "400": {
+                    "description": "Invalid local parameters",
+                    "content": { "application/json": { "schema": error_schema.clone() } }
+                },
+                "405": {
+                    "description": "Method not allowed for this route",
+                    "content": { "application/json": { "schema": error_schema.clone() } }
+                },
+                "502": {
+                    "description": "Upstream transport or payload error",
+                    "content": { "application/json": { "schema": error_schema } }
                 }
             },
             "x-ncm-upstream": {
                 "path": api.path,
+                "method": api.method(),
                 "envelope": api.envelope,
                 "kind": api.kind(),
                 "auth": api.auth(),
@@ -904,8 +1078,33 @@ fn openapi(spec: &Spec) -> Result<String, String> {
             }
         });
 
+        if !api.examples.is_empty() {
+            let mut examples = serde_json::Map::new();
+            for example in &api.examples {
+                examples.insert(
+                    example.name.clone(),
+                    json!({
+                        "summary": example.name,
+                        "value": example.value,
+                    }),
+                );
+            }
+            operation["responses"]["200"]["content"]["application/json"]["examples"] =
+                Value::Object(examples);
+        }
+
+        if method != "GET" && method != "HEAD" {
+            operation["requestBody"] = json!({
+                "required": body_required,
+                "content": {
+                    "application/json": { "schema": body_schema.clone() },
+                    "application/x-www-form-urlencoded": { "schema": body_schema },
+                }
+            });
+        }
+
         let mut path_item = serde_json::Map::new();
-        path_item.insert(api.method().to_ascii_lowercase(), operation);
+        path_item.insert(method.to_ascii_lowercase(), operation);
         paths.insert(route, Value::Object(path_item));
     }
 
@@ -928,9 +1127,11 @@ fn openapi(spec: &Spec) -> Result<String, String> {
         "info": {
             "title": "NCM API",
             "version": "0.1.0",
-            "description": "Generated from docs/. Paths are the local HTTP routes; \
-                            the encrypted upstream call is described in x-ncm-upstream.",
+            "description": "Local HTTP service generated from docs/. Paths and methods come from \
+                            http.route/http.method, falling back to the upstream path/method; the \
+                            encrypted upstream call is described in x-ncm-upstream.",
         },
+        "servers": [{ "url": "/" }],
         "paths": paths,
         "components": { "schemas": schemas },
     });
@@ -995,20 +1196,41 @@ mod tests {
         serde_json::from_str(&openapi(&spec).unwrap()).unwrap()
     }
 
+    fn parameter<'a>(document: &'a Value, path: &str, method: &str, name: &str) -> &'a Value {
+        document["paths"][path][method]["parameters"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|parameter| parameter["name"] == name)
+            .unwrap()
+    }
+
     #[test]
-    fn openapi_reports_the_public_input_types_and_defaults() {
+    fn openapi_reports_query_parameters_for_get_routes() {
         let document = openapi_document();
-        let body = &document["paths"]["/search"]["post"]["requestBody"];
-        assert_eq!(body["required"], true);
+        let operation = &document["paths"]["/search"]["get"];
+        assert!(operation.get("requestBody").is_none());
         assert_eq!(
-            document["paths"]["/playlist/hot"]["post"]["requestBody"]["required"],
-            false
+            operation["parameters"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|parameter| parameter["required"] == true)
+                .count(),
+            2
         );
-        let input = &body["content"]["application/json"]["schema"];
-        assert_eq!(input["required"], json!(["keyword", "search_type"]));
-        assert_eq!(input["properties"]["search_type"]["type"], "string");
-        assert_eq!(input["properties"]["limit"]["default"], 30);
-        assert_eq!(input["properties"]["offset"]["default"], 0);
+        assert_eq!(
+            parameter(&document, "/search", "get", "limit")["schema"]["default"],
+            30
+        );
+        assert_eq!(
+            parameter(&document, "/search", "get", "offset")["schema"]["default"],
+            0
+        );
+        assert_eq!(
+            parameter(&document, "/search", "get", "search_type")["schema"]["type"],
+            "string"
+        );
     }
 
     #[test]
@@ -1029,25 +1251,55 @@ mod tests {
         ids.default = Some(json!(r#"[ {"id":18446744073709551615}, {"id":9} ]"#));
         spec.validate().unwrap();
         let document: Value = serde_json::from_str(&openapi(&spec).unwrap()).unwrap();
-        let schema = &document["paths"]["/song/detail"]["post"]["requestBody"]["content"]["application/json"]
-            ["schema"];
-        assert_eq!(schema["properties"]["ids"]["default"], json!([u64::MAX, 9]));
+        assert_eq!(
+            parameter(&document, "/song/detail", "get", "ids")["schema"]["default"],
+            json!([u64::MAX, 9])
+        );
     }
 
     #[test]
     fn openapi_preserves_unsigned_integer_bounds_in_requests_and_responses() {
         let document = openapi_document();
         let integer = json!({ "type": "integer", "minimum": 0, "maximum": u64::MAX });
-        let playlist = &document["paths"]["/playlist/detail"]["post"]["requestBody"]["content"]["application/json"]
-            ["schema"];
         let mut playlist_id = integer.clone();
         playlist_id["x-ncm-name"] = json!("id");
-        assert_eq!(playlist["properties"]["playlist_id"], playlist_id);
-        let song = &document["paths"]["/song/detail"]["post"]["requestBody"]["content"]["application/json"]
-            ["schema"];
-        assert_eq!(song["properties"]["ids"]["items"], integer);
+        assert_eq!(
+            parameter(&document, "/playlist/detail", "get", "playlist_id")["schema"],
+            playlist_id
+        );
+        assert_eq!(
+            parameter(&document, "/song/detail", "get", "ids")["schema"]["items"],
+            integer
+        );
         let response = &document["components"]["schemas"]["SongUrlItem"];
         assert_eq!(response["properties"]["id"], integer);
+    }
+
+    #[test]
+    fn openapi_uses_documented_examples() {
+        let document = openapi_document();
+        let examples = document["paths"]["/api/song/enhance/player/url"]["get"]["responses"]["200"]
+            ["content"]["application/json"]["examples"]
+            .as_object()
+            .unwrap();
+        let example = &examples.values().next().unwrap()["value"];
+        assert_eq!(example["code"], 200);
+        assert_eq!(example["data"][0]["id"], 33894312);
+    }
+
+    #[test]
+    fn openapi_describes_post_bodies_and_upstream_methods() {
+        let document = openapi_document();
+        let operation = &document["paths"]["/comment/add"]["post"];
+        assert!(operation["requestBody"]["content"]["application/json"].is_object());
+        assert!(
+            operation["requestBody"]["content"]["application/x-www-form-urlencoded"].is_object()
+        );
+        assert_eq!(operation["x-ncm-upstream"]["method"], "POST");
+        assert_eq!(
+            document["paths"]["/search"]["get"]["x-ncm-upstream"]["method"],
+            "POST"
+        );
     }
 
     #[test]

@@ -11,13 +11,14 @@
 
 | Crate | 输入与输出 | 负责的决策 |
 | --- | --- | --- |
-| `ncm-gen` | 读取 `docs/api/`，生成 `ncm-api` 的 manifest、Rust 源码和 OpenAPI | 校验字段映射、默认值和编码组合，使 Rust 与 OpenAPI 描述同一套调用参数 |
+| `ncm-gen` | 读取 `docs/api/`，生成 `ncm-api` 的 manifest、Rust 源码、OpenAPI 和 `ncm-http` 的 route 表 | 校验字段映射、默认值和编码组合，使 Rust 与 OpenAPI 描述同一套调用参数 |
 | `ncm-api` | builder 接收调用方参数，`prepare()` 生成 `CallSpec`，`execute` / `execute_store` 返回 `ApiResponse<T>` | 端点的路径、平台、信封、wire 字段、幂等性和响应模型来自 spec。每个 builder 表示一个逻辑请求 |
 | `ncm-flows` | 接收 client、会话和业务参数，调用生成的 builder，返回业务结果或更新会话 | 编排依赖前一步结果的请求，处理端点专属的参数派生、凭证选择与结果判定。匿名注册和提取下载 URL 都属于此层 |
 | `ncm-core` | 接收 typed 或 raw 的 `CallSpec` 和会话，通过 `Transport` 执行，返回解封后的响应或 `ApiResponse<T>` | 选择 profile、构造和打开信封、xeapi 握手、合并 cookie、受幂等性约束的重试、校验会话身份、映射通用业务错误 |
 | `ncm-crypto` | 接收字节、密钥或设备标识，返回密文、明文或派生值 | 实现协议算法和凭据派生。发请求与保存派生结果由调用方负责 |
 | `ncm-transport-reqwest` | 重导出 `ReqwestTransport`，实现通过 core 的 `reqwest-transport` feature 提供 | HTTP 层负责 TLS、连接和超时。适配器原样发送请求并返回状态、重复响应头和原始正文字节，把 cookie、重定向、协议解压和重试交给 core |
 | `ncm-ffi` | 在 UniFFI 的 record、enum、异步回调、宿主错误和 Rust 类型之间转换 | 普通接口委托给 builder，业务流程委托给 flow。宿主传入独立的 `NcmSession`，共享同一身份的调用使用它持有的 `SessionStore` |
+| `ncm-http` | 按 `http.route`（缺失时回落到 `path`）注册路由，解析本地参数并组装 `CallSpec` | 只负责 HTTP 边界；参数名、类型、默认值和编码来自生成的 route 表，协议细节仍由 core 和 builder 处理 |
 
 ### 接口参数与响应
 

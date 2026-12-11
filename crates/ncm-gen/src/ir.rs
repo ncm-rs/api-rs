@@ -76,8 +76,12 @@ impl ModelField {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Http {
-    /// Route served by the local HTTP server.
-    pub route: String,
+    /// Route served by the local HTTP server; defaults to the upstream path.
+    #[serde(default)]
+    pub route: Option<String>,
+    /// Method served by the local HTTP server; defaults to the upstream method.
+    #[serde(default)]
+    pub method: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -111,6 +115,19 @@ pub struct Api {
     pub param: Vec<Param>,
     #[serde(default)]
     pub response: Option<Response>,
+    /// Examples extracted from `<details>` blocks whose summary mentions
+    /// `Example` or `示例`.
+    #[serde(default)]
+    pub examples: Vec<Example>,
+    /// Raw `<details>` blocks authored in the API page, in document order.
+    #[serde(default)]
+    pub details_html: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Example {
+    pub name: String,
+    pub value: Value,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -275,8 +292,16 @@ impl Api {
     pub fn route(&self) -> &str {
         self.http
             .as_ref()
-            .map(|http| http.route.as_str())
+            .and_then(|http| http.route.as_deref())
             .unwrap_or(&self.path)
+    }
+
+    /// Method served by the local HTTP server.
+    pub fn http_method(&self) -> &str {
+        self.http
+            .as_ref()
+            .and_then(|http| http.method.as_deref())
+            .unwrap_or_else(|| self.method())
     }
 
     pub fn response_type(&self) -> String {

@@ -5,6 +5,7 @@
 # collapses their diffs by default. They stay reviewable via `git diff` and are
 # verified in CI with `cargo run -p ncm-gen -- --check`.
 crates/ncm-api/src/generated/** linguist-generated=true
+crates/ncm-http/src/routes.rs linguist-generated=true
 openapi/openapi.json linguist-generated=true
 
 # Reviewable inputs: keep them as normal text.

@@ -76,6 +76,11 @@ const authLabel =
       </p>
     )
   }
+  {
+    api.details_html && (
+      <div class="api-example" set:html={api.details_html} />
+    )
+  }
   <p class="api-links">
     <a href={api.rust_url}>Rust builder</a> · <a href={api.source_url}>spec 源码</a>
   </p>

@@ -32,6 +32,11 @@ title = "FFI"
 order = 30
 
 [[page]]
+source = "docs/http.md"
+title = "HTTP 服务"
+order = 35
+
+[[page]]
 source = "docs/styleguide.md"
 title = "API 文档格式"
 order = 85

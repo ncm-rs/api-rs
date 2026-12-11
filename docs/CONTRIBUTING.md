@@ -53,7 +53,7 @@ builder 的 `execute` 保留上游业务码，调用方按所需结果选择下�
 - 手写 Rust 的注释和 rustdoc 使用英文。README、贡献指南与 `docs/api/` 的说明使用中文。协议标识保留原始拼写，例如 `xeapi`、`MUSIC_U` 和 `encodeType`。
 - 注释解释契约、约束和非显然原因。公共文档首句说明行为，随后交代返回值、前置条件及错误语义。适用时写 `# Errors` 和 `# Panics`。示例应能通过 doctest 或从 `examples/` 运行。
 - 把复现过程、调查细节和变更历史放在 issue、PR 或设计文档。保留有明确完成条件的 TODO。每个 `unsafe` 块要用 `// SAFETY:` 说明所依赖的不变量。
-- API 文档遵循 [API 文档格式](docs/styleguide.md)。正文说明参数、返回值和限制，隐藏 TOML 保存 wire 字段名、信封、平台和幂等性等生成信息。
+- API 文档遵循 [API 文档格式](styleguide.md)。正文说明参数、返回值和限制，隐藏 TOML 保存 wire 字段名、信封、平台和幂等性等生成信息。
 - 阅读顺序以调用方任务为准。指南给出运行环境、可执行命令和预期结果。有副作用的真实上游示例要说明影响。
 
 ## 生成与验证
@@ -74,8 +74,8 @@ git diff --check
 
 - 依赖或工具链变更需用声明的最低 Rust 版本执行 `cargo check --locked --workspace --all-targets`。提交随依赖改动更新的 `Cargo.lock`。
 - 修改 API feature 时，检查无默认 feature 的构建、受影响的单项 feature，以及和 `reqwest-transport` 的组合。
-- 修改 FFI、构造函数或请求流程时，按 [README 的 FFI 步骤](README.md#ffi实验性) 生成本机绑定并运行 Python 冒烟测试。
-- [CI 工作流](.github/workflows/ci.yml) 定义 Linux、Windows、最低 Rust 版本、feature 矩阵和 Python FFI 的验证命令。PR 列出实际执行的检查和待验证的平台或上游行为。
+- 修改 FFI、构造函数或请求流程时，按 [README 的 FFI 步骤](../README.md#ffi实验性) 生成本机绑定并运行 Python 冒烟测试。
+- [CI 工作流](../.github/workflows/ci.yml) 定义 Linux、Windows、最低 Rust 版本、feature 矩阵和 Python FFI 的验证命令。PR 列出实际执行的检查和待验证的平台或上游行为。
 
 ## 提交与 PR
 
@@ -84,3 +84,20 @@ git diff --check
 - 每个提交聚焦一个可审阅的目的。生成物与源改动一起提交，便于独立构建、审查和回退。破坏兼容性的提交使用 `!`，并在正文的 `BREAKING CHANGE:` 段落写出调用方的迁移步骤。
 - 提交前用 `git diff --cached` 和 `git diff --cached --check` 核对暂存内容。提交源码、规范、测试、生成的 Rust/OpenAPI 和依赖锁文件。构建目录、本地绑定、参考语料和带凭证的日志留在本地。
 - PR 说明触发条件、用户可见变化、验证结果和兼容性。关联 issue 时提供链接。审阅意见应指出受影响的行为，修订后更新 PR 中的验证结果。
+
+## 文档站点
+
+站点由 `ncm-gen site` 从 `docs/` 生成：`docs/api/` 由 spec 结构化渲染，其余 Markdown 按目录结构发布；首页是 `site/home.html`。新增文档只要放进 `docs/`（`docs/api/` 除外）就会出现在 `/docs/` 下，不需要改配置；`site/site.toml` 只用于改标题和排序。
+
+```bash
+# 先生成 rustdoc，再生成站点
+cargo doc --locked --no-deps --all-features \
+  -p ncm-api -p ncm-core -p ncm-flows -p ncm-crypto -p ncm-transport-reqwest
+cargo run -p ncm-gen -- site --out target/site --base / --rustdoc-dir target/doc
+python3 -m http.server 8000 --directory target/site
+
+# 部署形态（GitHub Pages 项目页）
+cargo run -p ncm-gen -- site --out target/site --base /api-rs/ --rustdoc-dir target/doc
+```
+
+本地预览用 `--base /`；GitHub Pages 上由 [Pages 工作流](../.github/workflows/pages.yml) 传入 `/api-rs/`。站点是构建产物，不提交进仓库。

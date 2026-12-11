@@ -1,0 +1,12 @@
+{% if page.has_crumbs %}
+<nav class="breadcrumb" aria-label="面包屑">
+  {% for crumb in page.crumbs %}
+    {% if crumb.last %}
+      <span aria-current="page">{{ crumb.label }}</span>
+    {% else %}
+      <a href="{{ crumb.href }}">{{ crumb.label }}</a>
+      <span class="sep">/</span>
+    {% endif %}
+  {% endfor %}
+</nav>
+{% endif %}

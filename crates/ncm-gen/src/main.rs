@@ -1,6 +1,7 @@
 mod docs;
 mod generate;
 mod ir;
+mod site;
 
 use std::path::PathBuf;
 
@@ -13,12 +14,17 @@ fn main() {
 
 fn run() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let check = args.iter().any(|arg| arg == "--check");
 
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
         .canonicalize()
         .map_err(|error| format!("cannot locate workspace root: {error}"))?;
+
+    if args.first().map(String::as_str) == Some("site") {
+        return site::run(&root, &args[1..]);
+    }
+
+    let check = args.iter().any(|arg| arg == "--check");
 
     let spec = ir::load(&root)?;
     spec.validate()

@@ -1,0 +1,56 @@
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build site
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2.9.3
+      - name: Generated sources are up to date
+        run: cargo run --locked -p ncm-gen -- --check
+      - name: Rustdoc
+        env:
+          RUSTDOCFLAGS: "-D warnings --extend-css site/rustdoc.css"
+        run: >
+          cargo doc --locked --no-deps --all-features
+          -p ncm-api -p ncm-core -p ncm-flows -p ncm-crypto
+          -p ncm-transport-reqwest
+      - name: Site
+        run: >
+          cargo run --locked -p ncm-gen -- site
+          --out target/site --base /api-rs/ --rustdoc-dir target/doc
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: target/site
+
+  deploy:
+    name: deploy
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,37 @@
+title = "ncm-api-rs"
+base = "/"
+lang = "zh-CN"
+repo = "https://github.com/ncm-rs/api-rs"
+origin = "https://ncm-rs.github.io"
+
+[home]
+mode = "template"
+source = "site/home.html"
+
+[rustdoc]
+source = "local"
+# 切换到 docs.rs 后：
+# source = "external"
+# url = "https://docs.rs/{crate}/latest/"
+
+[docs]
+exclude = []
+
+[group_titles]
+protocol = "协议"
+
+# 只覆盖标题和排序；是否发布由 docs/ 下的文件决定。
+[[page]]
+source = "docs/architecture.md"
+title = "架构"
+order = 10
+
+[[page]]
+source = "docs/styleguide.md"
+title = "API 文档格式"
+order = 20
+
+[[page]]
+source = "docs/CONTRIBUTING.md"
+title = "贡献指南"
+order = 90

@@ -1,0 +1,31 @@
+{% include "partials/head.html" %}
+<body data-base="{{ page.base }}" data-section="">
+{% include "partials/header.html" %}
+<div class="layout layout-plain">
+<main class="content not-found">
+<h1>页面不存在</h1>
+<p class="lede">链接可能已经移动，或者接口 id 拼写有误。</p>
+<p>
+  <a class="btn btn-primary" href="{{ page.base }}docs/">文档</a>
+  <a class="btn" href="{{ page.base }}api/">接口参考</a>
+  <a class="btn" href="{{ page.base }}">首页</a>
+</p>
+</main>
+</div>
+{% include "partials/footer.html" %}
+{% include "partials/search.html" %}
+{% if external %}
+<script>
+(function () {
+  var match = location.pathname.match(/\/rustdoc\/([^/]+)\/(.*)$/);
+  if (match) {
+    var module = match[1];
+    var crate = module.replace(/_/g, '-');
+    location.replace('https://docs.rs/' + crate + '/latest/' + module + '/' + match[2]);
+  }
+})();
+</script>
+{% endif %}
+<script src="{{ page.base }}assets/site.js" defer></script>
+</body>
+</html>

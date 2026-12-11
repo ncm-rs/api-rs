@@ -1,0 +1,13 @@
+{% if page.has_nav %}
+<aside class="sidebar" data-sidebar>
+  <nav aria-label="总目录">
+    {% for item in page.nav %}
+      {% if item.group %}
+        <div class="nav-group">{{ item.title }}</div>
+      {% else %}
+        <a class="nav-link depth-{{ item.depth }}{% if item.active %} active{% endif %}" href="{{ item.href }}">{{ item.title }}</a>
+      {% endif %}
+    {% endfor %}
+  </nav>
+</aside>
+{% endif %}

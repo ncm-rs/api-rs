@@ -1,0 +1,95 @@
+{% include "partials/head.html" %}
+<body data-base="{{ page.base }}" data-section="home">
+{% include "partials/header.html" %}
+<main class="home">
+  <section class="hero">
+    <p class="eyebrow">UNOFFICIAL · RUST · TYPED</p>
+    <h1>把网易云音乐的私有接口<br>变成 Rust 类型</h1>
+    <p class="lede">weapi / eapi / xeapi 信封、X25519 握手、可替换的 transport 与会话管理。<br>接口定义写在 Markdown 里，builder 与响应类型由生成器产出。</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="{{ page.base }}docs/">阅读文档</a>
+      <a class="btn" href="{{ page.base }}api/">接口参考</a>
+      <a class="btn btn-ghost" href="{{ page.site.repo }}">GitHub ↗</a>
+    </div>
+    <p class="disclaimer">非官方项目，与网易无关联；使用的是无公开承诺的私有接口。</p>
+  </section>
+
+  <section class="feature-grid">
+    <article class="feature">
+      <h3>类型化 builder</h3>
+      <p>一个接口一个 builder，必填参数由 typestate 约束，编译期就能发现漏传。</p>
+    </article>
+    <article class="feature">
+      <h3>四种信封</h3>
+      <p><code>weapi</code>、<code>eapi</code>、<code>xeapi</code> 与明文 <code>api</code>，含 xeapi 的密钥握手。</p>
+    </article>
+    <article class="feature">
+      <h3>会话与身份</h3>
+      <p>匿名注册、<code>MUSIC_A</code> / <code>MUSIC_U</code>、cookie 与 device 持久化，支持并发 store。</p>
+    </article>
+    <article class="feature">
+      <h3>可替换 transport</h3>
+      <p>core 只处理字节；默认 reqwest + rustls，也可以注入自己的实现。</p>
+    </article>
+    <article class="feature">
+      <h3>多步流程</h3>
+      <p>下载地址、匿名注册等需要派生会话参数的操作放在 <code>ncm-flows</code>。</p>
+    </article>
+    <article class="feature">
+      <h3>生成的文档</h3>
+      <p>Rust 类型、OpenAPI 与本页面的接口参考来自同一份 spec，不会各说各话。</p>
+    </article>
+  </section>
+
+  <section class="quickstart">
+    <div class="section-head">
+      <h2>快速开始</h2>
+      <a href="{{ page.base }}docs/">完整文档 →</a>
+    </div>
+    <pre class="snippet"><code>use ncm_api::prelude::*;
+use ncm_api::{Client, Level};
+
+#[tokio::main]
+async fn main() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
+    let client = Client::new();
+    let mut session = client.new_session();
+
+    ncm_flows::identity::ensure_anonymous(&amp;client, &amp;mut session).await?;
+
+    let items = client
+        .song_url_v1()
+        .ids([33894312])
+        .level(Level::Exhigh)
+        .execute(&amp;mut session)
+        .await?
+        .into_result()?;
+
+    println!("{:?}", items.first().and_then(|item| item.url.as_deref()));
+    Ok(())
+}</code></pre>
+    <p class="muted">工作区最低 Rust 版本 1.88。尚未发布到 crates.io，先克隆仓库用 path 依赖。</p>
+  </section>
+
+  <section class="entry-grid">
+    <a class="entry" href="{{ page.base }}docs/">
+      <h3>文档</h3>
+      <p>安装、会话、transport、FFI 与贡献指南。</p>
+      <span class="entry-arrow">→</span>
+    </a>
+    <a class="entry" href="{{ page.base }}api/">
+      <h3>接口参考</h3>
+      <p>每个接口的信封、平台、鉴权、参数与返回类型。</p>
+      <span class="entry-arrow">→</span>
+    </a>
+    <a class="entry" href="{{ page.base }}rustdoc/">
+      <h3>Rust API</h3>
+      <p>公开 crate 的 rustdoc，含全部 feature 的 builder。</p>
+      <span class="entry-arrow">→</span>
+    </a>
+  </section>
+</main>
+{% include "partials/footer.html" %}
+{% include "partials/search.html" %}
+<script src="{{ page.base }}assets/site.js" defer></script>
+</body>
+</html>

@@ -12,7 +12,6 @@ use std::sync::Arc;
 use ncm_api::prelude::RequestBuilder;
 use ncm_api::{Client, Level, Platform};
 use ncm_transport_reqwest::ReqwestTransport;
-use tokio::runtime::Runtime;
 
 #[derive(Debug, thiserror::Error, uniffi::Error)]
 pub enum FfiError {
@@ -203,7 +202,6 @@ impl From<ncm_api::SongUrlItem> for SongUrlItem {
 #[derive(uniffi::Object)]
 pub struct NcmClient {
     client: Client,
-    runtime: Runtime,
 }
 
 /// A session is an independent mutable identity.
@@ -215,7 +213,7 @@ pub struct NcmSession {
     store: ncm_core::SessionStore,
 }
 
-fn build(profile: &str, base_url: Option<String>) -> Result<(Client, Runtime), FfiError> {
+fn build(profile: &str, base_url: Option<String>) -> Result<Client, FfiError> {
     let platform = match profile {
         "pc" => Platform::Pc,
         "android" => Platform::Android,
@@ -229,12 +227,6 @@ fn build(profile: &str, base_url: Option<String>) -> Result<(Client, Runtime), F
         }
     };
 
-    let runtime = tokio::runtime::Builder::new_multi_thread()
-        .enable_all()
-        .build()
-        .map_err(|error| FfiError::Client {
-            message: format!("tokio runtime: {error}"),
-        })?;
     let transport = ReqwestTransport::new().map_err(|error| FfiError::Client {
         message: format!("transport: {error}"),
     })?;
@@ -245,7 +237,7 @@ fn build(profile: &str, base_url: Option<String>) -> Result<(Client, Runtime), F
     if let Some(base) = base_url {
         builder = builder.base_url(base);
     }
-    Ok((Client::from_core(builder.build()), runtime))
+    Ok(Client::from_core(builder.build()))
 }
 
 #[derive(Debug, Clone, Copy, uniffi::Enum)]
@@ -316,24 +308,24 @@ impl NcmSession {
     }
 }
 
-#[uniffi::export]
+#[uniffi::export(async_runtime = "tokio")]
 impl NcmClient {
     /// `profile` only selects the default fingerprint for raw calls; every
     /// generated endpoint uses the platform recorded in its metadata.
     ///
-    /// Methods are blocking and own a Tokio runtime. Do not call them from
-    /// inside an existing Tokio runtime.
+    /// API methods are async and run on the host executor; Tokio is used only
+    /// for the HTTP stack.
     #[uniffi::constructor]
     pub fn new(profile: String) -> Result<Arc<Self>, FfiError> {
-        let (client, runtime) = build(&profile, None)?;
-        Ok(Arc::new(Self { client, runtime }))
+        let client = build(&profile, None)?;
+        Ok(Arc::new(Self { client }))
     }
 
     /// Useful for tests and for fronting upstream with your own proxy.
     #[uniffi::constructor]
     pub fn with_base_url(profile: String, base_url: String) -> Result<Arc<Self>, FfiError> {
-        let (client, runtime) = build(&profile, Some(base_url))?;
-        Ok(Arc::new(Self { client, runtime }))
+        let client = build(&profile, Some(base_url))?;
+        Ok(Arc::new(Self { client }))
     }
 
     /// Create a fresh identity with a random `deviceId`.
@@ -344,31 +336,28 @@ impl NcmClient {
     }
 
     /// Register an anonymous identity (`MUSIC_A`) in `session`.
-    pub fn register_anonymous(&self, session: Arc<NcmSession>) -> Result<(), FfiError> {
-        self.block_on(ncm_flows::identity::register_anonymous_store(
-            &self.client,
-            &session.store,
-        ))?;
+    pub async fn register_anonymous(&self, session: Arc<NcmSession>) -> Result<(), FfiError> {
+        ncm_flows::identity::register_anonymous_store(&self.client, &session.store).await?;
         Ok(())
     }
 
     /// Register only when `session` has no identity yet.
-    pub fn ensure_anonymous(&self, session: Arc<NcmSession>) -> Result<(), FfiError> {
-        self.block_on(ncm_flows::identity::ensure_anonymous_store(
-            &self.client,
-            &session.store,
-        ))?;
+    pub async fn ensure_anonymous(&self, session: Arc<NcmSession>) -> Result<(), FfiError> {
+        ncm_flows::identity::ensure_anonymous_store(&self.client, &session.store).await?;
         Ok(())
     }
 
     /// Explicitly perform the xeapi key exchange (normally automatic).
-    pub fn ensure_xeapi(&self, session: Arc<NcmSession>) -> Result<(), FfiError> {
-        self.block_on(self.client.core().ensure_xeapi_store(&session.store))?;
+    pub async fn ensure_xeapi(&self, session: Arc<NcmSession>) -> Result<(), FfiError> {
+        self.client
+            .core()
+            .ensure_xeapi_store(&session.store)
+            .await?;
         Ok(())
     }
 
     /// PC / eapi: `/song/url`
-    pub fn song_url(
+    pub async fn song_url(
         &self,
         session: Arc<NcmSession>,
         args: SongUrlArgs,
@@ -377,7 +366,7 @@ impl NcmClient {
         if let Some(br) = args.br {
             builder = builder.br(br);
         }
-        let response = self.block_on(builder.execute_store(&session.store))?;
+        let response = builder.execute_store(&session.store).await?;
         Ok(response
             .into_result()?
             .into_iter()
@@ -386,7 +375,7 @@ impl NcmClient {
     }
 
     /// Android / xeapi: `/song/url/v1`
-    pub fn song_url_v1(
+    pub async fn song_url_v1(
         &self,
         session: Arc<NcmSession>,
         args: SongUrlV1Args,
@@ -399,7 +388,7 @@ impl NcmClient {
         if let Some(immerse) = args.immerse_type {
             builder = builder.immerse_type(immerse.into());
         }
-        let response = self.block_on(builder.execute_store(&session.store))?;
+        let response = builder.execute_store(&session.store).await?;
         Ok(response
             .into_result()?
             .into_iter()
@@ -408,7 +397,7 @@ impl NcmClient {
     }
 
     /// PC / eapi: `/song/download/url`
-    pub fn song_download_url(
+    pub async fn song_download_url(
         &self,
         session: Arc<NcmSession>,
         args: SongDownloadUrlArgs,
@@ -421,13 +410,13 @@ impl NcmClient {
         if let Some(unblock) = args.unblock {
             builder = builder.unblock(unblock);
         }
-        let response = self.block_on(builder.execute_store(&session.store))?;
+        let response = builder.execute_store(&session.store).await?;
         Ok(response.into_result()?.into())
     }
 
     /// PC / eapi: `/search`. Returns raw JSON because the shape depends on the
     /// search type.
-    pub fn search_get(
+    pub async fn search_get(
         &self,
         session: Arc<NcmSession>,
         args: SearchGetArgs,
@@ -443,18 +432,22 @@ impl NcmClient {
         if let Some(offset) = args.offset {
             builder = builder.offset(offset);
         }
-        let response = self.block_on(builder.execute_store(&session.store))?;
+        let response = builder.execute_store(&session.store).await?;
         Ok(json_string(response.into_result()?))
     }
 
     /// PC / weapi: `/user/account`
-    pub fn user_account(&self, session: Arc<NcmSession>) -> Result<String, FfiError> {
-        let response = self.block_on(self.client.user_account().execute_store(&session.store))?;
+    pub async fn user_account(&self, session: Arc<NcmSession>) -> Result<String, FfiError> {
+        let response = self
+            .client
+            .user_account()
+            .execute_store(&session.store)
+            .await?;
         Ok(json_string(response.into_result()?))
     }
 
     /// Android / xeapi: `/comment/add`
-    pub fn comment_add(
+    pub async fn comment_add(
         &self,
         session: Arc<NcmSession>,
         args: CommentAddArgs,
@@ -468,12 +461,12 @@ impl NcmClient {
         if let Some(token) = args.anti_cheat_token {
             builder = builder.header_str("X-antiCheatToken", &token);
         }
-        let response = self.block_on(builder.execute_store(&session.store))?;
+        let response = builder.execute_store(&session.store).await?;
         Ok(json_string(response.into_result()?))
     }
 
     /// Call an endpoint that is not in the generated registry.
-    pub fn raw_call(
+    pub async fn raw_call(
         &self,
         session: Arc<NcmSession>,
         path: String,
@@ -488,17 +481,11 @@ impl NcmClient {
         if let Some(envelope) = envelope {
             call = call.envelope(envelope.into());
         }
-        let decoded = self.block_on(call.execute_raw_store(&session.store))?;
+        let decoded = call.execute_raw_store(&session.store).await?;
         Ok(decoded
             .json
             .map(|value| value.to_string())
             .unwrap_or_else(|| "null".into()))
-    }
-}
-
-impl NcmClient {
-    fn block_on<F: std::future::Future>(&self, future: F) -> F::Output {
-        self.runtime.block_on(future)
     }
 }
 

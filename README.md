@@ -120,8 +120,9 @@ let response: ncm_core::ApiResponse<serde_json::Value> = client
 
 ## FFI（实验性）
 
-`ncm-ffi` 提供类型化的阻塞 facade，内部持有 Tokio runtime，因此不能在已有的 runtime
-线程中调用。绑定不提交进仓库，由生成器产出。
+`ncm-ffi` 提供类型化的异步 facade：API 方法导出为 Python `await`、Kotlin `suspend`、
+Swift `async`。HTTP 栈仍用 reqwest + Tokio，由 UniFFI 的 `async_runtime = "tokio"`
+桥接；`NcmClient` 不再持有 runtime。绑定不提交进仓库，由生成器产出。
 
 ```bash
 cargo build -p ncm-ffi
@@ -135,22 +136,31 @@ Windows 使用 `target/debug/ncm_ffi.dll`，macOS 使用 `target/debug/libncm_ff
 将对应的库复制到 `bindings/python`，再用本机的 Python 运行测试。
 
 ```python
+import asyncio
 import ncm_ffi
 
-client = ncm_ffi.NcmClient("pc")
-session = client.new_session()
-client.ensure_anonymous(session)
+async def main():
+    client = ncm_ffi.NcmClient("pc")
+    session = client.new_session()
+    await client.ensure_anonymous(session)
 
-items = client.song_url(session, ncm_ffi.SongUrlArgs(id=[33894312], br=None))
-print(items[0].url)
+    items = await client.song_url(
+        session, ncm_ffi.SongUrlArgs(id=[33894312], br=None)
+    )
+    print(items[0].url)
 
-saved = session.to_json()
-restored = ncm_ffi.NcmSession.from_json(saved)
-items = client.song_url(restored, ncm_ffi.SongUrlArgs(id=[33894312], br=None))
+    saved = session.to_json()
+    restored = ncm_ffi.NcmSession.from_json(saved)
+    items = await client.song_url(
+        restored, ncm_ffi.SongUrlArgs(id=[33894312], br=None)
+    )
+
+asyncio.run(main())
 ```
 
-`NcmClient` 只管配置与 runtime，`NcmSession` 才是身份。一个 client 可以创建任意多个
-session，宿主可以把同一个 session 并发传给多个调用；不同 session 完全独立。
+`NcmClient` 只管配置，`NcmSession` 才是身份。一个 client 可以创建任意多个 session，
+宿主可以把同一个 session 并发传给多个调用；不同 session 完全独立。`NcmSession` 的
+`to_json` / `replace_json` / `from_json` 仍是同步方法。
 FFI 面是精选的，且仍是 pre-1.0，尚未覆盖全部接口。
 
 ## 文档即源

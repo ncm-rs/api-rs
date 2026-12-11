@@ -19,7 +19,6 @@ ncm-core = { path = "../ncm-core" }
 ncm-api = { path = "../ncm-api" }
 ncm-flows = { path = "../ncm-flows" }
 ncm-transport-reqwest = { path = "../ncm-transport-reqwest" }
-uniffi = { workspace = true, features = ["cli"] }
+uniffi = { workspace = true, features = ["cli", "tokio"] }
 thiserror.workspace = true
 serde_json.workspace = true
-tokio = { version = "1", features = ["rt-multi-thread"] }

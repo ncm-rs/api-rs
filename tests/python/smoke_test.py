@@ -7,6 +7,7 @@ See the FFI instructions in the README.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import sys
 import threading
@@ -59,7 +60,7 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
-def main() -> None:
+async def main() -> None:
     server = HTTPServer(("127.0.0.1", 0), Handler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -70,7 +71,7 @@ def main() -> None:
         session = client.new_session()
         assert len(session.device_id()) == 52, session.device_id()
 
-        items = client.song_url(session, ncm_ffi.SongUrlArgs(id=[1, 2], br=None))
+        items = await client.song_url(session, ncm_ffi.SongUrlArgs(id=[1, 2], br=None))
         assert len(items) == 1
         assert items[0].url == "http://cdn.example/a.mp3"
         assert items[0].br == 320000
@@ -79,7 +80,7 @@ def main() -> None:
         print("song_url ->", items[0])
 
         try:
-            client.user_account(session)
+            await client.user_account(session)
         except ncm_ffi.FfiError as error:
             message = str(error)
             assert "301" in message, message
@@ -87,7 +88,7 @@ def main() -> None:
         else:
             raise AssertionError("expected FfiError for code=301")
 
-        raw = client.raw_call(
+        raw = await client.raw_call(
             session, "/api/unknown", {"x": "1"}, ncm_ffi.FfiEnvelope.EAPI
         )
         assert json.loads(raw)["code"] == 404, raw
@@ -96,7 +97,7 @@ def main() -> None:
         saved = session.to_json()
         restored = ncm_ffi.NcmSession.from_json(saved)
         assert restored.device_id() == session.device_id()
-        items2 = client.song_url(restored, ncm_ffi.SongUrlArgs(id=[1], br=None))
+        items2 = await client.song_url(restored, ncm_ffi.SongUrlArgs(id=[1], br=None))
         assert items2[0].url == "http://cdn.example/a.mp3"
         print("session restore ->", restored.device_id())
 
@@ -113,4 +114,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    asyncio.run(main())

@@ -134,16 +134,19 @@ Windows 使用 `target/debug/ncm_ffi.dll`，macOS 使用 `target/debug/libncm_ff
 import ncm_ffi
 
 client = ncm_ffi.NcmClient("pc")
-client.ensure_anonymous()
+session = client.new_session()
+client.ensure_anonymous(session)
 
-saved = client.export_session()
-restored = ncm_ffi.NcmClient("pc")
-restored.import_session(saved)
-
-items = restored.song_url(ncm_ffi.SongUrlArgs(id=[33894312], br=None))
+items = client.song_url(session, ncm_ffi.SongUrlArgs(id=[33894312], br=None))
 print(items[0].url)
+
+saved = session.to_json()
+restored = ncm_ffi.NcmSession.from_json(saved)
+items = client.song_url(restored, ncm_ffi.SongUrlArgs(id=[33894312], br=None))
 ```
 
+`NcmClient` 只管配置与 runtime，`NcmSession` 才是身份。一个 client 可以创建任意多个
+session，宿主可以把同一个 session 并发传给多个调用；不同 session 完全独立。
 FFI 面是精选的，且仍是 pre-1.0，尚未覆盖全部接口。
 
 ## 文档即源

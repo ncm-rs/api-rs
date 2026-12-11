@@ -4,7 +4,7 @@ use bytes::Bytes;
 use http::{HeaderMap, HeaderValue, Response, StatusCode};
 use ncm_core::{
     AntiCheat, ApiResponse, CallSpec, Client, Clock, DecodeKind, EnvelopeId, EnvelopeRef,
-    MockTransport, Rng, Session,
+    MockTransport, Rng, Session, SessionStore,
 };
 use ncm_crypto::{EAPI_KEY, XeapiServerKey, aes128_ecb_encrypt, eapi_decrypt};
 
@@ -633,4 +633,35 @@ async fn eapi_retries_after_x_nmtid_replaces_placeholder() {
         .unwrap();
     assert_eq!(response.json.unwrap()["code"], 200);
     assert_eq!(*attempts.lock().unwrap(), 2);
+}
+
+#[tokio::test]
+async fn concurrent_requests_merge_cookies_in_one_store() {
+    let transport = MockTransport::new(|request| {
+        let path = request.uri().path();
+        let cookie = if path.ends_with("/one") {
+            "ONE=1"
+        } else {
+            "TWO=2"
+        };
+        Response::builder()
+            .header(http::header::SET_COOKIE, cookie)
+            .body(Bytes::from_static(br#"{"code":200}"#))
+            .unwrap()
+    });
+    let client = client(transport);
+    let store = SessionStore::new(session());
+
+    let handle = client.handle();
+    let first =
+        handle.execute_store::<serde_json::Value>(&store, spec("/api/one", EnvelopeId::Plain, &[]));
+    let second =
+        handle.execute_store::<serde_json::Value>(&store, spec("/api/two", EnvelopeId::Plain, &[]));
+    let (first, second) = tokio::join!(first, second);
+    first.unwrap();
+    second.unwrap();
+
+    let state = store.snapshot().state;
+    assert_eq!(state.cookies.get("ONE").map(String::as_str), Some("1"));
+    assert_eq!(state.cookies.get("TWO").map(String::as_str), Some("2"));
 }

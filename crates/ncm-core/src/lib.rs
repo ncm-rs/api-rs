@@ -26,6 +26,7 @@ pub mod client;
 pub mod envelope;
 pub mod error;
 pub mod session;
+mod session_store;
 pub mod transport;
 pub mod types;
 mod util;
@@ -35,6 +36,7 @@ pub use client::{ApiResponse, Client, ClientBuilder, ClientHandle, DecodedRespon
 pub use envelope::{CallContext, DecodedBody, Envelope, EnvelopeRef};
 pub use error::Error;
 pub use session::{Session, XeapiState};
+pub use session_store::{SessionSnapshot, SessionStore};
 pub use transport::{BoxFuture, MockTransport, TcpTransport, Transport, TransportError};
 pub use types::{
     AntiCheat, AntiCheatProvider, CallSpec, Clock, DecodeKind, EnvelopeId, ParamsMap, Platform,

@@ -7,7 +7,7 @@
 uniffi::setup_scaffolding!();
 
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use ncm_api::prelude::{
     CommentAddSetters, RequestBuilder, SearchGetSetters, SongDownloadUrlSetters, SongUrlSetters,
@@ -208,14 +208,19 @@ impl From<ncm_api::SongUrlItem> for SongUrlItem {
 #[derive(uniffi::Object)]
 pub struct NcmClient {
     client: Client,
-    session: Mutex<ncm_core::Session>,
     runtime: Runtime,
 }
 
-fn build(
-    profile: &str,
-    base_url: Option<String>,
-) -> Result<(Client, Runtime, ncm_core::Session), FfiError> {
+/// A session is an independent mutable identity.
+///
+/// Hosts can create many sessions, share one client across them, and use the
+/// same session from multiple threads.
+#[derive(uniffi::Object)]
+pub struct NcmSession {
+    store: ncm_core::SessionStore,
+}
+
+fn build(profile: &str, base_url: Option<String>) -> Result<(Client, Runtime), FfiError> {
     let platform = match profile {
         "pc" => Platform::Pc,
         "android" => Platform::Android,
@@ -245,9 +250,7 @@ fn build(
     if let Some(base) = base_url {
         builder = builder.base_url(base);
     }
-    let client = Client::from_core(builder.build());
-    let session = client.core().new_session();
-    Ok((client, runtime, session))
+    Ok((Client::from_core(builder.build()), runtime))
 }
 
 #[derive(Debug, Clone, Copy, uniffi::Enum)]
@@ -270,6 +273,55 @@ impl From<FfiEnvelope> for ncm_core::EnvelopeId {
 }
 
 #[uniffi::export]
+impl NcmSession {
+    /// Restore a session produced by [`Self::to_json`].
+    #[uniffi::constructor]
+    pub fn from_json(bytes: Vec<u8>) -> Result<Arc<Self>, FfiError> {
+        let json = String::from_utf8(bytes).map_err(|error| FfiError::Client {
+            message: format!("session is not UTF-8: {error}"),
+        })?;
+        let state = ncm_core::Session::from_json(&json)?;
+        if state.device_id.is_empty() {
+            return Err(FfiError::Client {
+                message: "session has an empty deviceId".into(),
+            });
+        }
+        Ok(Arc::new(Self {
+            store: ncm_core::SessionStore::new(state),
+        }))
+    }
+
+    pub fn device_id(&self) -> String {
+        self.store.snapshot().state.device_id
+    }
+
+    pub fn has_identity(&self) -> bool {
+        self.store.snapshot().state.has_identity()
+    }
+
+    /// Snapshot the committed state. In-flight requests are not included.
+    pub fn to_json(&self) -> Result<Vec<u8>, FfiError> {
+        let state = self.store.snapshot().state;
+        Ok(state.to_json()?.into_bytes())
+    }
+
+    /// Replace this session. In-flight responses from the old epoch are ignored.
+    pub fn replace_json(&self, bytes: Vec<u8>) -> Result<(), FfiError> {
+        let json = String::from_utf8(bytes).map_err(|error| FfiError::Client {
+            message: format!("session is not UTF-8: {error}"),
+        })?;
+        let state = ncm_core::Session::from_json(&json)?;
+        if state.device_id.is_empty() {
+            return Err(FfiError::Client {
+                message: "session has an empty deviceId".into(),
+            });
+        }
+        self.store.replace(state);
+        Ok(())
+    }
+}
+
+#[uniffi::export]
 impl NcmClient {
     /// `profile` only selects the default fingerprint for raw calls; every
     /// generated endpoint uses the platform recorded in its metadata.
@@ -278,86 +330,59 @@ impl NcmClient {
     /// inside an existing Tokio runtime.
     #[uniffi::constructor]
     pub fn new(profile: String) -> Result<Arc<Self>, FfiError> {
-        let (client, runtime, session) = build(&profile, None)?;
-        Ok(Arc::new(Self {
-            client,
-            session: Mutex::new(session),
-            runtime,
-        }))
+        let (client, runtime) = build(&profile, None)?;
+        Ok(Arc::new(Self { client, runtime }))
     }
 
     /// Useful for tests and for fronting upstream with your own proxy.
     #[uniffi::constructor]
     pub fn with_base_url(profile: String, base_url: String) -> Result<Arc<Self>, FfiError> {
-        let (client, runtime, session) = build(&profile, Some(base_url))?;
-        Ok(Arc::new(Self {
-            client,
-            session: Mutex::new(session),
-            runtime,
-        }))
+        let (client, runtime) = build(&profile, Some(base_url))?;
+        Ok(Arc::new(Self { client, runtime }))
     }
 
-    pub fn device_id(&self) -> String {
-        self.session.lock().expect("session lock").device_id.clone()
+    /// Create a fresh identity with a random `deviceId`.
+    pub fn new_session(&self) -> Arc<NcmSession> {
+        Arc::new(NcmSession {
+            store: ncm_core::SessionStore::new(self.client.core().new_session()),
+        })
     }
 
-    /// Serialize `deviceId`, cookies and the xeapi session so the host can
-    /// restore them on the next launch.
-    pub fn export_session(&self) -> Result<Vec<u8>, FfiError> {
-        let session = self.session.lock().expect("session lock");
-        Ok(session.to_json()?.into_bytes())
-    }
-
-    /// Replace the whole session with one produced by [`Self::export_session`].
-    pub fn import_session(&self, bytes: Vec<u8>) -> Result<(), FfiError> {
-        let json = String::from_utf8(bytes).map_err(|error| FfiError::Client {
-            message: format!("session is not UTF-8: {error}"),
-        })?;
-        let session = ncm_core::Session::from_json(&json)?;
-        if session.device_id.is_empty() {
-            return Err(FfiError::Client {
-                message: "session has an empty deviceId".into(),
-            });
-        }
-        *self.session.lock().expect("session lock") = session;
-        Ok(())
-    }
-
-    /// Register an anonymous identity (`MUSIC_A`) and store it in the session.
-    pub fn register_anonymous(&self) -> Result<(), FfiError> {
-        let mut session = self.session.lock().expect("session lock");
-        self.block_on(ncm_flows::identity::register_anonymous(
+    /// Register an anonymous identity (`MUSIC_A`) in `session`.
+    pub fn register_anonymous(&self, session: Arc<NcmSession>) -> Result<(), FfiError> {
+        self.block_on(ncm_flows::identity::register_anonymous_store(
             &self.client,
-            &mut session,
+            &session.store,
         ))?;
         Ok(())
     }
 
-    /// Register only when the session has no identity yet.
-    pub fn ensure_anonymous(&self) -> Result<(), FfiError> {
-        let mut session = self.session.lock().expect("session lock");
-        self.block_on(ncm_flows::identity::ensure_anonymous(
+    /// Register only when `session` has no identity yet.
+    pub fn ensure_anonymous(&self, session: Arc<NcmSession>) -> Result<(), FfiError> {
+        self.block_on(ncm_flows::identity::ensure_anonymous_store(
             &self.client,
-            &mut session,
+            &session.store,
         ))?;
         Ok(())
     }
 
     /// Explicitly perform the xeapi key exchange (normally automatic).
-    pub fn ensure_xeapi(&self) -> Result<(), FfiError> {
-        let mut session = self.session.lock().expect("session lock");
-        self.block_on(self.client.core().ensure_xeapi(&mut session))?;
+    pub fn ensure_xeapi(&self, session: Arc<NcmSession>) -> Result<(), FfiError> {
+        self.block_on(self.client.core().ensure_xeapi_store(&session.store))?;
         Ok(())
     }
 
     /// PC / eapi: `/song/url`
-    pub fn song_url(&self, args: SongUrlArgs) -> Result<Vec<SongUrlItem>, FfiError> {
+    pub fn song_url(
+        &self,
+        session: Arc<NcmSession>,
+        args: SongUrlArgs,
+    ) -> Result<Vec<SongUrlItem>, FfiError> {
         let mut builder = self.client.song_url().ids(args.id);
         if let Some(br) = args.br {
             builder = builder.br(br);
         }
-        let mut session = self.session.lock().expect("session lock");
-        let response = self.block_on(builder.execute(&mut session))?;
+        let response = self.block_on(builder.execute_store(&session.store))?;
         Ok(response
             .into_result()?
             .into_iter()
@@ -366,7 +391,11 @@ impl NcmClient {
     }
 
     /// Android / xeapi: `/song/url/v1`
-    pub fn song_url_v1(&self, args: SongUrlV1Args) -> Result<Vec<SongUrlItem>, FfiError> {
+    pub fn song_url_v1(
+        &self,
+        session: Arc<NcmSession>,
+        args: SongUrlV1Args,
+    ) -> Result<Vec<SongUrlItem>, FfiError> {
         let mut builder = self
             .client
             .song_url_v1()
@@ -375,8 +404,7 @@ impl NcmClient {
         if let Some(immerse) = args.immerse_type {
             builder = builder.immerse_type(immerse.into());
         }
-        let mut session = self.session.lock().expect("session lock");
-        let response = self.block_on(builder.execute(&mut session))?;
+        let response = self.block_on(builder.execute_store(&session.store))?;
         Ok(response
             .into_result()?
             .into_iter()
@@ -385,7 +413,11 @@ impl NcmClient {
     }
 
     /// PC / eapi: `/song/download/url`
-    pub fn song_download_url(&self, args: SongDownloadUrlArgs) -> Result<SongUrlItem, FfiError> {
+    pub fn song_download_url(
+        &self,
+        session: Arc<NcmSession>,
+        args: SongDownloadUrlArgs,
+    ) -> Result<SongUrlItem, FfiError> {
         let mut builder = self
             .client
             .song_download_url()
@@ -394,14 +426,17 @@ impl NcmClient {
         if let Some(unblock) = args.unblock {
             builder = builder.unblock(unblock);
         }
-        let mut session = self.session.lock().expect("session lock");
-        let response = self.block_on(builder.execute(&mut session))?;
+        let response = self.block_on(builder.execute_store(&session.store))?;
         Ok(response.into_result()?.into())
     }
 
     /// PC / eapi: `/search`. Returns raw JSON because the shape depends on the
     /// search type.
-    pub fn search_get(&self, args: SearchGetArgs) -> Result<String, FfiError> {
+    pub fn search_get(
+        &self,
+        session: Arc<NcmSession>,
+        args: SearchGetArgs,
+    ) -> Result<String, FfiError> {
         let mut builder = self
             .client
             .search_get()
@@ -413,20 +448,22 @@ impl NcmClient {
         if let Some(offset) = args.offset {
             builder = builder.offset(offset);
         }
-        let mut session = self.session.lock().expect("session lock");
-        let response = self.block_on(builder.execute(&mut session))?;
+        let response = self.block_on(builder.execute_store(&session.store))?;
         Ok(json_string(response.into_result()?))
     }
 
     /// PC / weapi: `/user/account`
-    pub fn user_account(&self) -> Result<String, FfiError> {
-        let mut session = self.session.lock().expect("session lock");
-        let response = self.block_on(self.client.user_account().execute(&mut session))?;
+    pub fn user_account(&self, session: Arc<NcmSession>) -> Result<String, FfiError> {
+        let response = self.block_on(self.client.user_account().execute_store(&session.store))?;
         Ok(json_string(response.into_result()?))
     }
 
     /// Android / xeapi: `/comment/add`
-    pub fn comment_add(&self, args: CommentAddArgs) -> Result<String, FfiError> {
+    pub fn comment_add(
+        &self,
+        session: Arc<NcmSession>,
+        args: CommentAddArgs,
+    ) -> Result<String, FfiError> {
         let mut builder = self
             .client
             .comment_add()
@@ -436,14 +473,14 @@ impl NcmClient {
         if let Some(token) = args.anti_cheat_token {
             builder = builder.header_str("X-antiCheatToken", &token);
         }
-        let mut session = self.session.lock().expect("session lock");
-        let response = self.block_on(builder.execute(&mut session))?;
+        let response = self.block_on(builder.execute_store(&session.store))?;
         Ok(json_string(response.into_result()?))
     }
 
     /// Call an endpoint that is not in the generated registry.
     pub fn raw_call(
         &self,
+        session: Arc<NcmSession>,
         path: String,
         params: HashMap<String, String>,
         envelope: Option<FfiEnvelope>,
@@ -456,8 +493,7 @@ impl NcmClient {
         if let Some(envelope) = envelope {
             call = call.envelope(envelope.into());
         }
-        let mut session = self.session.lock().expect("session lock");
-        let decoded = self.block_on(call.execute_raw(&mut session))?;
+        let decoded = self.block_on(call.execute_raw_store(&session.store))?;
         Ok(decoded
             .json
             .map(|value| value.to_string())

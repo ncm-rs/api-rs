@@ -129,8 +129,10 @@ cargo run -p ncm-flows --example real_register
 
 ### 会话流程
 
-`Client` 是不可变配置，不持有会话；调用方用 `Client::new_session` 创建 `Session`，
-并在每次请求时传 `&mut Session`。会话的读写由借用检查器串行化，同一会话不能同时有在途请求。
+`Client` 是不可变配置，不持有会话。单请求可以用 `&mut Session` 串行执行；需要并发时
+把 `Session` 包进 `SessionStore`，用 `execute_store` / `send_store`。store 读快照、
+响应后只提交差异，同一 store 可以有多个在途请求；`replace` 递增 epoch，旧响应的写入
+会被丢弃。FFI 的 `NcmClient` 和 `NcmSession` 对应这两层，方法显式接收 session。
 
 匿名注册的 `register_anonimous()` builder 接收调用方传入的 `username`，返回响应中的 `token`。
 `ncm_flows::identity::register_anonymous` 从 `session.device_id` 派生用户名，使用生成的

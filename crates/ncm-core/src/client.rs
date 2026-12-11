@@ -8,6 +8,7 @@ use serde::de::DeserializeOwned;
 use crate::envelope::{CallContext, DecodedBody, EnvelopeRef, resolve};
 use crate::error::Error;
 use crate::session::Session;
+use crate::session_store::{SessionSnapshot, SessionStore};
 use crate::transport::{DefaultTransport, Transport};
 use crate::types::{
     AntiCheat, AntiCheatProvider, CallSpec, Clock, DecodeKind, EnvelopeId, OsRngImpl, ParamsMap,
@@ -102,6 +103,11 @@ impl Client {
     /// Explicitly perform the xeapi key exchange (normally automatic).
     pub async fn ensure_xeapi(&self, session: &mut Session) -> Result<(), Error> {
         self.handle().ensure_xeapi(session).await
+    }
+
+    /// Explicitly perform the xeapi key exchange for a shared session.
+    pub async fn ensure_xeapi_store(&self, store: &SessionStore) -> Result<(), Error> {
+        self.handle().ensure_xeapi_store(store).await
     }
 
     /// Call an endpoint that is not in the generated registry, reusing the full
@@ -326,11 +332,140 @@ impl ClientHandle {
     ///
     /// Idempotent: a session that already has state returns immediately. This is
     /// called automatically before any call whose effective envelope is xeapi.
+    /// Seal, send and decode one request against a shared session store.
+    ///
+    /// Requests sharing a store may be in flight concurrently; only the
+    /// response diff is committed. The xeapi handshake is single-flight.
+    pub async fn send_store(
+        &self,
+        store: &SessionStore,
+        spec: CallSpec,
+    ) -> Result<DecodedResponse, Error> {
+        let inner = &self.0;
+        let platform = spec.platform.unwrap_or(inner.default_platform);
+        let profile = inner.profiles.get(platform);
+        let effective_envelope = match &spec.envelope {
+            Some(EnvelopeRef::Id(id)) => Some(*id),
+            Some(EnvelopeRef::Custom(_)) => None,
+            None => Some(profile.default_envelope),
+        };
+        if effective_envelope == Some(EnvelopeId::Xeapi) && store.snapshot().state.xeapi.is_none() {
+            self.ensure_xeapi_store(store).await?;
+        }
+        let envelope = resolve(&spec, profile);
+        let is_eapi = envelope.id() == EnvelopeId::Eapi;
+        let mut can_retry = is_eapi && spec.idempotent;
+        let mut snapshot = store.snapshot();
+
+        loop {
+            let ctx = CallContext {
+                profile,
+                session: &snapshot.state,
+                clock: &*inner.clock,
+                rng: &*inner.rng,
+            };
+            let sent_at = inner.clock.now_ms();
+            let sent_nmtid = snapshot.state.nmtid_at(sent_at).map(str::to_owned);
+            let mut request = envelope.seal(&spec, &ctx)?;
+
+            for (name, value) in spec.headers.iter() {
+                request.headers_mut().insert(name.clone(), value.clone());
+            }
+
+            if spec.anti_cheat.is_required() && !request.headers().contains_key("X-antiCheatToken")
+            {
+                let provider = inner
+                    .anti_cheat
+                    .as_ref()
+                    .ok_or(Error::AntiCheatUnavailable)?;
+                let token = provider.token(spec.anti_cheat)?;
+                let value = HeaderValue::from_str(&token)
+                    .map_err(|e| Error::Build(format!("anti-cheat token: {e}")))?;
+                request.headers_mut().insert("X-antiCheatToken", value);
+            }
+
+            let response = inner.transport.execute(request).await?;
+            let headers = response.headers().clone();
+            let decoded = envelope
+                .open(response, &ctx)
+                .and_then(|body| decode_body(spec.decode, body));
+
+            let now = inner.clock.now_ms();
+            let mut updated = snapshot.state.clone();
+            updated.observe_headers(&headers);
+            updated.merge_set_cookie_at(&headers, now);
+            let decoded = decoded?;
+
+            let mut retry = false;
+            if is_eapi {
+                let received_nmtid = updated.nmtid_at(now).map(str::to_owned);
+                if can_retry
+                    && !decoded_ok(&decoded)
+                    && received_nmtid.is_some()
+                    && received_nmtid != sent_nmtid
+                {
+                    retry = true;
+                }
+                updated.ensure_nmtid_placeholder_at(&*inner.rng, now);
+            }
+
+            let epoch = snapshot.epoch;
+            let committed = store.commit(&snapshot.state, &updated, epoch);
+            if retry && store.epoch() == epoch {
+                can_retry = false;
+                snapshot = SessionSnapshot {
+                    state: committed,
+                    epoch,
+                };
+                continue;
+            }
+            return Ok(decoded);
+        }
+    }
+
+    /// Typed convenience over [`Self::send_store`].
+    pub async fn execute_store<T>(
+        &self,
+        store: &SessionStore,
+        spec: CallSpec,
+    ) -> Result<ApiResponse<T>, Error>
+    where
+        T: DeserializeOwned + Send + 'static,
+    {
+        let label = spec.label.clone();
+        let decoded = self.send_store(store, spec).await?;
+        let json = decoded.json.ok_or_else(|| {
+            Error::Decode(format!(
+                "{label}: response is not JSON (use execute_raw for redirect endpoints)"
+            ))
+        })?;
+        ApiResponse::from_json(json)
+    }
+
     pub async fn ensure_xeapi(&self, session: &mut Session) -> Result<(), Error> {
         if session.xeapi.is_some() {
             return Ok(());
         }
+        *session = self.xeapi_handshake(session).await?;
+        Ok(())
+    }
 
+    /// Ensure the xeapi key exists in a shared store, with a single handshake.
+    pub async fn ensure_xeapi_store(&self, store: &SessionStore) -> Result<(), Error> {
+        if store.snapshot().state.xeapi.is_some() {
+            return Ok(());
+        }
+        let _guard = store.lock_xeapi().await;
+        if store.snapshot().state.xeapi.is_some() {
+            return Ok(());
+        }
+        let snapshot = store.snapshot();
+        let updated = self.xeapi_handshake(&snapshot.state).await?;
+        store.commit(&snapshot.state, &updated, snapshot.epoch);
+        Ok(())
+    }
+
+    async fn xeapi_handshake(&self, session: &Session) -> Result<Session, Error> {
         let inner = &self.0;
         // The key exchange only exists for the App shape.
         let profile = inner.profiles.get(Platform::Android);
@@ -426,9 +561,10 @@ impl ClientHandle {
             .ok_or_else(|| Error::Decode("bsr/sk/get: missing encryptedData".into()))?;
         let key = ncm_crypto::xeapi_unwrap_server_key(encrypted)?;
 
-        session.set_xeapi(key);
-        session.observe_headers(&headers);
-        Ok(())
+        let mut updated = session.clone();
+        updated.set_xeapi(key);
+        updated.observe_headers(&headers);
+        Ok(updated)
     }
 }
 
@@ -700,5 +836,22 @@ impl RawCall {
             return Err(error);
         }
         self.client.send(session, self.spec()).await
+    }
+
+    pub async fn execute_store<T>(self, store: &SessionStore) -> Result<ApiResponse<T>, Error>
+    where
+        T: DeserializeOwned + Send + 'static,
+    {
+        if let Some(error) = self.error {
+            return Err(error);
+        }
+        self.client.execute_store(store, self.spec()).await
+    }
+
+    pub async fn execute_raw_store(self, store: &SessionStore) -> Result<DecodedResponse, Error> {
+        if let Some(error) = self.error {
+            return Err(error);
+        }
+        self.client.send_store(store, self.spec()).await
     }
 }

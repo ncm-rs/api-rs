@@ -8,6 +8,7 @@ use crate::client::{ApiResponse, ClientHandle};
 use crate::envelope::{Envelope, EnvelopeRef};
 use crate::error::Error;
 use crate::session::Session;
+use crate::session_store::SessionStore;
 use crate::types::{AntiCheat, CallSpec, DecodeKind, EnvelopeId, Platform, RequestParams};
 
 /// Base trait implemented by every generated builder.
@@ -98,6 +99,21 @@ pub trait RequestBuilder: Sized {
         })
     }
 
+    /// Send against a shared session store; concurrent calls may overlap.
+    fn execute_raw_store<'a>(
+        self,
+        store: &'a SessionStore,
+    ) -> impl Future<Output = Result<crate::client::DecodedResponse, Error>> + Send + 'a
+    where
+        Self: Send + 'a,
+    {
+        let client = self.client().clone();
+        async move {
+            let spec = self.prepare()?;
+            client.send_store(store, spec).await
+        }
+    }
+
     /// Send and return the decoded envelope body without interpreting it.
     fn execute_raw<'a>(
         self,
@@ -128,6 +144,21 @@ pub trait RequestBuilder: Sized {
             decoded
                 .location
                 .ok_or_else(|| Error::Decode("expected a 302 Location header".into()))
+        }
+    }
+
+    /// Seal, send, decode against a shared session store.
+    fn execute_store<'a>(
+        self,
+        store: &'a SessionStore,
+    ) -> impl Future<Output = Result<ApiResponse<Self::Response>, Error>> + Send + 'a
+    where
+        Self: Send + 'a,
+    {
+        let client = self.client().clone();
+        async move {
+            let spec = self.prepare()?;
+            client.execute_store(store, spec).await
         }
     }
 

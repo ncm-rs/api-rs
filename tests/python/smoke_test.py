@@ -67,9 +67,10 @@ def main() -> None:
 
     try:
         client = ncm_ffi.NcmClient.with_base_url("pc", base)
-        assert len(client.device_id()) == 52, client.device_id()
+        session = client.new_session()
+        assert len(session.device_id()) == 52, session.device_id()
 
-        items = client.song_url(ncm_ffi.SongUrlArgs(id=[1, 2], br=None))
+        items = client.song_url(session, ncm_ffi.SongUrlArgs(id=[1, 2], br=None))
         assert len(items) == 1
         assert items[0].url == "http://cdn.example/a.mp3"
         assert items[0].br == 320000
@@ -78,7 +79,7 @@ def main() -> None:
         print("song_url ->", items[0])
 
         try:
-            client.user_account()
+            client.user_account(session)
         except ncm_ffi.FfiError as error:
             message = str(error)
             assert "301" in message, message
@@ -87,16 +88,15 @@ def main() -> None:
             raise AssertionError("expected FfiError for code=301")
 
         raw = client.raw_call(
-            "/api/unknown", {"x": "1"}, ncm_ffi.FfiEnvelope.EAPI
+            session, "/api/unknown", {"x": "1"}, ncm_ffi.FfiEnvelope.EAPI
         )
         assert json.loads(raw)["code"] == 404, raw
         print("raw_call ->", raw)
 
-        saved = client.export_session()
-        restored = ncm_ffi.NcmClient.with_base_url("pc", base)
-        restored.import_session(saved)
-        assert restored.device_id() == client.device_id()
-        items2 = restored.song_url(ncm_ffi.SongUrlArgs(id=[1], br=None))
+        saved = session.to_json()
+        restored = ncm_ffi.NcmSession.from_json(saved)
+        assert restored.device_id() == session.device_id()
+        items2 = client.song_url(restored, ncm_ffi.SongUrlArgs(id=[1], br=None))
         assert items2[0].url == "http://cdn.example/a.mp3"
         print("session restore ->", restored.device_id())
 

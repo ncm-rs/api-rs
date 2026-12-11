@@ -35,6 +35,53 @@ pub struct XeapiState {
 }
 
 impl Session {
+    /// Merge the changes between `base` and `updated` into `self`.
+    ///
+    /// Only fields that differ between the two snapshots are applied, so a
+    /// concurrent response that touched other cookies is preserved.
+    pub(crate) fn merge_changes(&mut self, base: &Self, updated: &Self) {
+        let names: std::collections::BTreeSet<&String> =
+            base.cookies.keys().chain(updated.cookies.keys()).collect();
+        for name in names {
+            let base_value = base.cookies.get(name);
+            let updated_value = updated.cookies.get(name);
+            let base_expiry = base.cookie_expires_at.get(name);
+            let updated_expiry = updated.cookie_expires_at.get(name);
+            if base_value == updated_value && base_expiry == updated_expiry {
+                continue;
+            }
+            match updated_value {
+                Some(value) => {
+                    self.cookies.insert(name.clone(), value.clone());
+                }
+                None => {
+                    self.cookies.remove(name);
+                }
+            }
+            match updated_expiry {
+                Some(expires) => {
+                    self.cookie_expires_at.insert(name.clone(), *expires);
+                }
+                None => {
+                    self.cookie_expires_at.remove(name);
+                }
+            }
+        }
+
+        if base.csrf != updated.csrf {
+            self.csrf = updated.csrf.clone();
+        }
+        if base.nmtid != updated.nmtid {
+            self.nmtid = updated.nmtid.clone();
+        }
+        if base.xeapi.is_none() && updated.xeapi.is_some() {
+            self.xeapi = updated.xeapi.clone();
+        }
+        if base.device_id != updated.device_id && self.device_id == base.device_id {
+            self.device_id = updated.device_id.clone();
+        }
+    }
+
     pub fn new(device_id: impl Into<String>) -> Self {
         Self {
             device_id: device_id.into(),

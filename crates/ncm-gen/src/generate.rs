@@ -1677,10 +1677,11 @@ mod tests {
     #[test]
     fn openapi_uses_documented_examples() {
         let document = openapi_document();
-        let examples = document["paths"]["/search"]["get"]["responses"]["200"]
-            ["content"]["application/json"]["examples"]
-            .as_object()
-            .unwrap();
+        let examples =
+            document["paths"]["/search"]["get"]["responses"]["200"]["content"]["application/json"]
+                ["examples"]
+                .as_object()
+                .unwrap();
         let example = &examples.values().next().unwrap()["value"];
         assert_eq!(example["code"], 200);
         assert!(

@@ -4,6 +4,7 @@
 
 <!--
 ```TOML ncm
+summary = "发表评论"
 path = "/api/resource/comments/add"
 envelope = "xeapi"
 platforms = ["android"]

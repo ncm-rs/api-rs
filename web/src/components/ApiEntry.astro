@@ -13,7 +13,10 @@ const authLabel =
 ---
 <section class="api-entry" id={api.id}>
   <div class="api-head">
-    <h2><a class="anchor" href={`#${api.id}`}>{api.id}</a></h2>
+    <h2>
+      <a class="anchor" href={`#${api.id}`}>{api.id}</a>
+      {api.summary && <span class="api-summary">{api.summary}</span>}
+    </h2>
     <div class="badges">
       <span class="badge badge-envelope">{api.envelope}</span>
       {api.platforms.map((platform: string) => <span class="badge">{platform}</span>)}

@@ -4,6 +4,7 @@
 
 <!--
 ```TOML ncm
+summary = "获取歌单详情"
 path = "/api/v6/playlist/detail"
 envelope = "eapi"
 platforms = ["pc"]
@@ -36,6 +37,7 @@ default = 8
 
 <!--
 ```TOML ncm
+summary = "获取歌单分类"
 path = "/api/playlist/catalogue"
 envelope = "eapi"
 platforms = ["pc"]
@@ -53,6 +55,7 @@ http.method = "GET"
 
 <!--
 ```TOML ncm
+summary = "获取热门歌单标签"
 path = "/api/playlist/hottags"
 envelope = "weapi"
 platforms = ["pc"]

@@ -34,6 +34,8 @@ struct DocMeta {
     #[serde(default)]
     http: Option<Http>,
     #[serde(default)]
+    summary: Option<String>,
+    #[serde(default)]
     params: BTreeMap<String, ParamMeta>,
     #[serde(default)]
     response: Option<ResponseMeta>,
@@ -222,6 +224,7 @@ fn parse_section(path: &Path, category: &str, id: &str, lines: &[&str]) -> Resul
         envelope: meta.envelope,
         auth: meta.auth,
         http: meta.http,
+        summary: meta.summary,
         doc: Some(prose.join("\n")).filter(|text| !text.is_empty()),
         anti_cheat: meta.anti_cheat,
         idempotent: meta.idempotent,

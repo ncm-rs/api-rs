@@ -4,6 +4,7 @@
 
 <!--
 ```TOML ncm
+summary = "注册匿名身份"
 path = "/api/register/anonimous"
 envelope = "xeapi"
 platforms = ["android"]

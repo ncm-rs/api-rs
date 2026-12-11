@@ -6,6 +6,7 @@
 
 <!--
 ```TOML ncm
+summary = "批量获取歌曲详情"
 path = "/api/v3/song/detail"
 envelope = "weapi"
 platforms = ["pc"]
@@ -29,6 +30,7 @@ encoding = "json_object_array:id"
 
 <!--
 ```TOML ncm
+summary = "按码率获取播放地址"
 path = "/api/song/enhance/player/url"
 envelope = "eapi"
 platforms = ["pc"]
@@ -83,6 +85,7 @@ list = true
 
 <!--
 ```TOML ncm
+summary = "按音质获取播放地址"
 path = "/api/song/enhance/player/url/v1"
 envelope = "xeapi"
 platforms = ["android"]
@@ -119,10 +122,34 @@ list = true
 
 按音质等级获取播放地址。
 
+<details>
+<summary>示例返回</summary>
+
+```json
+{
+  "code": 200,
+  "data": [
+    {
+      "id": 33894312,
+      "url": "https://m801.music.126.net/demo/33894312-v1.mp3",
+      "br": 320000,
+      "size": 12345678,
+      "fee": 0,
+      "level": "exhigh",
+      "encodeType": "flac",
+      "freeTrialInfo": null
+    }
+  ]
+}
+```
+
+</details>
+
 ## `song.download.url()`
 
 <!--
 ```TOML ncm
+summary = "获取歌曲下载地址"
 path = "/api/song/enhance/download/url/v1"
 envelope = "eapi"
 platforms = ["pc"]
@@ -149,10 +176,32 @@ list = false
 
 获取单曲下载地址。
 
+<details>
+<summary>示例返回</summary>
+
+```json
+{
+  "code": 200,
+  "data": {
+    "id": 33894312,
+    "url": "https://m801.music.126.net/demo/33894312-download.mp3",
+    "br": 320000,
+    "size": 12345678,
+    "fee": 0,
+    "level": "exhigh",
+    "encodeType": "flac",
+    "freeTrialInfo": null
+  }
+}
+```
+
+</details>
+
 ## `song.music.detail()`
 
 <!--
 ```TOML ncm
+summary = "获取歌曲音频信息"
 path = "/api/song/music/detail/get"
 envelope = "eapi"
 platforms = ["pc"]
@@ -175,6 +224,7 @@ wire = "songId"
 
 <!--
 ```TOML ncm
+summary = "获取歌曲动态封面"
 path = "/api/songplay/dynamic-cover"
 envelope = "eapi"
 platforms = ["pc"]
@@ -197,6 +247,7 @@ wire = "songId"
 
 <!--
 ```TOML ncm
+summary = "获取歌曲百科摘要"
 path = "/api/song/play/about/block/page"
 envelope = "eapi"
 platforms = ["pc"]

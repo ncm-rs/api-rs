@@ -56,6 +56,7 @@ HTML 注释内的 TOML fence 只放 bullet 表达不了的信息：
 | 键 | 含义 |
 | --- | --- |
 | `path` | 上游逻辑路径，必填 |
+| `summary` | 短标题，进入 OpenAPI `summary`；正文进入 `description` |
 | `envelope` | `weapi` / `eapi` / `xeapi` / `plain` |
 | `platforms` | `pc` / `android` / `web` 的数组 |
 | `auth` | `anonymous` / `authenticated` / `unknown`，省略为 `unknown` |

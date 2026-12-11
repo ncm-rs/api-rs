@@ -46,3 +46,7 @@ site: doc
 # 本地开发服务器（Astro dev，默认 http://localhost:4321/）
 serve:
     pnpm --dir web dev
+
+# 带 Scalar API Reference 的本地 HTTP 服务（仅 dev feature）
+http-dev:
+    cargo run -p ncm-http --features dev-ui -- --bind 127.0.0.1:3000

@@ -66,6 +66,7 @@ struct CategoryData {
 #[derive(Serialize)]
 struct ApiData {
     id: String,
+    summary: Option<String>,
     path: String,
     method: String,
     envelope: String,
@@ -388,6 +389,7 @@ fn api_data(root: &Path, config: &Config, api: &Api, base: &str) -> ApiData {
 
     ApiData {
         id: api.id.clone(),
+        summary: api.summary.clone(),
         path: api.route().to_owned(),
         method: api.http_method().to_owned(),
         envelope: api.envelope.clone(),

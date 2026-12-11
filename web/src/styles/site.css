@@ -1099,3 +1099,10 @@ h4 {
 .api-example pre {
   margin: 0.5rem 0 0;
 }
+
+.api-summary {
+  margin-left: 0.6rem;
+  color: var(--c-muted);
+  font-size: 0.9rem;
+  font-weight: 400;
+}

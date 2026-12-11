@@ -4,6 +4,7 @@
 
 <!--
 ```TOML ncm
+summary = "获取当前账号信息"
 path = "/api/nuser/account/get"
 envelope = "weapi"
 platforms = ["pc"]
@@ -20,6 +21,7 @@ http.method = "GET"
 
 <!--
 ```TOML ncm
+summary = "获取当前账号等级"
 path = "/api/user/level"
 envelope = "weapi"
 platforms = ["pc"]

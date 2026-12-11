@@ -1337,19 +1337,26 @@ fn openapi(spec: &Spec) -> Result<String, String> {
         });
 
         let data_schema = match &api.response {
-            Some(response) => {
-                let schema = match &response.model {
-                    Some(model) => json!({ "$ref": format!("#/components/schemas/{model}") }),
-                    None => json!({}),
-                };
-                if response.list {
+            Some(response) if response.model.is_some() => {
+                let model = response.model.as_deref().unwrap_or_default();
+                let schema = json!({ "$ref": format!("#/components/schemas/{model}") });
+                Some(if response.list {
                     json!({ "type": "array", "items": schema })
                 } else {
                     schema
-                }
+                })
             }
-            None => json!({}),
+            _ => None,
         };
+        let mut response_properties = json!({
+            "code": { "type": "integer" },
+            "msg": { "type": "string" },
+            "message": { "type": "string" },
+        });
+        if let Some(schema) = &data_schema {
+            response_properties["data"] = schema.clone();
+            response_properties["result"] = schema.clone();
+        }
 
         let error_schema = json!({
             "type": "object",
@@ -1359,42 +1366,64 @@ fn openapi(spec: &Spec) -> Result<String, String> {
             },
             "required": ["code", "msg"],
         });
+        let bad_request = api
+            .param
+            .iter()
+            .find(|param| param.required)
+            .map(|param| format!("missing required parameter {:?}", param.name))
+            .unwrap_or_else(|| "unknown parameter \"unknown\"".to_owned());
 
         let mut operation = json!({
             "tags": [api.category()],
-            "summary": api.doc.clone().unwrap_or_default(),
+            "summary": api.summary.clone().unwrap_or_else(|| api.id.clone()),
+            "description": api.doc.clone().unwrap_or_default(),
             "operationId": api.module(),
             "parameters": parameters,
             "responses": {
                 "200": {
                     "description": "NCM upstream JSON",
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "code": { "type": "integer" },
-                                    "msg": { "type": "string" },
-                                    "message": { "type": "string" },
-                                    "data": data_schema,
-                                    "result": data_schema,
-                                },
-                                "additionalProperties": true,
-                            }
-                        }
-                    }
                 },
                 "400": {
                     "description": "Invalid local parameters",
-                    "content": { "application/json": { "schema": error_schema.clone() } }
+                    "content": {
+                        "application/json": {
+                            "schema": error_schema.clone(),
+                            "examples": {
+                                "default": {
+                                    "summary": "Invalid local parameters",
+                                    "value": { "code": 400, "msg": bad_request },
+                                }
+                            },
+                        }
+                    }
                 },
                 "405": {
                     "description": "Method not allowed for this route",
-                    "content": { "application/json": { "schema": error_schema.clone() } }
+                    "content": {
+                        "application/json": {
+                            "schema": error_schema.clone(),
+                            "examples": {
+                                "default": {
+                                    "summary": "Method not allowed",
+                                    "value": { "code": 405, "msg": "method not allowed" },
+                                }
+                            },
+                        }
+                    }
                 },
                 "502": {
                     "description": "Upstream transport or payload error",
-                    "content": { "application/json": { "schema": error_schema } }
+                    "content": {
+                        "application/json": {
+                            "schema": error_schema,
+                            "examples": {
+                                "default": {
+                                    "summary": "Upstream error",
+                                    "value": { "code": 502, "msg": "upstream returned no JSON" },
+                                }
+                            },
+                        }
+                    }
                 }
             },
             "x-ncm-upstream": {
@@ -1407,6 +1436,18 @@ fn openapi(spec: &Spec) -> Result<String, String> {
                 "platforms": api.platforms,
             }
         });
+
+        if data_schema.is_some() || !api.examples.is_empty() {
+            operation["responses"]["200"]["content"] = json!({
+                "application/json": {
+                    "schema": {
+                        "type": "object",
+                        "properties": response_properties,
+                        "additionalProperties": true,
+                    }
+                }
+            });
+        }
 
         if !api.examples.is_empty() {
             let mut examples = serde_json::Map::new();
@@ -1603,6 +1644,34 @@ mod tests {
         );
         let response = &document["components"]["schemas"]["SongUrlItem"];
         assert_eq!(response["properties"]["id"], integer);
+    }
+
+    #[test]
+    fn openapi_omits_unknown_success_bodies() {
+        let document = openapi_document();
+        assert!(
+            document["paths"]["/playlist/catlist"]["get"]["responses"]["200"]
+                .get("content")
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn openapi_documents_local_error_examples() {
+        let document = openapi_document();
+        let responses = &document["paths"]["/search"]["get"]["responses"];
+        assert_eq!(
+            responses["400"]["content"]["application/json"]["examples"]["default"]["value"],
+            json!({"code": 400, "msg": "missing required parameter \"keyword\""})
+        );
+        assert_eq!(
+            responses["405"]["content"]["application/json"]["examples"]["default"]["value"],
+            json!({"code": 405, "msg": "method not allowed"})
+        );
+        assert_eq!(
+            responses["502"]["content"]["application/json"]["examples"]["default"]["value"],
+            json!({"code": 502, "msg": "upstream returned no JSON"})
+        );
     }
 
     #[test]

@@ -55,6 +55,17 @@ cargo run -p ncm-http -- --bind 127.0.0.1:3000
 - `--base-url ORIGIN`：指向代理或测试服务；
 - `--bind ADDR`：监听地址，默认 `127.0.0.1:3000`。
 
+## 本地 Scalar
+
+`ncm-http` 有一个 dev-only 的 Scalar reference，release 构建不会包含：
+
+```bash
+just http-dev
+# 打开 http://127.0.0.1:3000/api/reference
+```
+
+它和 API 同源，可以直接用 Test Request 发请求。生产构建默认不带这个路由和依赖。
+
 ## 当前边界
 
 - 不会自动匿名注册；需要身份时用 `--session`；

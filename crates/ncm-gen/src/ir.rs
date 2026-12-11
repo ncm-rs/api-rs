@@ -104,6 +104,8 @@ pub struct Api {
     #[serde(default)]
     pub http: Option<Http>,
     #[serde(default)]
+    pub summary: Option<String>,
+    #[serde(default)]
     pub doc: Option<String>,
 
     #[serde(default)]

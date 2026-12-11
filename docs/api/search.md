@@ -4,6 +4,7 @@
 
 <!--
 ```TOML ncm
+summary = "搜索单曲/专辑/歌手"
 path = "/api/search/get"
 envelope = "eapi"
 platforms = ["pc"]

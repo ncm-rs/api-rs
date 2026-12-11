@@ -204,6 +204,11 @@ async fn dispatch(
     headers: HeaderMap,
     body: Bytes,
 ) -> Response {
+    #[cfg(feature = "dev-ui")]
+    if uri.path() == "/api/reference" {
+        return axum::response::Html(scalar_reference()).into_response();
+    }
+
     let Some(route) = ROUTES.iter().find(|route| route.route == uri.path()) else {
         return json_error(StatusCode::NOT_FOUND, 404, "route not found");
     };
@@ -236,6 +241,17 @@ async fn dispatch(
         },
         Err(error) => json_error(StatusCode::BAD_GATEWAY, 502, &error.to_string()),
     }
+}
+
+#[cfg(feature = "dev-ui")]
+fn scalar_reference() -> &'static str {
+    static HTML: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    HTML.get_or_init(|| {
+        let spec: serde_json::Value =
+            serde_json::from_str(include_str!("../../../openapi/openapi.json"))
+                .expect("generated OpenAPI must be valid JSON");
+        utoipa_scalar::Scalar::new(spec).to_html()
+    })
 }
 
 fn json_error(status: StatusCode, code: i32, message: &str) -> Response {

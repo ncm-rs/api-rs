@@ -83,18 +83,18 @@ HTML 注释内的 TOML fence 只放 bullet 表达不了的信息：
 
 ## 枚举页：`docs/api/enums/<name>.md`
 
-一个枚举一页。页面标题是 Rust 类型名，bullet 同时给出 wire 值、Rust variant 和说明；bullet 顺序决定默认 variant：
+一个枚举一页。页面标题是 Rust 类型名，bullet 写成 `Rust 变体 = wire 值 - 说明`；bullet 顺序决定默认 variant：
 
 ```markdown
 # `Level`
 
 播放音质等级。
 
-* `standard` `Standard` - 标准
-* `exhigh` `Exhigh` - 极高
+* `Standard` = `standard` - 标准
+* `Exhigh` = `exhigh` - 极高
 ```
 
-第一个 bullet 的 variant 就是 `Level::default()`。不需要额外的隐藏元数据。
+第一个 bullet 的变体就是 `Level::default()`。不需要额外的隐藏元数据。
 
 ## 结构页：`docs/api/structs/<name>.md`
 

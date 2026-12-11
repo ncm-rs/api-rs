@@ -266,6 +266,24 @@ fn parse_bullet(line: &str) -> Result<Bullet, String> {
     })
 }
 
+/// Parse `* `Variant` = `wire` - description`.
+fn parse_enum_bullet(line: &str) -> Result<(String, String, String), String> {
+    let rest = line
+        .strip_prefix("* ")
+        .or_else(|| line.strip_prefix("- "))
+        .ok_or_else(|| format!("not a bullet: {line:?}"))?;
+    let (variant, rest) = take_code(rest)
+        .ok_or_else(|| format!("enum bullet must start with `Variant` in backticks: {line:?}"))?;
+    let rest = rest
+        .trim_start()
+        .strip_prefix('=')
+        .ok_or_else(|| format!("enum variant `{variant}` must be followed by `= `wire``"))?;
+    let (wire, rest) = take_code(rest)
+        .ok_or_else(|| format!("enum variant `{variant}` must have a `wire` value in backticks"))?;
+    let doc = rest.trim_start().strip_prefix("- ").unwrap_or(rest).trim();
+    Ok((variant.to_owned(), wire.to_owned(), doc.to_owned()))
+}
+
 fn take_code(input: &str) -> Option<(&str, &str)> {
     let input = input.trim_start();
     let rest = input.strip_prefix('`')?;
@@ -393,12 +411,12 @@ fn load_enums(dir: &Path) -> Result<Enums, String> {
                 continue;
             }
             if trimmed.starts_with("* ") || trimmed.starts_with("- ") {
-                let bullet = parse_bullet(trimmed)
+                let (variant, wire, doc) = parse_enum_bullet(trimmed)
                     .map_err(|error| format!("{}: `{name}`: {error}", path.display()))?;
                 variants.push(EnumVariant {
-                    wire: bullet.name,
-                    name: bullet.ty,
-                    doc: Some(bullet.doc).filter(|doc| !doc.is_empty()),
+                    wire,
+                    name: variant,
+                    doc: Some(doc).filter(|doc| !doc.is_empty()),
                 });
             } else {
                 prose.push(trimmed.to_owned());

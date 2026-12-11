@@ -72,9 +72,18 @@ git diff --check
 `cargo test --locked -p ncm-api --test api_enhanced`。需要重录样本时，向
 `node tests/record_api_enhanced.mjs <上游仓库路径>` 提供含脚本指定提交的本地克隆。
 
+真实上游示例（需要网络；`460 cheating` 表示出口 IP 被上游风控）：
+
+```bash
+cargo run -p ncm-api --example real_search -- 海阔天空
+cargo run -p ncm-api --example real_song_url_v1 -- 33894312
+cargo run -p ncm-flows --example real_download_url -- 33894312
+cargo run -p ncm-flows --example real_register
+```
+
 - 依赖或工具链变更需用声明的最低 Rust 版本执行 `cargo check --locked --workspace --all-targets`。提交随依赖改动更新的 `Cargo.lock`。
 - 修改 API feature 时，检查无默认 feature 的构建、受影响的单项 feature，以及和 `reqwest-transport` 的组合。
-- 修改 FFI、构造函数或请求流程时，按 [README 的 FFI 步骤](../README.md#ffi实验性) 生成本机绑定并运行 Python 冒烟测试。
+- 修改 FFI、构造函数或请求流程时，按 [FFI 步骤](ffi.md) 生成本机绑定并运行 Python 冒烟测试。
 - [CI 工作流](../.github/workflows/ci.yml) 定义 Linux、Windows、最低 Rust 版本、feature 矩阵和 Python FFI 的验证命令。PR 列出实际执行的检查和待验证的平台或上游行为。
 
 ## 提交与 PR

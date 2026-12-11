@@ -22,9 +22,24 @@ title = "架构"
 order = 10
 
 [[page]]
+source = "docs/advanced.md"
+title = "进阶用法"
+order = 20
+
+[[page]]
+source = "docs/ffi.md"
+title = "FFI"
+order = 30
+
+[[page]]
 source = "docs/styleguide.md"
 title = "API 文档格式"
-order = 20
+order = 85
+
+[[page]]
+source = "docs/roadmap.md"
+title = "路线图"
+order = 80
 
 [[page]]
 source = "docs/CONTRIBUTING.md"

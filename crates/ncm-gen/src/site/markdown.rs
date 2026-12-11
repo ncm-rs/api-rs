@@ -249,6 +249,9 @@ fn rewrite_dest(dest: &str, links: &LinkCtx<'_>) -> Result<String, String> {
     if target == "docs/api" || target.starts_with("docs/api/") {
         // API pages are rendered from the spec, so point spec links at the
         // matching section instead of the Markdown source.
+        if target == "docs/api" {
+            return Ok(format!("{}{suffix}", join(links.base, "/api/")));
+        }
         if let Some(rest) = target.strip_prefix("docs/api/") {
             if let Some(category) = rest.strip_suffix(".md")
                 && !category.contains('/')

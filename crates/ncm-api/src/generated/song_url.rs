@@ -38,14 +38,15 @@ impl RequestParams for SongUrlParams {
 }
 /// 按码率获取播放地址。
 #[derive(Clone)]
-pub struct SongUrl {
+pub struct SongUrl<const IDS_SET: bool = false> {
     client: ClientHandle,
     params: SongUrlParams,
     envelope: Option<EnvelopeRef>,
     headers: http::HeaderMap,
 }
-impl SongUrl {
-    /// Create a builder for this endpoint.
+impl SongUrl<false> {
+    /// Create a builder for this endpoint. Required parameters are
+    /// enforced by the builder's type state.
     pub fn new(client: ClientHandle) -> Self {
         Self {
             client,
@@ -54,33 +55,37 @@ impl SongUrl {
             headers: http::HeaderMap::new(),
         }
     }
+}
+impl<const IDS_SET: bool> SongUrl<IDS_SET> {
     /// Current parameter values.
     pub fn params(&self) -> &SongUrlParams {
         &self.params
     }
-}
-///Setters for `song.url`.
-pub trait SongUrlSetters:
-    RequestBuilder<Params = SongUrlParams, Response = Vec<SongUrlItem>>
-{
-    /// 音乐 id，可传多个。
-    fn ids<I: IntoIterator<Item = u64>>(self, value: I) -> Self;
     /// 码率，默认 `999000`。 （可选）
-    fn br(self, value: u64) -> Self;
-}
-impl SongUrlSetters for SongUrl {
-    /// 音乐 id，可传多个。
-    fn ids<I: IntoIterator<Item = u64>>(mut self, value: I) -> Self {
-        self.params.ids = value.into_iter().collect();
-        self
-    }
-    /// 码率，默认 `999000`。 （可选）
-    fn br(mut self, value: u64) -> Self {
+    pub fn br(mut self, value: u64) -> Self {
         self.params.br = Some(value);
         self
     }
 }
-impl RequestBuilder for SongUrl {
+impl SongUrl<false> {
+    /// 音乐 id，可传多个。
+    pub fn ids<I: IntoIterator<Item = u64>>(mut self, value: I) -> SongUrl<true> {
+        self.params.ids = value.into_iter().collect();
+        let Self {
+            client,
+            params,
+            envelope,
+            headers,
+        } = self;
+        SongUrl::<true> {
+            client,
+            params,
+            envelope,
+            headers,
+        }
+    }
+}
+impl RequestBuilder for SongUrl<true> {
     type Params = SongUrlParams;
     type Response = Vec<SongUrlItem>;
     const LABEL: &'static str = "song.url";

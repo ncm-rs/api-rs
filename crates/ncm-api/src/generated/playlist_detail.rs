@@ -40,14 +40,15 @@ impl RequestParams for PlaylistDetailParams {
 }
 /// 歌单详情；要拿全部歌曲需再调 song/detail。
 #[derive(Clone)]
-pub struct PlaylistDetail {
+pub struct PlaylistDetail<const PLAYLIST_ID_SET: bool = false> {
     client: ClientHandle,
     params: PlaylistDetailParams,
     envelope: Option<EnvelopeRef>,
     headers: http::HeaderMap,
 }
-impl PlaylistDetail {
-    /// Create a builder for this endpoint.
+impl PlaylistDetail<false> {
+    /// Create a builder for this endpoint. Required parameters are
+    /// enforced by the builder's type state.
     pub fn new(client: ClientHandle) -> Self {
         Self {
             client,
@@ -56,40 +57,42 @@ impl PlaylistDetail {
             headers: http::HeaderMap::new(),
         }
     }
+}
+impl<const PLAYLIST_ID_SET: bool> PlaylistDetail<PLAYLIST_ID_SET> {
     /// Current parameter values.
     pub fn params(&self) -> &PlaylistDetailParams {
         &self.params
     }
-}
-///Setters for `playlist.detail`.
-pub trait PlaylistDetailSetters:
-    RequestBuilder<Params = PlaylistDetailParams, Response = serde_json::Value>
-{
-    /// 歌单 id
-    fn playlist_id(self, value: u64) -> Self;
     /// 客户端会传 100000 以一次拿全 trackIds （可选）
-    fn track_limit(self, value: u64) -> Self;
-    /// 客户端版本参数，通常为 8 （可选）
-    fn client_version(self, value: u64) -> Self;
-}
-impl PlaylistDetailSetters for PlaylistDetail {
-    /// 歌单 id
-    fn playlist_id(mut self, value: u64) -> Self {
-        self.params.playlist_id = value;
-        self
-    }
-    /// 客户端会传 100000 以一次拿全 trackIds （可选）
-    fn track_limit(mut self, value: u64) -> Self {
+    pub fn track_limit(mut self, value: u64) -> Self {
         self.params.track_limit = Some(value);
         self
     }
     /// 客户端版本参数，通常为 8 （可选）
-    fn client_version(mut self, value: u64) -> Self {
+    pub fn client_version(mut self, value: u64) -> Self {
         self.params.client_version = Some(value);
         self
     }
 }
-impl RequestBuilder for PlaylistDetail {
+impl PlaylistDetail<false> {
+    /// 歌单 id
+    pub fn playlist_id(mut self, value: u64) -> PlaylistDetail<true> {
+        self.params.playlist_id = value;
+        let Self {
+            client,
+            params,
+            envelope,
+            headers,
+        } = self;
+        PlaylistDetail::<true> {
+            client,
+            params,
+            envelope,
+            headers,
+        }
+    }
+}
+impl RequestBuilder for PlaylistDetail<true> {
     type Params = PlaylistDetailParams;
     type Response = serde_json::Value;
     const LABEL: &'static str = "playlist.detail";

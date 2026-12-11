@@ -274,19 +274,6 @@ fn model_tokens(model: &Model) -> Result<TokenStream, String> {
 }
 
 fn lib_tokens(apis: &[&Api]) -> Result<TokenStream, String> {
-    let prelude_items = apis
-        .iter()
-        .map(|api| {
-            let module = format_ident!("{}", api.module());
-            let setters = format_ident!("{}Setters", api.type_name());
-            let feature = format!("api-{}", api.category());
-            quote! {
-                #[cfg(feature = #feature)]
-                pub use crate::generated::#module::#setters;
-            }
-        })
-        .collect::<Vec<_>>();
-
     let methods = apis
         .iter()
         .map(|api| {
@@ -316,10 +303,9 @@ fn lib_tokens(apis: &[&Api]) -> Result<TokenStream, String> {
 
         pub mod generated;
 
-        /// Import this to get the per-endpoint setter traits in scope.
+        /// Import this to get the shared traits and response types in scope.
         pub mod prelude {
             pub use ncm_core::{ApiResponse, Envelope, EnvelopeId, Error, RequestBuilder};
-            #(#prelude_items)*
         }
 
         /// Facade over [`ncm_core::Client`] exposing every generated endpoint.
@@ -385,13 +371,11 @@ fn lib_tokens(apis: &[&Api]) -> Result<TokenStream, String> {
 fn api_tokens(api: &Api) -> Result<TokenStream, String> {
     let type_ident = format_ident!("{}", api.type_name());
     let params_ident = format_ident!("{}Params", api.type_name());
-    let setters_ident = format_ident!("{}Setters", api.type_name());
     let response_ty: syn::Type =
         syn::parse_str(&api.response_type()).map_err(|error| format!("{}: {error}", api.id))?;
 
     let api_doc = api.doc.clone().unwrap_or_default();
     let api_doc_attr = doc_attr(&api_doc);
-    let setters_doc = format!("Setters for `{}`.", api.id);
     let label = &api.id;
     let path = &api.path;
     let method: syn::Expr = syn::parse_str(&format!("http::Method::{}", api.method()))
@@ -445,12 +429,108 @@ fn api_tokens(api: &Api) -> Result<TokenStream, String> {
         .map(|(param, wire, ty)| encode_stmt(param, *wire, ty))
         .collect::<Vec<_>>();
 
-    let setters = params
+    let required: Vec<(&crate::ir::Param, &Ty)> = params
         .iter()
-        .map(|(param, _, ty)| setter_pair(param, ty))
+        .filter(|(param, _, _)| param.required)
+        .map(|(param, _, ty)| (param, ty))
+        .collect();
+    let states: Vec<syn::Ident> = required
+        .iter()
+        .map(|(param, _)| state_ident(param))
+        .collect();
+
+    let const_defaults = states
+        .iter()
+        .map(|state| quote! { const #state: bool = false });
+    let const_decls = states.iter().map(|state| quote! { const #state: bool });
+    let state_args = states.iter().map(|state| quote! { #state });
+    let struct_generics = if states.is_empty() {
+        quote! {}
+    } else {
+        quote! { <#(#const_defaults),*> }
+    };
+    let impl_generics = if states.is_empty() {
+        quote! {}
+    } else {
+        quote! { <#(#const_decls),*> }
+    };
+    let type_args = if states.is_empty() {
+        quote! {}
+    } else {
+        quote! { <#(#state_args),*> }
+    };
+
+    let optional_setters = params
+        .iter()
+        .filter(|(param, _, _)| !param.required)
+        .map(|(param, _, ty)| setter_method(param, ty, true, quote!(Self), quote!(self)))
         .collect::<Result<Vec<_>, String>>()?;
-    let setter_sigs = setters.iter().map(|(sig, _)| sig);
-    let setter_impls = setters.iter().map(|(_, imp)| imp);
+
+    let required_setters = required
+        .iter()
+        .enumerate()
+        .map(|(index, (param, ty))| {
+            let others: Vec<&syn::Ident> = states
+                .iter()
+                .enumerate()
+                .filter(|(other, _)| *other != index)
+                .map(|(_, state)| state)
+                .collect();
+            let other_impl = if others.is_empty() {
+                quote! {}
+            } else {
+                quote! { <#(const #others: bool),*> }
+            };
+            let current_args: Vec<TokenStream> = states
+                .iter()
+                .enumerate()
+                .map(|(other, state)| {
+                    if other == index {
+                        quote! { false }
+                    } else {
+                        quote! { #state }
+                    }
+                })
+                .collect();
+            let next_args: Vec<TokenStream> = states
+                .iter()
+                .enumerate()
+                .map(|(other, state)| {
+                    if other == index {
+                        quote! { true }
+                    } else {
+                        quote! { #state }
+                    }
+                })
+                .collect();
+            let current_ty = quote! { #type_ident<#(#current_args),*> };
+            let next_ty = quote! { #type_ident<#(#next_args),*> };
+            let next_ty_expr = quote! { #type_ident::<#(#next_args),*> };
+            let finish = quote! {
+                let Self { client, params, envelope, headers } = self;
+                #next_ty_expr { client, params, envelope, headers }
+            };
+            let setter = setter_method(param, ty, false, next_ty, finish)?;
+            Ok(quote! {
+                impl #other_impl #current_ty {
+                    #setter
+                }
+            })
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+
+    let ready_ty = if states.is_empty() {
+        quote! { #type_ident }
+    } else {
+        let trues = states.iter().map(|_| quote! { true });
+        quote! { #type_ident<#(#trues),*> }
+    };
+    let initial_ty = if states.is_empty() {
+        quote! { #type_ident }
+    } else {
+        let falses = states.iter().map(|_| quote! { false });
+        quote! { #type_ident<#(#falses),*> }
+    };
 
     Ok(quote! {
         #![allow(unused_imports)]
@@ -476,15 +556,16 @@ fn api_tokens(api: &Api) -> Result<TokenStream, String> {
 
         #api_doc_attr
         #[derive(Clone)]
-        pub struct #type_ident {
+        pub struct #type_ident #struct_generics {
             client: ClientHandle,
             params: #params_ident,
             envelope: Option<EnvelopeRef>,
             headers: http::HeaderMap,
         }
 
-        impl #type_ident {
-            /// Create a builder for this endpoint.
+        impl #initial_ty {
+            /// Create a builder for this endpoint. Required parameters are
+            /// enforced by the builder's type state.
             pub fn new(client: ClientHandle) -> Self {
                 Self {
                     client,
@@ -493,25 +574,20 @@ fn api_tokens(api: &Api) -> Result<TokenStream, String> {
                     headers: http::HeaderMap::new(),
                 }
             }
+        }
 
+        impl #impl_generics #type_ident #type_args {
             /// Current parameter values.
             pub fn params(&self) -> &#params_ident {
                 &self.params
             }
+
+            #(#optional_setters)*
         }
 
-        #[doc = #setters_doc]
-        pub trait #setters_ident:
-            RequestBuilder<Params = #params_ident, Response = #response_ty>
-        {
-            #(#setter_sigs)*
-        }
+        #(#required_setters)*
 
-        impl #setters_ident for #type_ident {
-            #(#setter_impls)*
-        }
-
-        impl RequestBuilder for #type_ident {
+        impl RequestBuilder for #ready_ty {
             type Params = #params_ident;
             type Response = #response_ty;
 
@@ -553,6 +629,84 @@ fn api_tokens(api: &Api) -> Result<TokenStream, String> {
             }
         }
     })
+}
+
+fn state_ident(param: &crate::ir::Param) -> syn::Ident {
+    let mut base = to_snake(&param.name);
+    if base.ends_with('_') {
+        base.pop();
+    }
+    format_ident!("{}_SET", base.to_uppercase())
+}
+
+fn setter_method(
+    param: &crate::ir::Param,
+    ty: &Ty,
+    optional: bool,
+    ret_ty: TokenStream,
+    finish: TokenStream,
+) -> Result<TokenStream, String> {
+    let field = format_ident!("{}", to_snake(&param.name));
+    let base: syn::Type =
+        syn::parse_str(&ty.rust_type()).map_err(|error| format!("{}: {error}", param.name))?;
+
+    let mut doc = param.doc.clone().unwrap_or_default();
+    if optional {
+        if !doc.is_empty() {
+            doc.push(' ');
+        }
+        doc.push_str("（可选）");
+    }
+    let attr = doc_attr(&doc);
+    let attr_body = attr.clone();
+
+    let method = match ty {
+        Ty::U64List | Ty::StringList => {
+            let element = ty.element_type().unwrap_or("u64");
+            let element: syn::Type = syn::parse_str(element).map_err(|e| e.to_string())?;
+            let stored = if optional {
+                quote! { Some(value.into_iter().collect()) }
+            } else {
+                quote! { value.into_iter().collect() }
+            };
+            quote! {
+                #attr_body
+                pub fn #field<I: IntoIterator<Item = #element>>(mut self, value: I) -> #ret_ty {
+                    self.params.#field = #stored;
+                    #finish
+                }
+            }
+        }
+        Ty::String => {
+            let stored = if optional {
+                quote! { Some(value.into()) }
+            } else {
+                quote! { value.into() }
+            };
+            quote! {
+                #attr_body
+                pub fn #field<S: Into<String>>(mut self, value: S) -> #ret_ty {
+                    self.params.#field = #stored;
+                    #finish
+                }
+            }
+        }
+        _ => {
+            let stored = if optional {
+                quote! { Some(value) }
+            } else {
+                quote! { value }
+            };
+            quote! {
+                #attr_body
+                pub fn #field(mut self, value: #base) -> #ret_ty {
+                    self.params.#field = #stored;
+                    #finish
+                }
+            }
+        }
+    };
+    Ok(method)
 }
 
 fn doc_attr(doc: &str) -> TokenStream {
@@ -634,105 +788,6 @@ fn encode_expr(ty: &Ty, encoding: Encoding) -> TokenStream {
         (Ty::StringList, _) => quote! { serde_json::to_string(value)? },
     }
 }
-
-fn setter_pair(param: &crate::ir::Param, ty: &Ty) -> Result<(TokenStream, TokenStream), String> {
-    let field = format_ident!("{}", to_snake(&param.name));
-    let base: syn::Type =
-        syn::parse_str(&ty.rust_type()).map_err(|error| format!("{}: {error}", param.name))?;
-    let optional = !param.required;
-
-    let mut doc = param.doc.clone().unwrap_or_default();
-    if optional {
-        if !doc.is_empty() {
-            doc.push(' ');
-        }
-        doc.push_str("（可选）");
-    }
-    let attr = doc_attr(&doc);
-    let attr_body = attr.clone();
-
-    let (sig, body) = match ty {
-        Ty::U64List | Ty::StringList => {
-            let element = ty.element_type().unwrap_or("u64");
-            let element: syn::Type = syn::parse_str(element).map_err(|e| e.to_string())?;
-            let sig = quote! {
-                #attr
-                fn #field<I: IntoIterator<Item = #element>>(self, value: I) -> Self;
-            };
-            let body = if optional {
-                quote! {
-                    #attr_body
-                    fn #field<I: IntoIterator<Item = #element>>(mut self, value: I) -> Self {
-                        self.params.#field = Some(value.into_iter().collect());
-                        self
-                    }
-                }
-            } else {
-                quote! {
-                    #attr_body
-                    fn #field<I: IntoIterator<Item = #element>>(mut self, value: I) -> Self {
-                        self.params.#field = value.into_iter().collect();
-                        self
-                    }
-                }
-            };
-            (sig, body)
-        }
-        Ty::String => {
-            let sig = quote! {
-                #attr
-                fn #field<S: Into<String>>(self, value: S) -> Self;
-            };
-            let body = if optional {
-                quote! {
-                    #attr_body
-                    fn #field<S: Into<String>>(mut self, value: S) -> Self {
-                        self.params.#field = Some(value.into());
-                        self
-                    }
-                }
-            } else {
-                quote! {
-                    #attr_body
-                    fn #field<S: Into<String>>(mut self, value: S) -> Self {
-                        self.params.#field = value.into();
-                        self
-                    }
-                }
-            };
-            (sig, body)
-        }
-        _ => {
-            let sig = quote! {
-                #attr
-                fn #field(self, value: #base) -> Self;
-            };
-            let body = if optional {
-                quote! {
-                    #attr_body
-                    fn #field(mut self, value: #base) -> Self {
-                        self.params.#field = Some(value);
-                        self
-                    }
-                }
-            } else {
-                quote! {
-                    #attr_body
-                    fn #field(mut self, value: #base) -> Self {
-                        self.params.#field = value;
-                        self
-                    }
-                }
-            };
-            (sig, body)
-        }
-    };
-    Ok((sig, body))
-}
-
-// endregion
-
-// region: OpenAPI
 
 fn openapi(spec: &Spec) -> Result<String, String> {
     let mut paths = serde_json::Map::new();

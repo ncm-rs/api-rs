@@ -25,14 +25,15 @@ impl RequestParams for RegisterAnonimousParams {
 /** 发送匿名注册请求。响应体的 `token` 对应 `MUSIC_A`。
 需要自动派生用户名并保存身份时，使用 `ncm_flows::identity::register_anonymous`。*/
 #[derive(Clone)]
-pub struct RegisterAnonimous {
+pub struct RegisterAnonimous<const USERNAME_SET: bool = false> {
     client: ClientHandle,
     params: RegisterAnonimousParams,
     envelope: Option<EnvelopeRef>,
     headers: http::HeaderMap,
 }
-impl RegisterAnonimous {
-    /// Create a builder for this endpoint.
+impl RegisterAnonimous<false> {
+    /// Create a builder for this endpoint. Required parameters are
+    /// enforced by the builder's type state.
     pub fn new(client: ClientHandle) -> Self {
         Self {
             client,
@@ -41,26 +42,32 @@ impl RegisterAnonimous {
             headers: http::HeaderMap::new(),
         }
     }
+}
+impl<const USERNAME_SET: bool> RegisterAnonimous<USERNAME_SET> {
     /// Current parameter values.
     pub fn params(&self) -> &RegisterAnonimousParams {
         &self.params
     }
 }
-///Setters for `register.anonimous`.
-pub trait RegisterAnonimousSetters:
-    RequestBuilder<Params = RegisterAnonimousParams, Response = serde_json::Value>
-{
+impl RegisterAnonimous<false> {
     /// 由当前会话的 `deviceId` 派生的匿名用户名。
-    fn username<S: Into<String>>(self, value: S) -> Self;
-}
-impl RegisterAnonimousSetters for RegisterAnonimous {
-    /// 由当前会话的 `deviceId` 派生的匿名用户名。
-    fn username<S: Into<String>>(mut self, value: S) -> Self {
+    pub fn username<S: Into<String>>(mut self, value: S) -> RegisterAnonimous<true> {
         self.params.username = value.into();
-        self
+        let Self {
+            client,
+            params,
+            envelope,
+            headers,
+        } = self;
+        RegisterAnonimous::<true> {
+            client,
+            params,
+            envelope,
+            headers,
+        }
     }
 }
-impl RequestBuilder for RegisterAnonimous {
+impl RequestBuilder for RegisterAnonimous<true> {
     type Params = RegisterAnonimousParams;
     type Response = serde_json::Value;
     const LABEL: &'static str = "register.anonimous";

@@ -44,14 +44,15 @@ impl RequestParams for SearchGetParams {
 }
 /// 搜索单曲/专辑/歌手/歌单等。
 #[derive(Clone)]
-pub struct SearchGet {
+pub struct SearchGet<const KEYWORD_SET: bool = false, const SEARCH_TYPE_SET: bool = false> {
     client: ClientHandle,
     params: SearchGetParams,
     envelope: Option<EnvelopeRef>,
     headers: http::HeaderMap,
 }
-impl SearchGet {
-    /// Create a builder for this endpoint.
+impl SearchGet<false, false> {
+    /// Create a builder for this endpoint. Required parameters are
+    /// enforced by the builder's type state.
     pub fn new(client: ClientHandle) -> Self {
         Self {
             client,
@@ -60,47 +61,60 @@ impl SearchGet {
             headers: http::HeaderMap::new(),
         }
     }
+}
+impl<const KEYWORD_SET: bool, const SEARCH_TYPE_SET: bool> SearchGet<KEYWORD_SET, SEARCH_TYPE_SET> {
     /// Current parameter values.
     pub fn params(&self) -> &SearchGetParams {
         &self.params
     }
-}
-///Setters for `search.get`.
-pub trait SearchGetSetters:
-    RequestBuilder<Params = SearchGetParams, Response = serde_json::Value>
-{
-    /// 关键词
-    fn keyword<S: Into<String>>(self, value: S) -> Self;
-    /// 搜索类型
-    fn search_type(self, value: SearchType) -> Self;
     /// 分页大小 （可选）
-    fn limit(self, value: u64) -> Self;
-    /// 偏移 （可选）
-    fn offset(self, value: u64) -> Self;
-}
-impl SearchGetSetters for SearchGet {
-    /// 关键词
-    fn keyword<S: Into<String>>(mut self, value: S) -> Self {
-        self.params.keyword = value.into();
-        self
-    }
-    /// 搜索类型
-    fn search_type(mut self, value: SearchType) -> Self {
-        self.params.search_type = value;
-        self
-    }
-    /// 分页大小 （可选）
-    fn limit(mut self, value: u64) -> Self {
+    pub fn limit(mut self, value: u64) -> Self {
         self.params.limit = Some(value);
         self
     }
     /// 偏移 （可选）
-    fn offset(mut self, value: u64) -> Self {
+    pub fn offset(mut self, value: u64) -> Self {
         self.params.offset = Some(value);
         self
     }
 }
-impl RequestBuilder for SearchGet {
+impl<const SEARCH_TYPE_SET: bool> SearchGet<false, SEARCH_TYPE_SET> {
+    /// 关键词
+    pub fn keyword<S: Into<String>>(mut self, value: S) -> SearchGet<true, SEARCH_TYPE_SET> {
+        self.params.keyword = value.into();
+        let Self {
+            client,
+            params,
+            envelope,
+            headers,
+        } = self;
+        SearchGet::<true, SEARCH_TYPE_SET> {
+            client,
+            params,
+            envelope,
+            headers,
+        }
+    }
+}
+impl<const KEYWORD_SET: bool> SearchGet<KEYWORD_SET, false> {
+    /// 搜索类型
+    pub fn search_type(mut self, value: SearchType) -> SearchGet<KEYWORD_SET, true> {
+        self.params.search_type = value;
+        let Self {
+            client,
+            params,
+            envelope,
+            headers,
+        } = self;
+        SearchGet::<KEYWORD_SET, true> {
+            client,
+            params,
+            envelope,
+            headers,
+        }
+    }
+}
+impl RequestBuilder for SearchGet<true, true> {
     type Params = SearchGetParams;
     type Response = serde_json::Value;
     const LABEL: &'static str = "search.get";

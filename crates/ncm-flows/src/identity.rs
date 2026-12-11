@@ -1,5 +1,5 @@
 use ncm_api::Client;
-use ncm_api::prelude::{RegisterAnonimousSetters, RequestBuilder};
+use ncm_api::prelude::RequestBuilder;
 use ncm_core::{DecodedResponse, Error, Session, SessionStore};
 use ncm_crypto::anonymous_username;
 

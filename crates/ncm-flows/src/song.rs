@@ -1,4 +1,4 @@
-use ncm_api::prelude::{RequestBuilder, SongDownloadUrlSetters};
+use ncm_api::prelude::RequestBuilder;
 use ncm_api::{Client, Level};
 use ncm_core::Error;
 use ncm_core::{Session, SessionStore};

@@ -24,7 +24,8 @@ pub struct UserAccount {
     headers: http::HeaderMap,
 }
 impl UserAccount {
-    /// Create a builder for this endpoint.
+    /// Create a builder for this endpoint. Required parameters are
+    /// enforced by the builder's type state.
     pub fn new(client: ClientHandle) -> Self {
         Self {
             client,
@@ -33,17 +34,13 @@ impl UserAccount {
             headers: http::HeaderMap::new(),
         }
     }
+}
+impl UserAccount {
     /// Current parameter values.
     pub fn params(&self) -> &UserAccountParams {
         &self.params
     }
 }
-///Setters for `user.account`.
-pub trait UserAccountSetters:
-    RequestBuilder<Params = UserAccountParams, Response = serde_json::Value>
-{
-}
-impl UserAccountSetters for UserAccount {}
 impl RequestBuilder for UserAccount {
     type Params = UserAccountParams;
     type Response = serde_json::Value;

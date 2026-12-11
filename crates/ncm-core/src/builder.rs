@@ -11,12 +11,12 @@ use crate::session::Session;
 use crate::session_store::SessionStore;
 use crate::types::{AntiCheat, CallSpec, DecodeKind, EnvelopeId, Platform, RequestParams};
 
-/// Base trait implemented by every generated builder.
+/// Base trait implemented by every completed generated builder.
 ///
-/// Per-API traits (`SongUrlV1Setters`, ...) extend this with typed setters. The
-/// per-endpoint facts that the pipeline needs are associated constants, so a
-/// call never allocates or copies an "API metadata" struct: `prepare()`
-/// assembles a [`CallSpec`] straight from `const`s.
+/// Required parameters are enforced by the builder's type state; optional
+/// setters are inherent methods. The per-endpoint facts that the pipeline needs
+/// are associated constants, so `prepare()` assembles a [`CallSpec`] straight
+/// from `const`s without copying an "API metadata" struct.
 pub trait RequestBuilder: Sized {
     type Params: RequestParams + 'static;
     type Response: serde::de::DeserializeOwned + Send + 'static;
@@ -41,6 +41,11 @@ pub trait RequestBuilder: Sized {
     fn extra_headers(&mut self) -> &mut HeaderMap;
     fn extra_headers_ref(&self) -> &HeaderMap;
     fn client(&self) -> &ClientHandle;
+
+    /// Check required parameters before a request is sealed.
+    fn validate(&self) -> Result<(), Error> {
+        Ok(())
+    }
 
     fn label(&self) -> &'static str {
         Self::LABEL
@@ -81,6 +86,7 @@ pub trait RequestBuilder: Sized {
     /// Lower to the transport-independent call description. Pure: no I/O and no
     /// session mutation.
     fn prepare(&self) -> Result<CallSpec, Error> {
+        self.validate()?;
         Ok(CallSpec {
             label: Cow::Borrowed(Self::LABEL),
             path: Cow::Borrowed(Self::PATH),

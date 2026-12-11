@@ -61,14 +61,15 @@ impl RequestParams for SongUrlV1Params {
 }
 /// 按音质等级获取播放地址。
 #[derive(Clone)]
-pub struct SongUrlV1 {
+pub struct SongUrlV1<const IDS_SET: bool = false, const LEVEL_SET: bool = false> {
     client: ClientHandle,
     params: SongUrlV1Params,
     envelope: Option<EnvelopeRef>,
     headers: http::HeaderMap,
 }
-impl SongUrlV1 {
-    /// Create a builder for this endpoint.
+impl SongUrlV1<false, false> {
+    /// Create a builder for this endpoint. Required parameters are
+    /// enforced by the builder's type state.
     pub fn new(client: ClientHandle) -> Self {
         Self {
             client,
@@ -77,54 +78,65 @@ impl SongUrlV1 {
             headers: http::HeaderMap::new(),
         }
     }
+}
+impl<const IDS_SET: bool, const LEVEL_SET: bool> SongUrlV1<IDS_SET, LEVEL_SET> {
     /// Current parameter values.
     pub fn params(&self) -> &SongUrlV1Params {
         &self.params
     }
-}
-///Setters for `song.url.v1`.
-pub trait SongUrlV1Setters:
-    RequestBuilder<Params = SongUrlV1Params, Response = Vec<SongUrlItem>>
-{
-    /// 音乐 id，可传多个。
-    fn ids<I: IntoIterator<Item = u64>>(self, value: I) -> Self;
-    /// 音质等级：`standard`、`exhigh`、`lossless`、`hires`、`jymaster`、`sky`。
-    fn level(self, value: Level) -> Self;
     /// 是否使用歌曲解锁。 （可选）
-    fn unblock(self, value: bool) -> Self;
-    /// 仅 `level=sky` 时生效，默认 `c51`。 （可选）
-    fn immerse_type(self, value: ImmerseType) -> Self;
-    /// 编码类型，默认 `flac`。 （可选）
-    fn encode_type<S: Into<String>>(self, value: S) -> Self;
-}
-impl SongUrlV1Setters for SongUrlV1 {
-    /// 音乐 id，可传多个。
-    fn ids<I: IntoIterator<Item = u64>>(mut self, value: I) -> Self {
-        self.params.ids = value.into_iter().collect();
-        self
-    }
-    /// 音质等级：`standard`、`exhigh`、`lossless`、`hires`、`jymaster`、`sky`。
-    fn level(mut self, value: Level) -> Self {
-        self.params.level = value;
-        self
-    }
-    /// 是否使用歌曲解锁。 （可选）
-    fn unblock(mut self, value: bool) -> Self {
+    pub fn unblock(mut self, value: bool) -> Self {
         self.params.unblock = Some(value);
         self
     }
     /// 仅 `level=sky` 时生效，默认 `c51`。 （可选）
-    fn immerse_type(mut self, value: ImmerseType) -> Self {
+    pub fn immerse_type(mut self, value: ImmerseType) -> Self {
         self.params.immerse_type = Some(value);
         self
     }
     /// 编码类型，默认 `flac`。 （可选）
-    fn encode_type<S: Into<String>>(mut self, value: S) -> Self {
+    pub fn encode_type<S: Into<String>>(mut self, value: S) -> Self {
         self.params.encode_type = Some(value.into());
         self
     }
 }
-impl RequestBuilder for SongUrlV1 {
+impl<const LEVEL_SET: bool> SongUrlV1<false, LEVEL_SET> {
+    /// 音乐 id，可传多个。
+    pub fn ids<I: IntoIterator<Item = u64>>(mut self, value: I) -> SongUrlV1<true, LEVEL_SET> {
+        self.params.ids = value.into_iter().collect();
+        let Self {
+            client,
+            params,
+            envelope,
+            headers,
+        } = self;
+        SongUrlV1::<true, LEVEL_SET> {
+            client,
+            params,
+            envelope,
+            headers,
+        }
+    }
+}
+impl<const IDS_SET: bool> SongUrlV1<IDS_SET, false> {
+    /// 音质等级：`standard`、`exhigh`、`lossless`、`hires`、`jymaster`、`sky`。
+    pub fn level(mut self, value: Level) -> SongUrlV1<IDS_SET, true> {
+        self.params.level = value;
+        let Self {
+            client,
+            params,
+            envelope,
+            headers,
+        } = self;
+        SongUrlV1::<IDS_SET, true> {
+            client,
+            params,
+            envelope,
+            headers,
+        }
+    }
+}
+impl RequestBuilder for SongUrlV1<true, true> {
     type Params = SongUrlV1Params;
     type Response = Vec<SongUrlItem>;
     const LABEL: &'static str = "song.url.v1";

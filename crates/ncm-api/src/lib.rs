@@ -7,24 +7,8 @@ use std::ops::Deref;
 mod types;
 pub use types::*;
 pub mod generated;
-/// Import this to get the per-endpoint setter traits in scope.
+/// Import this to get the shared traits and response types in scope.
 pub mod prelude {
-    #[cfg(feature = "api-comment")]
-    pub use crate::generated::comment_add::CommentAddSetters;
-    #[cfg(feature = "api-playlist")]
-    pub use crate::generated::playlist_detail::PlaylistDetailSetters;
-    #[cfg(feature = "api-register")]
-    pub use crate::generated::register_anonimous::RegisterAnonimousSetters;
-    #[cfg(feature = "api-search")]
-    pub use crate::generated::search_get::SearchGetSetters;
-    #[cfg(feature = "api-song")]
-    pub use crate::generated::song_download_url::SongDownloadUrlSetters;
-    #[cfg(feature = "api-song")]
-    pub use crate::generated::song_url::SongUrlSetters;
-    #[cfg(feature = "api-song")]
-    pub use crate::generated::song_url_v1::SongUrlV1Setters;
-    #[cfg(feature = "api-user")]
-    pub use crate::generated::user_account::UserAccountSetters;
     pub use ncm_core::{ApiResponse, Envelope, EnvelopeId, Error, RequestBuilder};
 }
 /// Facade over [`ncm_core::Client`] exposing every generated endpoint.

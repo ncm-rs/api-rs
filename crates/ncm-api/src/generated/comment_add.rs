@@ -40,14 +40,19 @@ impl RequestParams for CommentAddParams {
 }
 /// 发送一条评论；需要易盾 token（v3）。
 #[derive(Clone)]
-pub struct CommentAdd {
+pub struct CommentAdd<
+    const RESOURCE_TYPE_SET: bool = false,
+    const RESOURCE_ID_SET: bool = false,
+    const CONTENT_SET: bool = false,
+> {
     client: ClientHandle,
     params: CommentAddParams,
     envelope: Option<EnvelopeRef>,
     headers: http::HeaderMap,
 }
-impl CommentAdd {
-    /// Create a builder for this endpoint.
+impl CommentAdd<false, false, false> {
+    /// Create a builder for this endpoint. Required parameters are
+    /// enforced by the builder's type state.
     pub fn new(client: ClientHandle) -> Self {
         Self {
             client,
@@ -56,40 +61,79 @@ impl CommentAdd {
             headers: http::HeaderMap::new(),
         }
     }
+}
+impl<const RESOURCE_TYPE_SET: bool, const RESOURCE_ID_SET: bool, const CONTENT_SET: bool>
+    CommentAdd<RESOURCE_TYPE_SET, RESOURCE_ID_SET, CONTENT_SET>
+{
     /// Current parameter values.
     pub fn params(&self) -> &CommentAddParams {
         &self.params
     }
 }
-///Setters for `comment.add`.
-pub trait CommentAddSetters:
-    RequestBuilder<Params = CommentAddParams, Response = serde_json::Value>
+impl<const RESOURCE_ID_SET: bool, const CONTENT_SET: bool>
+    CommentAdd<false, RESOURCE_ID_SET, CONTENT_SET>
 {
     /// 资源类型 0 歌曲 / 1 MV / 2 歌单 / 3 专辑 / 4 电台 / 5 视频 / 6 动态 / 7 声音
-    fn resource_type(self, value: u64) -> Self;
-    /// 资源 id
-    fn resource_id(self, value: u64) -> Self;
-    /// 评论内容
-    fn content<S: Into<String>>(self, value: S) -> Self;
-}
-impl CommentAddSetters for CommentAdd {
-    /// 资源类型 0 歌曲 / 1 MV / 2 歌单 / 3 专辑 / 4 电台 / 5 视频 / 6 动态 / 7 声音
-    fn resource_type(mut self, value: u64) -> Self {
+    pub fn resource_type(mut self, value: u64) -> CommentAdd<true, RESOURCE_ID_SET, CONTENT_SET> {
         self.params.resource_type = value;
-        self
-    }
-    /// 资源 id
-    fn resource_id(mut self, value: u64) -> Self {
-        self.params.resource_id = value;
-        self
-    }
-    /// 评论内容
-    fn content<S: Into<String>>(mut self, value: S) -> Self {
-        self.params.content = value.into();
-        self
+        let Self {
+            client,
+            params,
+            envelope,
+            headers,
+        } = self;
+        CommentAdd::<true, RESOURCE_ID_SET, CONTENT_SET> {
+            client,
+            params,
+            envelope,
+            headers,
+        }
     }
 }
-impl RequestBuilder for CommentAdd {
+impl<const RESOURCE_TYPE_SET: bool, const CONTENT_SET: bool>
+    CommentAdd<RESOURCE_TYPE_SET, false, CONTENT_SET>
+{
+    /// 资源 id
+    pub fn resource_id(mut self, value: u64) -> CommentAdd<RESOURCE_TYPE_SET, true, CONTENT_SET> {
+        self.params.resource_id = value;
+        let Self {
+            client,
+            params,
+            envelope,
+            headers,
+        } = self;
+        CommentAdd::<RESOURCE_TYPE_SET, true, CONTENT_SET> {
+            client,
+            params,
+            envelope,
+            headers,
+        }
+    }
+}
+impl<const RESOURCE_TYPE_SET: bool, const RESOURCE_ID_SET: bool>
+    CommentAdd<RESOURCE_TYPE_SET, RESOURCE_ID_SET, false>
+{
+    /// 评论内容
+    pub fn content<S: Into<String>>(
+        mut self,
+        value: S,
+    ) -> CommentAdd<RESOURCE_TYPE_SET, RESOURCE_ID_SET, true> {
+        self.params.content = value.into();
+        let Self {
+            client,
+            params,
+            envelope,
+            headers,
+        } = self;
+        CommentAdd::<RESOURCE_TYPE_SET, RESOURCE_ID_SET, true> {
+            client,
+            params,
+            envelope,
+            headers,
+        }
+    }
+}
+impl RequestBuilder for CommentAdd<true, true, true> {
     type Params = CommentAddParams;
     type Response = serde_json::Value;
     const LABEL: &'static str = "comment.add";

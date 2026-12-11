@@ -9,10 +9,7 @@ uniffi::setup_scaffolding!();
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use ncm_api::prelude::{
-    CommentAddSetters, RequestBuilder, SearchGetSetters, SongDownloadUrlSetters, SongUrlSetters,
-    SongUrlV1Setters,
-};
+use ncm_api::prelude::RequestBuilder;
 use ncm_api::{Client, Level, Platform};
 use ncm_transport_reqwest::ReqwestTransport;
 use tokio::runtime::Runtime;

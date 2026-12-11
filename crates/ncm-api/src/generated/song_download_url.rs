@@ -44,14 +44,15 @@ impl RequestParams for SongDownloadUrlParams {
 }
 /// 获取单曲下载地址。
 #[derive(Clone)]
-pub struct SongDownloadUrl {
+pub struct SongDownloadUrl<const SONG_ID_SET: bool = false, const LEVEL_SET: bool = false> {
     client: ClientHandle,
     params: SongDownloadUrlParams,
     envelope: Option<EnvelopeRef>,
     headers: http::HeaderMap,
 }
-impl SongDownloadUrl {
-    /// Create a builder for this endpoint.
+impl SongDownloadUrl<false, false> {
+    /// Create a builder for this endpoint. Required parameters are
+    /// enforced by the builder's type state.
     pub fn new(client: ClientHandle) -> Self {
         Self {
             client,
@@ -60,40 +61,55 @@ impl SongDownloadUrl {
             headers: http::HeaderMap::new(),
         }
     }
+}
+impl<const SONG_ID_SET: bool, const LEVEL_SET: bool> SongDownloadUrl<SONG_ID_SET, LEVEL_SET> {
     /// Current parameter values.
     pub fn params(&self) -> &SongDownloadUrlParams {
         &self.params
     }
-}
-///Setters for `song.download.url`.
-pub trait SongDownloadUrlSetters:
-    RequestBuilder<Params = SongDownloadUrlParams, Response = SongUrlItem>
-{
-    /// 音乐 id，只允许单个。
-    fn song_id(self, value: u64) -> Self;
-    /// 音质等级。
-    fn level(self, value: Level) -> Self;
     /// 是否使用歌曲解锁。 （可选）
-    fn unblock(self, value: bool) -> Self;
-}
-impl SongDownloadUrlSetters for SongDownloadUrl {
-    /// 音乐 id，只允许单个。
-    fn song_id(mut self, value: u64) -> Self {
-        self.params.song_id = value;
-        self
-    }
-    /// 音质等级。
-    fn level(mut self, value: Level) -> Self {
-        self.params.level = value;
-        self
-    }
-    /// 是否使用歌曲解锁。 （可选）
-    fn unblock(mut self, value: bool) -> Self {
+    pub fn unblock(mut self, value: bool) -> Self {
         self.params.unblock = Some(value);
         self
     }
 }
-impl RequestBuilder for SongDownloadUrl {
+impl<const LEVEL_SET: bool> SongDownloadUrl<false, LEVEL_SET> {
+    /// 音乐 id，只允许单个。
+    pub fn song_id(mut self, value: u64) -> SongDownloadUrl<true, LEVEL_SET> {
+        self.params.song_id = value;
+        let Self {
+            client,
+            params,
+            envelope,
+            headers,
+        } = self;
+        SongDownloadUrl::<true, LEVEL_SET> {
+            client,
+            params,
+            envelope,
+            headers,
+        }
+    }
+}
+impl<const SONG_ID_SET: bool> SongDownloadUrl<SONG_ID_SET, false> {
+    /// 音质等级。
+    pub fn level(mut self, value: Level) -> SongDownloadUrl<SONG_ID_SET, true> {
+        self.params.level = value;
+        let Self {
+            client,
+            params,
+            envelope,
+            headers,
+        } = self;
+        SongDownloadUrl::<SONG_ID_SET, true> {
+            client,
+            params,
+            envelope,
+            headers,
+        }
+    }
+}
+impl RequestBuilder for SongDownloadUrl<true, true> {
     type Params = SongDownloadUrlParams;
     type Response = SongUrlItem;
     const LABEL: &'static str = "song.download.url";

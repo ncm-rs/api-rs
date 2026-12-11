@@ -26,7 +26,7 @@ pub struct Session {
     cookie_expires_at: BTreeMap<String, u64>,
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct XeapiState {
     pub server_key: XeapiServerKey,
     pub session_id: Option<String>,
@@ -35,24 +35,63 @@ pub struct XeapiState {
 }
 
 impl Session {
+    pub(crate) fn same_identity(&self, other: &Self) -> bool {
+        self.device_id == other.device_id
+            && IDENTITY_COOKIES
+                .iter()
+                .all(|name| self.cookies.get(*name) == other.cookies.get(*name))
+    }
+
+    pub(crate) fn identity_at(&self, now_ms: u64) -> [Option<&str>; 2] {
+        IDENTITY_COOKIES.map(|name| self.cookie_at(name, now_ms))
+    }
+
     /// Merge the changes between `base` and `updated` into `self`.
     ///
     /// Only fields that differ between the two snapshots are applied, so a
     /// concurrent response that touched other cookies is preserved.
     pub(crate) fn merge_changes(&mut self, base: &Self, updated: &Self) {
-        let names: std::collections::BTreeSet<&String> =
-            base.cookies.keys().chain(updated.cookies.keys()).collect();
+        let names: std::collections::BTreeSet<&str> = base
+            .cookies
+            .keys()
+            .chain(updated.cookies.keys())
+            .map(String::as_str)
+            .chain(["NMTID", "__csrf"])
+            .collect();
         for name in names {
             let base_value = base.cookies.get(name);
             let updated_value = updated.cookies.get(name);
             let base_expiry = base.cookie_expires_at.get(name);
             let updated_expiry = updated.cookie_expires_at.get(name);
-            if base_value == updated_value && base_expiry == updated_expiry {
-                continue;
+            let cookie_unchanged = base_value == updated_value && base_expiry == updated_expiry;
+            match name {
+                "NMTID" => {
+                    if cookie_unchanged && base.nmtid == updated.nmtid {
+                        continue;
+                    }
+                    // A local fallback may replace only the exact cookie and deadline it observed.
+                    if updated_value.is_none()
+                        && updated.nmtid.is_some()
+                        && (self.nmtid != base.nmtid
+                            || self.cookies.get(name) != base_value
+                            || self.cookie_expires_at.get(name) != base_expiry)
+                    {
+                        continue;
+                    }
+                    self.nmtid.clone_from(&updated.nmtid);
+                }
+                "__csrf" => {
+                    if cookie_unchanged && base.csrf == updated.csrf {
+                        continue;
+                    }
+                    self.csrf.clone_from(&updated.csrf);
+                }
+                _ if cookie_unchanged => continue,
+                _ => {}
             }
             match updated_value {
                 Some(value) => {
-                    self.cookies.insert(name.clone(), value.clone());
+                    self.cookies.insert(name.to_owned(), value.clone());
                 }
                 None => {
                     self.cookies.remove(name);
@@ -60,7 +99,7 @@ impl Session {
             }
             match updated_expiry {
                 Some(expires) => {
-                    self.cookie_expires_at.insert(name.clone(), *expires);
+                    self.cookie_expires_at.insert(name.to_owned(), *expires);
                 }
                 None => {
                     self.cookie_expires_at.remove(name);
@@ -68,14 +107,23 @@ impl Session {
             }
         }
 
-        if base.csrf != updated.csrf {
-            self.csrf = updated.csrf.clone();
-        }
-        if base.nmtid != updated.nmtid {
-            self.nmtid = updated.nmtid.clone();
-        }
-        if base.xeapi.is_none() && updated.xeapi.is_some() {
-            self.xeapi = updated.xeapi.clone();
+        if base.xeapi != updated.xeapi {
+            if self.xeapi == base.xeapi {
+                self.xeapi.clone_from(&updated.xeapi);
+            } else if let (Some(before), Some(after), Some(current)) =
+                (&base.xeapi, &updated.xeapi, &mut self.xeapi)
+                && before.server_key == current.server_key
+            {
+                if before.server_key != after.server_key {
+                    current.server_key.clone_from(&after.server_key);
+                }
+                if before.session_id != after.session_id {
+                    current.session_id.clone_from(&after.session_id);
+                }
+                if before.session_key != after.session_key {
+                    current.session_key = after.session_key;
+                }
+            }
         }
         if base.device_id != updated.device_id && self.device_id == base.device_id {
             self.device_id = updated.device_id.clone();
@@ -158,7 +206,8 @@ impl Session {
             .any(|name| self.cookie_at(name, now_ms).is_some())
     }
 
-    pub(crate) fn cookie_at(&self, name: &str, now_ms: u64) -> Option<&str> {
+    /// Return a nonempty cookie valid at the given time in Unix milliseconds.
+    pub fn cookie_at(&self, name: &str, now_ms: u64) -> Option<&str> {
         if self.is_expired(name, now_ms) {
             return None;
         }
@@ -269,19 +318,8 @@ impl Session {
     }
 
     pub(crate) fn merge_set_cookie_at(&mut self, headers: &HeaderMap, now_ms: u64) {
-        for value in headers.get_all(http::header::SET_COOKIE) {
-            let Ok(value) = value.to_str() else { continue };
-            let mut parts = value.split(';');
-            let Some((name, value)) = parts.next().and_then(|pair| pair.trim().split_once('='))
-            else {
-                continue;
-            };
-            let name = name.trim();
-            let value = value.trim();
-            if name.is_empty() {
-                continue;
-            }
-            let expires = cookie_expiry(parts, now_ms);
+        for (name, value, attributes) in set_cookie_fields(headers) {
+            let expires = cookie_expiry(attributes, now_ms);
             if expires.is_some_and(|expires| expires <= now_ms)
                 || (value.is_empty() && clears_on_empty(name))
             {
@@ -322,6 +360,20 @@ impl Session {
 
 fn clears_on_empty(name: &str) -> bool {
     IDENTITY_COOKIES.contains(&name) || matches!(name, "__csrf" | "NMTID")
+}
+
+pub(crate) fn set_cookie_fields(
+    headers: &HeaderMap,
+) -> impl Iterator<Item = (&str, &str, std::str::Split<'_, char>)> {
+    headers
+        .get_all(http::header::SET_COOKIE)
+        .into_iter()
+        .filter_map(|value| {
+            let mut fields = value.to_str().ok()?.split(';');
+            let (name, value) = fields.next()?.split_once('=')?;
+            let name = name.trim();
+            (!name.is_empty()).then_some((name, value.trim(), fields))
+        })
 }
 
 fn cookie_expiry<'a>(attributes: impl Iterator<Item = &'a str>, now_ms: u64) -> Option<u64> {
@@ -370,6 +422,97 @@ fn decode_session_key(raw: &str) -> Option<[u8; 16]> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn csrf_renewal_commits_the_cookie_token_and_deadline_together() {
+        let now = 1_000;
+        let mut base = Session::new("device");
+        base.set_cookie("__csrf", "first");
+        let store = crate::SessionStore::new(base.clone());
+        let epoch = store.epoch();
+
+        let mut rotation = base.clone();
+        rotation.set_cookie("__csrf", "second");
+        store.commit(&base, &rotation, epoch);
+        let mut renewal = base.clone();
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            http::header::SET_COOKIE,
+            "__csrf=first; Max-Age=2".parse().unwrap(),
+        );
+        renewal.merge_set_cookie_at(&headers, now);
+
+        let state = store.commit(&base, &renewal, epoch);
+        assert_eq!(state.cookie_at("__csrf", now + 1_999), Some("first"));
+        assert_eq!(state.csrf_at(now + 1_999), Some("first"));
+        assert!(state.cookie_at("__csrf", now + 2_000).is_none());
+        assert!(state.csrf_at(now + 2_000).is_none());
+    }
+
+    #[test]
+    fn committing_a_local_nmtid_and_a_server_renewal_preserves_the_cookie_deadline() {
+        struct ZeroRng;
+        impl Rng for ZeroRng {
+            fn fill(&self, bytes: &mut [u8]) {
+                bytes.fill(0);
+            }
+        }
+
+        let now = 1_000;
+        let mut base = Session::new("device");
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            http::header::SET_COOKIE,
+            "NMTID=server; Max-Age=1".parse().unwrap(),
+        );
+        base.merge_set_cookie_at(&headers, now);
+        let mut fallback = base.clone();
+        fallback.ensure_nmtid_placeholder_at(&ZeroRng, now + 1_000);
+        let mut renewal = base.clone();
+        headers.insert(
+            http::header::SET_COOKIE,
+            "NMTID=server; Max-Age=5".parse().unwrap(),
+        );
+        renewal.merge_set_cookie_at(&headers, now + 1_000);
+
+        for (first, second) in [(&fallback, &renewal), (&renewal, &fallback)] {
+            let store = crate::SessionStore::new(base.clone());
+            let epoch = store.epoch();
+            store.commit(&base, first, epoch);
+            let state = store.commit(&base, second, epoch);
+            assert_eq!(state.cookies["NMTID"], "server");
+            assert_eq!(state.nmtid.as_deref(), Some("server"));
+            assert_eq!(state.nmtid_at(now + 5_999), Some("server"));
+            assert!(state.nmtid_at(now + 6_000).is_none());
+        }
+    }
+
+    #[test]
+    fn committing_a_new_xeapi_key_preserves_a_concurrent_session_id() {
+        let mut base = Session::new("device");
+        let server_key = XeapiServerKey {
+            public_key: [7; 32],
+            version: "first".into(),
+            sk: "sk".into(),
+        };
+        base.set_xeapi(server_key.clone());
+        let store = crate::SessionStore::new(base.clone());
+        let epoch = store.epoch();
+        let mut id = base.clone();
+        id.xeapi.as_mut().unwrap().session_id = Some("rotated".into());
+        store.commit(&base, &id, epoch);
+
+        let mut key = base.clone();
+        key.set_xeapi(XeapiServerKey {
+            version: "second".into(),
+            ..server_key
+        });
+        key.xeapi.as_mut().unwrap().session_key = Some([8; 16]);
+        let committed = store.commit(&base, &key, epoch).xeapi.unwrap();
+        assert_eq!(committed.server_key.version, "second");
+        assert_eq!(committed.session_id.as_deref(), Some("rotated"));
+        assert_eq!(committed.session_key, Some([8; 16]));
+    }
 
     #[test]
     fn cookie_deadlines_survive_session_restore() {

@@ -1,10 +1,8 @@
 //! Wire-format cryptography for the NetEase Cloud Music (NCM) private API.
 //!
-//! This crate is deliberately free of any I/O, async runtime, session or HTTP
-//! concerns. It only turns bytes into bytes so that it can be tested against
-//! golden vectors and reused by custom [`ncm_core::Envelope`] implementations.
-//!
-//! Envelopes live in `ncm-core`; the algorithms live here:
+//! Envelope implementations supply bytes and keys. Identity flows supply the
+//! device identifier to [`anonymous_username`] and store the resulting credentials.
+//! The following modules implement the wire algorithms.
 //!
 //! * [`weapi`] — double AES-128-CBC + RSA with *no* padding
 //! * [`eapi`] — MD5 digest + AES-128-ECB

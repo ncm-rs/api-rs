@@ -40,7 +40,8 @@ impl Client {
     pub fn handle(&self) -> ClientHandle {
         self.inner.handle()
     }
-    /// 发送一条评论；需要易盾 token（v3）。
+    /** 发送评论需要登录态和易盾 v3 token。`code = 200` 表示发送成功。响应只含 `{"code":200}` 时，Rust 的 `into_optional_result()` 返回 `Ok(None)`，FFI 返回 JSON 文本 `null`。
+    有业务数据时，优先返回 `data`，其次返回 `result`。两者都省略时，顶层业务字段作为一个对象返回。业务码为 `301` 时需要重新登录。*/
     #[cfg(feature = "api-comment")]
     pub fn comment_add(&self) -> generated::comment_add::CommentAdd {
         generated::comment_add::CommentAdd::new(self.handle())
@@ -50,8 +51,17 @@ impl Client {
     pub fn playlist_detail(&self) -> generated::playlist_detail::PlaylistDetail {
         generated::playlist_detail::PlaylistDetail::new(self.handle())
     }
-    /** 发送匿名注册请求。响应体的 `token` 对应 `MUSIC_A`。
-    需要自动派生用户名并保存身份时，使用 `ncm_flows::identity::register_anonymous`。*/
+    /// 获取歌单分类目录。`categories` 包含分类名称，`sub` 中的标签通过 `category` 关联分类。
+    #[cfg(feature = "api-playlist")]
+    pub fn playlist_catlist(&self) -> generated::playlist_catlist::PlaylistCatlist {
+        generated::playlist_catlist::PlaylistCatlist::new(self.handle())
+    }
+    /// 获取热门歌单分类，返回对象的 `tags` 列出热门标签。
+    #[cfg(feature = "api-playlist")]
+    pub fn playlist_hot(&self) -> generated::playlist_hot::PlaylistHot {
+        generated::playlist_hot::PlaylistHot::new(self.handle())
+    }
+    /// 发送匿名注册请求。响应体的 `token` 对应 `MUSIC_A`。需要自动派生用户名并保存身份时，使用 `ncm_flows::identity::register_anonymous`。新会话会先完成 xeapi 握手，再发送注册请求。
     #[cfg(feature = "api-register")]
     pub fn register_anonimous(&self) -> generated::register_anonimous::RegisterAnonimous {
         generated::register_anonimous::RegisterAnonimous::new(self.handle())
@@ -61,7 +71,12 @@ impl Client {
     pub fn search_get(&self) -> generated::search_get::SearchGet {
         generated::search_get::SearchGet::new(self.handle())
     }
-    /// 按码率获取播放地址。
+    /// 按 id 批量查询歌曲详情。返回对象保留同级的 `songs` 和 `privileges` 字段，分别包含歌曲详情和播放权限。
+    #[cfg(feature = "api-song")]
+    pub fn song_detail(&self) -> generated::song_detail::SongDetail {
+        generated::song_detail::SongDetail::new(self.handle())
+    }
+    /// 按码率获取播放地址，结果保持服务端响应的顺序。请求多首歌时可按返回条目的 `id` 关联。
     #[cfg(feature = "api-song")]
     pub fn song_url(&self) -> generated::song_url::SongUrl {
         generated::song_url::SongUrl::new(self.handle())
@@ -76,10 +91,30 @@ impl Client {
     pub fn song_download_url(&self) -> generated::song_download_url::SongDownloadUrl {
         generated::song_download_url::SongDownloadUrl::new(self.handle())
     }
+    /// 获取指定歌曲各音质对应的音频文件信息。`h`、`sq`、`hr` 等字段可能为 `null`。
+    #[cfg(feature = "api-song")]
+    pub fn song_music_detail(&self) -> generated::song_music_detail::SongMusicDetail {
+        generated::song_music_detail::SongMusicDetail::new(self.handle())
+    }
+    /// 登录后获取指定歌曲的动态封面。Rust 调用方使用 `into_optional_result()`，有封面时得到 `Some`，成功且载荷为空时得到 `None`，登录失效时得到 `Error::AuthRequired`。
+    #[cfg(feature = "api-song")]
+    pub fn song_dynamic_cover(&self) -> generated::song_dynamic_cover::SongDynamicCover {
+        generated::song_dynamic_cover::SongDynamicCover::new(self.handle())
+    }
+    /// 获取指定歌曲的音乐百科摘要。返回对象的 `blocks` 列出本页内容。
+    #[cfg(feature = "api-song")]
+    pub fn song_wiki_summary(&self) -> generated::song_wiki_summary::SongWikiSummary {
+        generated::song_wiki_summary::SongWikiSummary::new(self.handle())
+    }
     /// 获取当前登录账号信息。
     #[cfg(feature = "api-user")]
     pub fn user_account(&self) -> generated::user_account::UserAccount {
         generated::user_account::UserAccount::new(self.handle())
+    }
+    /// 获取当前登录用户的等级、登录天数、听歌次数和升到下一等级的进度。
+    #[cfg(feature = "api-user")]
+    pub fn user_level(&self) -> generated::user_level::UserLevel {
+        generated::user_level::UserLevel::new(self.handle())
     }
 }
 impl Default for Client {

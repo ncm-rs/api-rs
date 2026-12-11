@@ -88,7 +88,7 @@ cargo run -p ncm-gen
 - `docs/api/<category>.md` 是 API 的事实来源：一页一个 category，每个 API 一个 `##` 小节；参数写成 Electron 风格 bullet，协议元数据放在 HTML 注释里的 TOML fence。模板见 `docs/styleguide.md`。
 - `docs/api/enums/<name>.md` 与 `docs/api/structs/<name>.md` 保存共享枚举与响应结构，一个类型一页。
 - 写操作在元数据里标 `idempotent = false`。生成的调用默认 `true`，raw 调用默认 `false`。
-- 参数名分两层：`name` 是本项目名字（生成 Rust 字段/setter），`wire` 是 NCM 实际参数名，省略时相同；`encoding` 是 `scalar` / `csv` / `json_array`。
+- 参数 bullet 和 `ty` 描述调用方输入。`wire` 指定上游字段名，`wire_type` 指定线上值的类型，`encoding` 控制列表编码。写法与默认值见 [API 文档格式](docs/styleguide.md#隐藏部分)。
 - 生成物提交进仓库，带 `@generated` 头；生成器会调用 `rustfmt`，因此 `cargo fmt --all` 不应改动它们。
 - 从文档删除 API 后，生成器会清理 `crates/ncm-api/src/generated/` 下多余的文件。
 
@@ -117,27 +117,7 @@ cargo run -p ncm-flows --example real_register
 
 只为已有调用方或运行时消费者引入抽象、元数据和 registry。
 
-### Crate 职责
-
-- **`ncm-core`** 负责通用协议管线，包括信封、协议握手、会话与 cookie、重试和错误归一化。业务端点的路径、字段和专属状态更新由 API spec 和 flow 定义。未知 API 走 `Client::raw`，与 typed API 共用这条管线。
-- **`ncm-api`** 提供由 `docs/api/` 生成的单请求 builder 和响应类型。pc/android/web 是同一 crate 的 API 元数据。
-- **`ncm-flows`** 编排多步操作，负责端点专属的会话参数派生和响应状态更新。需要这些步骤的操作即使只发一次请求，也归此 crate。
-- **`ncm-crypto`** 实现编解码、加解密和凭据派生算法。调用方负责提供输入、发起请求和持久化状态。
-- **`ncm-transport-reqwest`** 提供 reqwest/rustls 适配器入口。`Transport` 收发 HTTP 字节，返回状态码、响应头和原始正文。cookie 合并、重定向、协议解压和重试由协议层决定。
-- **`ncm-gen`** 从 spec 生成 Rust 与 OpenAPI。
-- **`ncm-ffi`** 负责 UniFFI 和宿主类型转换，业务操作复用已有 builder 和 flow。
-
-### 会话流程
-
-`Client` 是不可变配置，不持有会话。单请求可以用 `&mut Session` 串行执行；需要并发时
-把 `Session` 包进 `SessionStore`，用 `execute_store` / `send_store`。store 读快照、
-响应后只提交差异，同一 store 可以有多个在途请求；`replace` 递增 epoch，旧响应的写入
-会被丢弃。FFI 的 `NcmClient` 和 `NcmSession` 对应这两层，方法显式接收 session。
-
-匿名注册的 `register_anonimous()` builder 接收调用方传入的 `username`，返回响应中的 `token`。
-`ncm_flows::identity::register_anonymous` 从 `session.device_id` 派生用户名，使用生成的
-builder 发请求，并把 `MUSIC_A` 写回同一个 session。响应中的 `Set-Cookie` 由 core 按通用
-规则合并。
+新增或迁移接口前，按[贡献指南的 crate 职责](CONTRIBUTING.md#crate-职责)确定实现位置、会话回写方式和成功响应契约。迁移样本应能验证 builder 到实际请求的字段名、类型和默认值。
 
 ## Git
 

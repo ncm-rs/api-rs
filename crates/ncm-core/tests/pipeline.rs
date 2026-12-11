@@ -1,12 +1,19 @@
+use std::future::Future;
+use std::pin::{Pin, pin};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
+use std::task::{Context, Waker};
 
 use bytes::Bytes;
 use http::{HeaderMap, HeaderValue, Response, StatusCode};
 use ncm_core::{
-    AntiCheat, ApiResponse, CallSpec, Client, Clock, DecodeKind, EnvelopeId, EnvelopeRef,
-    MockTransport, Rng, Session, SessionStore,
+    AntiCheat, ApiResponse, BoxFuture, CallSpec, Client, Clock, DecodeKind, EnvelopeId,
+    EnvelopeRef, Error, MockTransport, ParamsMap, RequestParams, Rng, Session, SessionStore,
+    Transport, TransportError,
 };
 use ncm_crypto::{EAPI_KEY, XeapiServerKey, aes128_ecb_encrypt, eapi_decrypt};
+use serde_json::{Value, json};
+use tokio::sync::{mpsc, oneshot};
 
 #[derive(Debug)]
 struct FixedClock(u64);
@@ -63,7 +70,7 @@ fn spec(path: &str, envelope: EnvelopeId, params: &[(&str, &str)]) -> CallSpec {
         platform: None,
         params: params
             .iter()
-            .map(|(k, v)| ((*k).to_string(), (*v).to_string()))
+            .map(|(k, v)| ((*k).to_string(), (*v).into()))
             .collect(),
         headers: HeaderMap::new(),
         decode: DecodeKind::Json,
@@ -72,7 +79,7 @@ fn spec(path: &str, envelope: EnvelopeId, params: &[(&str, &str)]) -> CallSpec {
     }
 }
 
-fn client(transport: MockTransport) -> Client {
+fn client(transport: impl Transport) -> Client {
     Client::builder()
         .base_url("http://127.0.0.1:9")
         .transport(transport)
@@ -83,6 +90,13 @@ fn client(transport: MockTransport) -> Client {
 
 fn session() -> Session {
     Session::new("0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123")
+}
+
+fn eapi_payload(body: &[u8]) -> Value {
+    let form = std::str::from_utf8(body).unwrap();
+    let plain = eapi_decrypt(form.strip_prefix("params=").unwrap()).unwrap();
+    let plain = std::str::from_utf8(&plain).unwrap();
+    serde_json::from_str(plain.split(ncm_crypto::EAPI_SEP).nth(1).unwrap()).unwrap()
 }
 
 #[tokio::test]
@@ -116,16 +130,7 @@ async fn eapi_pipeline_seals_headers_and_decodes() {
         "http://127.0.0.1:9/eapi/song/enhance/player/url/v1"
     );
 
-    let body = std::str::from_utf8(&req.body).unwrap();
-    let params = body.strip_prefix("params=").expect("params body");
-    let plain = eapi_decrypt(params).unwrap();
-    let plain = String::from_utf8(plain).unwrap();
-    let payload = plain
-        .split("-36cd479b6b5-")
-        .nth(1)
-        .expect("eapi plaintext has uri/body/digest segments");
-    let json: serde_json::Value = serde_json::from_str(payload).unwrap();
-
+    let json = eapi_payload(&req.body);
     assert_eq!(json["ids"], "[33894312]");
     assert_eq!(json["header"]["deviceId"], session.device_id);
     assert_eq!(json["header"]["os"], "pc");
@@ -135,6 +140,149 @@ async fn eapi_pipeline_seals_headers_and_decodes() {
             .unwrap()
             .starts_with("1700000000000_")
     );
+}
+
+const WIRE_FORM: &str = concat!(
+    "array=%5B7%2C2%2C7%5D&big=18446744073709551615&flag=false&int=-17",
+    "&literal=%5Btrue%5D&nothing=null&object=%7B%22n%22%3A2%2C%22x%22%3A%22a%20b%22%7D",
+    "&text=%20%2B%26%3D%E9%9B%AA",
+);
+const WIRE_SESSION_KEY: [u8; 16] = [8; 16];
+
+fn assert_wire_params(envelope: EnvelopeId, body: &[u8], expected: &Value) {
+    use base64::Engine;
+    use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
+
+    let form = std::str::from_utf8(body).unwrap();
+    match envelope {
+        EnvelopeId::Plain => assert_eq!(form, WIRE_FORM),
+        EnvelopeId::Weapi => {
+            let (params, _) = form
+                .strip_prefix("params=")
+                .unwrap()
+                .split_once("&encSecKey=")
+                .unwrap();
+            let params = params
+                .replace("%2B", "+")
+                .replace("%2F", "/")
+                .replace("%3D", "=");
+            // ZeroRng selects the first base62 character for each secret-key byte.
+            let inner = ncm_crypto::weapi_open_outer(&params, &[b'0'; 16]).unwrap();
+            let ciphertext = STANDARD.decode(inner).unwrap();
+            let plain = ncm_crypto::aes128_cbc_decrypt(
+                ncm_crypto::PRESET_KEY,
+                ncm_crypto::WEAPI_IV,
+                &ciphertext,
+            )
+            .unwrap();
+            let mut payload: Value = serde_json::from_slice(&plain).unwrap();
+            assert_eq!(
+                payload.as_object_mut().unwrap().remove("csrf_token"),
+                Some(json!(""))
+            );
+            assert_eq!(&payload, expected);
+        }
+        EnvelopeId::Eapi => {
+            let mut payload = eapi_payload(body);
+            assert!(
+                payload
+                    .as_object_mut()
+                    .unwrap()
+                    .remove("header")
+                    .unwrap()
+                    .is_object()
+            );
+            assert_eq!(&payload, expected);
+        }
+        EnvelopeId::Xeapi => {
+            let (c, _) = form.strip_prefix("C=").unwrap().split_once('&').unwrap();
+            let ciphertext = URL_SAFE_NO_PAD.decode(c).unwrap();
+            let masked = ncm_crypto::aes128_ecb_decrypt(&WIRE_SESSION_KEY, &ciphertext).unwrap();
+            let inner = ncm_crypto::xeapi_mid_untransform(&masked).unwrap();
+            let plain =
+                ncm_crypto::aes256_ecb_decrypt(&ncm_crypto::XEAPI_STATIC_KEY, &inner).unwrap();
+            let payload: Value = serde_json::from_slice(&plain).unwrap();
+            assert_eq!(payload["content"], WIRE_FORM);
+        }
+    }
+}
+
+#[tokio::test]
+async fn call_spec_and_raw_params_preserve_wire_types_for_each_envelope() {
+    let expected = json!({
+        "array": [7, 2, 7], "big": u64::MAX, "flag": false, "int": -17,
+        "literal": "[true]", "nothing": null, "object": {"n": 2, "x": "a b"}, "text": " +&=雪",
+    });
+    for envelope in [
+        EnvelopeId::Plain,
+        EnvelopeId::Weapi,
+        EnvelopeId::Eapi,
+        EnvelopeId::Xeapi,
+    ] {
+        let mut params: ParamsMap = serde_json::from_value(expected.clone()).unwrap();
+        let expected = expected.clone();
+        let mut state = session();
+        let json = br#"{"code":200}"#;
+        let response = if envelope == EnvelopeId::Xeapi {
+            state.set_xeapi(XeapiServerKey {
+                public_key: [7; 32],
+                version: "fixture".into(),
+                sk: "fixture".into(),
+            });
+            state.xeapi.as_mut().unwrap().session_key = Some(WIRE_SESSION_KEY);
+            Bytes::from(aes128_ecb_encrypt(EAPI_KEY, json).unwrap())
+        } else {
+            Bytes::from_static(json)
+        };
+        let client = client(MockTransport::new(move |request| {
+            assert_wire_params(envelope, request.body(), &expected);
+            Response::new(response.clone())
+        }));
+
+        let mut call = spec("/api/wire", envelope, &[]);
+        call.params = params.encode().unwrap();
+        client.handle().send(&mut state, call).await.unwrap();
+        params.remove("flag");
+        client
+            .raw("/api/wire")
+            .envelope(envelope)
+            .params(params)
+            .param("flag", false)
+            .execute_raw(&mut state)
+            .await
+            .unwrap();
+    }
+}
+
+#[tokio::test]
+async fn legacy_string_map_keeps_json_looking_fields_as_strings() {
+    use std::collections::BTreeMap;
+
+    let params: BTreeMap<String, String> = BTreeMap::from([
+        ("flag".into(), "false".into()),
+        ("ids".into(), "[1,2]".into()),
+    ]);
+    let (log, transport) = capture();
+    let client = client(transport);
+    let mut state = session();
+    let mut call = spec("/api/strings", EnvelopeId::Eapi, &[]);
+    call.params = params.encode().unwrap();
+    client.handle().send(&mut state, call).await.unwrap();
+    client
+        .raw("/api/strings")
+        .envelope(EnvelopeId::Eapi)
+        .params(params)
+        .execute_raw(&mut state)
+        .await
+        .unwrap();
+
+    let captured = log.lock().unwrap();
+    assert_eq!(captured.len(), 2);
+    for request in captured.iter() {
+        let payload = eapi_payload(&request.body);
+        assert_eq!(payload["flag"], "false");
+        assert_eq!(payload["ids"], "[1,2]");
+    }
 }
 
 #[tokio::test]
@@ -339,8 +487,7 @@ async fn independent_sessions_do_not_share_cookies() {
     assert!(second.cookies.is_empty());
 }
 
-#[tokio::test]
-async fn xeapi_handshake_populates_session() {
+fn handshake_body() -> Bytes {
     use base64::Engine;
     use base64::engine::general_purpose::STANDARD;
     use ncm_crypto::{XEAPI_STATIC_KEY, aes256_ecb_encrypt, xeapi_sign};
@@ -355,7 +502,7 @@ async fn xeapi_handshake_populates_session() {
     let timestamp = "1700000000000";
     let nonce = "0000000000000000";
     let signature = xeapi_sign(timestamp, nonce).unwrap();
-    let body = serde_json::json!({
+    serde_json::json!({
         "code": 200,
         "data": {
             "encryptedData": encrypted,
@@ -363,8 +510,13 @@ async fn xeapi_handshake_populates_session() {
             "signature": signature,
         }
     })
-    .to_string();
+    .to_string()
+    .into()
+}
 
+#[tokio::test]
+async fn xeapi_handshake_populates_session() {
+    let body = handshake_body();
     let log = Arc::new(Mutex::new(Vec::<Captured>::new()));
     let sink = log.clone();
     let transport = MockTransport::new(move |request| {
@@ -374,7 +526,7 @@ async fn xeapi_handshake_populates_session() {
             headers: request.headers().clone(),
             body: request.body().clone(),
         });
-        Response::new(Bytes::from(body.clone()))
+        Response::new(body.clone())
     });
 
     let client = client(transport);
@@ -383,7 +535,7 @@ async fn xeapi_handshake_populates_session() {
     client.ensure_xeapi(&mut session).await.unwrap();
 
     let state = session.xeapi.as_ref().expect("xeapi state installed");
-    assert_eq!(state.server_key.public_key, public);
+    assert_eq!(state.server_key.public_key, [7; 32]);
     assert_eq!(state.server_key.version, "9.5.61");
 
     let captured = log.lock().unwrap();
@@ -635,33 +787,330 @@ async fn eapi_retries_after_x_nmtid_replaces_placeholder() {
     assert_eq!(*attempts.lock().unwrap(), 2);
 }
 
-#[tokio::test]
-async fn concurrent_requests_merge_cookies_in_one_store() {
-    let transport = MockTransport::new(|request| {
-        let path = request.uri().path();
-        let cookie = if path.ends_with("/one") {
-            "ONE=1"
-        } else {
-            "TWO=2"
-        };
-        Response::builder()
-            .header(http::header::SET_COOKIE, cookie)
-            .body(Bytes::from_static(br#"{"code":200}"#))
-            .unwrap()
-    });
-    let client = client(transport);
-    let store = SessionStore::new(session());
+type Reply = oneshot::Sender<Response<Bytes>>;
+type PendingRequests = mpsc::UnboundedReceiver<(String, Reply)>;
 
+struct GatedTransport(mpsc::UnboundedSender<(String, Reply)>);
+
+impl Transport for GatedTransport {
+    fn execute<'a>(
+        &'a self,
+        request: http::Request<Bytes>,
+    ) -> BoxFuture<'a, Result<Response<Bytes>, TransportError>> {
+        let (reply, response) = oneshot::channel();
+        self.0
+            .send((request.uri().path().to_owned(), reply))
+            .expect("unexpected extra HTTP request");
+        Box::pin(async move { Ok(response.await.expect("missing test response")) })
+    }
+}
+
+fn gated_client() -> (Client, PendingRequests) {
+    let (transport, requests) = mpsc::unbounded_channel();
+    (client(GatedTransport(transport)), requests)
+}
+
+fn poll_pending<F: Future>(future: Pin<&mut F>) {
+    assert!(
+        future
+            .poll(&mut Context::from_waker(Waker::noop()))
+            .is_pending()
+    );
+}
+
+fn start_request<F: Future>(
+    future: Pin<&mut F>,
+    requests: &mut PendingRequests,
+    expected_path: &str,
+) -> Reply {
+    poll_pending(future);
+    let (path, reply) = requests.try_recv().expect("HTTP request must be in flight");
+    assert_eq!(path, expected_path);
+    reply
+}
+
+#[tokio::test]
+async fn concurrent_responses_merge_cookies_and_keep_the_server_nmtid() {
+    let (client, mut requests) = gated_client();
     let handle = client.handle();
-    let first =
-        handle.execute_store::<serde_json::Value>(&store, spec("/api/one", EnvelopeId::Plain, &[]));
-    let second =
-        handle.execute_store::<serde_json::Value>(&store, spec("/api/two", EnvelopeId::Plain, &[]));
-    let (first, second) = tokio::join!(first, second);
-    first.unwrap();
-    second.unwrap();
+    let store = SessionStore::new(session());
+    let mut first = pin!(handle.send_store(&store, spec("/api/one", EnvelopeId::Eapi, &[])));
+    let mut second = pin!(handle.send_store(&store, spec("/api/two", EnvelopeId::Eapi, &[])));
+    let reply_one = start_request(first.as_mut(), &mut requests, "/eapi/one");
+    let reply_two = start_request(second.as_mut(), &mut requests, "/eapi/two");
+    requests.close();
+
+    reply_two
+        .send(
+            Response::builder()
+                .header(http::header::SET_COOKIE, "TWO=2")
+                .header("x-nmtid", "from-server")
+                .body(Bytes::from_static(br#"{"code":200}"#))
+                .unwrap(),
+        )
+        .unwrap();
+    second.await.unwrap();
+    reply_one
+        .send(
+            Response::builder()
+                .header(http::header::SET_COOKIE, "ONE=1")
+                .body(Bytes::from_static(br#"{"code":200}"#))
+                .unwrap(),
+        )
+        .unwrap();
+    first.await.unwrap();
 
     let state = store.snapshot().state;
-    assert_eq!(state.cookies.get("ONE").map(String::as_str), Some("1"));
-    assert_eq!(state.cookies.get("TWO").map(String::as_str), Some("2"));
+    assert_eq!(state.cookies["ONE"], "1");
+    assert_eq!(state.cookies["TWO"], "2");
+    assert_eq!(state.nmtid.as_deref(), Some("from-server"));
+}
+
+#[tokio::test]
+async fn replacing_the_session_discards_response_state_and_stops_retries() {
+    let (client, mut requests) = gated_client();
+    let handle = client.handle();
+    let store = SessionStore::new(session());
+    let mut call = pin!(handle.send_store(&store, spec("/api/one", EnvelopeId::Eapi, &[])));
+    let reply = start_request(call.as_mut(), &mut requests, "/eapi/one");
+    requests.close();
+    store.replace(store.snapshot().state);
+    reply
+        .send(
+            Response::builder()
+                .header(http::header::SET_COOKIE, "MUSIC_U=old")
+                .header("x-nmtid", "from-old-session")
+                .body(Bytes::from_static(br#"{"code":403}"#))
+                .unwrap(),
+        )
+        .unwrap();
+
+    assert!(matches!(call.await, Err(Error::SessionChanged)));
+    let state = store.snapshot().state;
+    assert!(state.cookies.is_empty());
+    assert!(state.nmtid.is_none());
+}
+
+#[tokio::test]
+async fn a_new_identity_in_the_same_store_discards_an_older_response() {
+    let (client, mut requests) = gated_client();
+    let handle = client.handle();
+    let store = SessionStore::new(session());
+    let epoch = store.epoch();
+    let mut call = pin!(handle.send_store(&store, spec("/api/one", EnvelopeId::Eapi, &[])));
+    let reply = start_request(call.as_mut(), &mut requests, "/eapi/one");
+    requests.close();
+    store
+        .update(epoch, |s| s.set_cookie("MUSIC_U", "new-account"))
+        .unwrap();
+    reply
+        .send(
+            Response::builder()
+                .header(http::header::SET_COOKIE, "MUSIC_U=old-account")
+                .body(Bytes::from_static(br#"{"code":200}"#))
+                .unwrap(),
+        )
+        .unwrap();
+    assert!(matches!(call.await, Err(Error::SessionChanged)));
+    let snapshot = store.snapshot();
+    assert_eq!(snapshot.epoch, epoch);
+    assert_eq!(snapshot.state.cookies["MUSIC_U"], "new-account");
+}
+
+#[tokio::test]
+async fn concurrent_first_xeapi_calls_share_the_handshake() {
+    let (client, mut requests) = gated_client();
+    let store = SessionStore::new(session());
+    let mut first = pin!(client.ensure_xeapi_store(&store));
+    let mut second = pin!(client.ensure_xeapi_store(&store));
+    let reply = start_request(first.as_mut(), &mut requests, "/api/bsr/sk/get");
+    poll_pending(second.as_mut());
+    assert!(matches!(
+        requests.try_recv(),
+        Err(mpsc::error::TryRecvError::Empty)
+    ));
+    requests.close();
+    reply.send(Response::new(handshake_body())).unwrap();
+    first.await.unwrap();
+    second.await.unwrap();
+    assert_eq!(
+        store.snapshot().state.xeapi.unwrap().server_key.public_key,
+        [7; 32]
+    );
+}
+
+#[tokio::test]
+async fn pending_handshake_preserves_a_key_installed_in_the_store() {
+    for body in [handshake_body(), Bytes::from_static(b"{}")] {
+        let (client, mut requests) = gated_client();
+        let store = SessionStore::new(session());
+        let mut call = pin!(client.ensure_xeapi_store(&store));
+        let reply = start_request(call.as_mut(), &mut requests, "/api/bsr/sk/get");
+        requests.close();
+        let key = XeapiServerKey {
+            public_key: [5; 32],
+            version: "configured".into(),
+            sk: "configured".into(),
+        };
+        store
+            .update(store.epoch(), |state| state.set_xeapi(key.clone()))
+            .unwrap();
+        reply.send(Response::new(body)).unwrap();
+        call.await.unwrap();
+        assert_eq!(store.snapshot().state.xeapi.unwrap().server_key, key);
+    }
+}
+
+#[tokio::test]
+async fn replacing_the_session_during_handshake_stops_the_business_request() {
+    let (client, mut requests) = gated_client();
+    let handle = client.handle();
+    let store = SessionStore::new(session());
+    let mut call = pin!(handle.send_store(&store, spec("/api/one", EnvelopeId::Xeapi, &[])));
+    let reply = start_request(call.as_mut(), &mut requests, "/api/bsr/sk/get");
+    requests.close();
+    store.replace(Session::new("replacement"));
+    reply.send(Response::new(handshake_body())).unwrap();
+    assert!(matches!(call.await, Err(Error::SessionChanged)));
+    assert!(store.snapshot().state.xeapi.is_none());
+}
+
+#[tokio::test]
+async fn decode_error_preserves_set_cookie_for_both_session_modes() {
+    let transport = MockTransport::new(|_| {
+        Response::builder()
+            .header(http::header::SET_COOKIE, "MUSIC_U=; Max-Age=0")
+            .body(Bytes::from_static(b"{"))
+            .unwrap()
+    });
+    let handle = client(transport).handle();
+    let mut session = session();
+    session.set_cookie("MUSIC_U", "original");
+    let store = SessionStore::new(session.clone());
+    let call = spec("/api/example", EnvelopeId::Plain, &[]);
+    assert!(matches!(
+        handle.send(&mut session, call.clone()).await,
+        Err(Error::Decode(_))
+    ));
+    assert!(matches!(
+        handle.send_store(&store, call).await,
+        Err(Error::Decode(_))
+    ));
+    assert!(!session.has_identity());
+    assert!(!store.snapshot().state.has_identity());
+}
+
+#[tokio::test]
+async fn concurrent_xeapi_responses_merge_rotations_of_different_fields() {
+    let (client, mut requests) = gated_client();
+    let handle = client.handle();
+    let mut session = session();
+    session.set_xeapi(XeapiServerKey {
+        public_key: [7; 32],
+        version: "9.5.61".into(),
+        sk: "sk".into(),
+    });
+    let store = SessionStore::new(session);
+    let mut first = pin!(handle.send_store(&store, spec("/api/one", EnvelopeId::Xeapi, &[])));
+    let mut second = pin!(handle.send_store(&store, spec("/api/two", EnvelopeId::Xeapi, &[])));
+    let reply_one = start_request(first.as_mut(), &mut requests, "/xeapi/one");
+    let reply_two = start_request(second.as_mut(), &mut requests, "/xeapi/two");
+    requests.close();
+
+    let body = Bytes::from(aes128_ecb_encrypt(EAPI_KEY, br#"{"code":200}"#).unwrap());
+    reply_two
+        .send(
+            Response::builder()
+                .header("x-encr-ssid", "rotated-id")
+                .body(body.clone())
+                .unwrap(),
+        )
+        .unwrap();
+    second.await.unwrap();
+    reply_one
+        .send(
+            Response::builder()
+                .header("x-encr-sskey", hex::encode([8; 16]))
+                .body(body)
+                .unwrap(),
+        )
+        .unwrap();
+    first.await.unwrap();
+    let state = store.snapshot().state.xeapi.unwrap();
+    assert_eq!(state.session_id.as_deref(), Some("rotated-id"));
+    assert_eq!(state.session_key, Some([8; 16]));
+}
+
+#[tokio::test]
+async fn nmtid_retry_requires_the_original_identity_in_both_session_modes() {
+    let attempts = Arc::new(AtomicUsize::new(0));
+    let calls = attempts.clone();
+    let transport = MockTransport::new(move |request| {
+        calls.fetch_add(1, Ordering::Relaxed);
+        assert!(
+            request.headers()["cookie"]
+                .to_str()
+                .unwrap()
+                .contains("MUSIC_U=original")
+        );
+        Response::builder()
+            .header(http::header::SET_COOKIE, "MUSIC_U=changed")
+            .header("x-nmtid", "from-server")
+            .body(Bytes::from_static(br#"{"code":403}"#))
+            .unwrap()
+    });
+    let handle = client(transport).handle();
+    let mut session = session();
+    session.set_cookie("MUSIC_U", "original");
+    let store = SessionStore::new(session.clone());
+    let call = spec("/api/example", EnvelopeId::Eapi, &[]);
+    let serial = handle.send(&mut session, call.clone()).await.unwrap();
+    assert_eq!(attempts.load(Ordering::Relaxed), 1);
+    let shared = handle.send_store(&store, call).await.unwrap();
+    assert_eq!(attempts.load(Ordering::Relaxed), 2);
+    for response in [serial, shared] {
+        assert_eq!(response.json.unwrap()["code"], 403);
+    }
+    assert_eq!(session.cookies["MUSIC_U"], "changed");
+    assert_eq!(store.snapshot().state.cookies["MUSIC_U"], "changed");
+}
+
+#[tokio::test]
+async fn identity_expiring_before_the_retry_prevents_a_second_send() {
+    struct TickingClock(AtomicU64);
+    impl Clock for TickingClock {
+        fn now_ms(&self) -> u64 {
+            self.0.fetch_add(1, Ordering::Relaxed)
+        }
+    }
+
+    let attempts = Arc::new(AtomicUsize::new(0));
+    let calls = attempts.clone();
+    let transport = MockTransport::new(move |request| {
+        calls.fetch_add(1, Ordering::Relaxed);
+        assert!(
+            request.headers()["cookie"]
+                .to_str()
+                .unwrap()
+                .contains("MUSIC_U=original")
+        );
+        Response::builder()
+            .header("x-nmtid", "from-server")
+            .body(Bytes::from_static(br#"{"code":403}"#))
+            .unwrap()
+    });
+    let client = Client::builder()
+        .transport(transport)
+        .clock(TickingClock(AtomicU64::new(1_000)))
+        .build();
+    let session = Session::from_json(
+        r#"{"device_id":"device","cookies":{"MUSIC_U":"original"},"cookie_expires_at":{"MUSIC_U":1002}}"#,
+    ).unwrap();
+    let store = SessionStore::new(session);
+    let result = client
+        .handle()
+        .send_store(&store, spec("/api/example", EnvelopeId::Eapi, &[]))
+        .await;
+    assert!(matches!(result, Err(Error::SessionChanged)));
+    assert_eq!(attempts.load(Ordering::Relaxed), 1);
 }

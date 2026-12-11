@@ -23,20 +23,27 @@ impl RequestParams for SongUrlParams {
             let value = &self.ids;
             params.insert(
                 "id".to_string(),
-                value
-                    .iter()
-                    .map(|v| v.to_string())
-                    .collect::<Vec<_>>()
-                    .join(","),
+                serde_json::Value::String(
+                    value
+                        .iter()
+                        .map(|v| v.to_string())
+                        .collect::<Vec<_>>()
+                        .join(","),
+                ),
             );
         }
-        if let Some(value) = &self.br {
-            params.insert("br".to_string(), value.to_string());
+        match &self.br {
+            Some(value) => {
+                params.insert("br".to_string(), serde_json::Value::from(*value));
+            }
+            None => {
+                params.insert("br".to_string(), serde_json::Value::from(999000u64));
+            }
         }
         Ok(params)
     }
 }
-/// 按码率获取播放地址。
+/// 按码率获取播放地址，结果保持服务端响应的顺序。请求多首歌时可按返回条目的 `id` 关联。
 #[derive(Clone)]
 pub struct SongUrl<const IDS_SET: bool = false> {
     client: ClientHandle,

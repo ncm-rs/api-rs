@@ -48,7 +48,8 @@
           "br": {
             "anyOf": [
               {
-                "format": "int64",
+                "maximum": 18446744073709551615,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -69,7 +70,8 @@
           "fee": {
             "anyOf": [
               {
-                "format": "int64",
+                "maximum": 18446744073709551615,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -79,7 +81,8 @@
           },
           "freeTrialInfo": {},
           "id": {
-            "format": "int64",
+            "maximum": 18446744073709551615,
+            "minimum": 0,
             "type": "integer"
           },
           "level": {
@@ -95,7 +98,8 @@
           "size": {
             "anyOf": [
               {
-                "format": "int64",
+                "maximum": 18446744073709551615,
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -152,7 +156,8 @@
                     "type": "string"
                   },
                   "song_id": {
-                    "format": "int64",
+                    "maximum": 18446744073709551615,
+                    "minimum": 0,
                     "type": "integer",
                     "x-ncm-name": "id"
                   },
@@ -218,12 +223,15 @@
               "schema": {
                 "properties": {
                   "br": {
-                    "format": "int64",
+                    "default": 999000,
+                    "maximum": 18446744073709551615,
+                    "minimum": 0,
                     "type": "integer"
                   },
                   "ids": {
                     "items": {
-                      "format": "int64",
+                      "maximum": 18446744073709551615,
+                      "minimum": 0,
                       "type": "integer"
                     },
                     "type": "array",
@@ -268,7 +276,7 @@
             "description": "NCM upstream JSON"
           }
         },
-        "summary": "按码率获取播放地址。",
+        "summary": "按码率获取播放地址，结果保持服务端响应的顺序。请求多首歌时可按返回条目的 `id` 关联。",
         "tags": [
           "song"
         ],
@@ -293,12 +301,14 @@
               "schema": {
                 "properties": {
                   "encode_type": {
+                    "default": "flac",
                     "type": "string",
                     "x-ncm-name": "encodeType"
                   },
                   "ids": {
                     "items": {
-                      "format": "int64",
+                      "maximum": 18446744073709551615,
+                      "minimum": 0,
                       "type": "integer"
                     },
                     "type": "array"
@@ -401,12 +411,14 @@
                     "type": "string"
                   },
                   "resource_id": {
-                    "format": "int64",
+                    "maximum": 18446744073709551615,
+                    "minimum": 0,
                     "type": "integer",
                     "x-ncm-name": "id"
                   },
                   "resource_type": {
-                    "format": "int64",
+                    "maximum": 18446744073709551615,
+                    "minimum": 0,
                     "type": "integer",
                     "x-ncm-name": "type"
                   }
@@ -441,7 +453,7 @@
             "description": "NCM upstream JSON"
           }
         },
-        "summary": "发送一条评论；需要易盾 token（v3）。",
+        "summary": "发送评论需要登录态和易盾 v3 token。`code = 200` 表示发送成功。响应只含 `{\"code\":200}` 时，Rust 的 `into_optional_result()` 返回 `Ok(None)`，FFI 返回 JSON 文本 `null`。\n有业务数据时，优先返回 `data`，其次返回 `result`。两者都省略时，顶层业务字段作为一个对象返回。业务码为 `301` 时需要重新登录。",
         "tags": [
           "comment"
         ],
@@ -457,6 +469,56 @@
         }
       }
     },
+    "/playlist/catlist": {
+      "post": {
+        "operationId": "playlist_catlist",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {},
+                "required": [],
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {},
+                    "result": {}
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "NCM upstream JSON"
+          }
+        },
+        "summary": "获取歌单分类目录。`categories` 包含分类名称，`sub` 中的标签通过 `category` 关联分类。",
+        "tags": [
+          "playlist"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "anonymous",
+          "envelope": "eapi",
+          "kind": "json",
+          "path": "/api/playlist/catalogue",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
     "/playlist/detail": {
       "post": {
         "operationId": "playlist_detail",
@@ -466,17 +528,22 @@
               "schema": {
                 "properties": {
                   "client_version": {
-                    "format": "int64",
+                    "default": 8,
+                    "maximum": 18446744073709551615,
+                    "minimum": 0,
                     "type": "integer",
                     "x-ncm-name": "s"
                   },
                   "playlist_id": {
-                    "format": "int64",
+                    "maximum": 18446744073709551615,
+                    "minimum": 0,
                     "type": "integer",
                     "x-ncm-name": "id"
                   },
                   "track_limit": {
-                    "format": "int64",
+                    "default": 100000,
+                    "maximum": 18446744073709551615,
+                    "minimum": 0,
                     "type": "integer",
                     "x-ncm-name": "n"
                   }
@@ -525,6 +592,56 @@
         }
       }
     },
+    "/playlist/hot": {
+      "post": {
+        "operationId": "playlist_hot",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {},
+                "required": [],
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {},
+                    "result": {}
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "NCM upstream JSON"
+          }
+        },
+        "summary": "获取热门歌单分类，返回对象的 `tags` 列出热门标签。",
+        "tags": [
+          "playlist"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "anonymous",
+          "envelope": "weapi",
+          "kind": "json",
+          "path": "/api/playlist/hottags",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
     "/register/anonimous": {
       "post": {
         "operationId": "register_anonimous",
@@ -565,7 +682,7 @@
             "description": "NCM upstream JSON"
           }
         },
-        "summary": "发送匿名注册请求。响应体的 `token` 对应 `MUSIC_A`。\n需要自动派生用户名并保存身份时，使用 `ncm_flows::identity::register_anonymous`。",
+        "summary": "发送匿名注册请求。响应体的 `token` 对应 `MUSIC_A`。需要自动派生用户名并保存身份时，使用 `ncm_flows::identity::register_anonymous`。新会话会先完成 xeapi 握手，再发送注册请求。",
         "tags": [
           "register"
         ],
@@ -594,11 +711,15 @@
                     "x-ncm-name": "s"
                   },
                   "limit": {
-                    "format": "int64",
+                    "default": 30,
+                    "maximum": 18446744073709551615,
+                    "minimum": 0,
                     "type": "integer"
                   },
                   "offset": {
-                    "format": "int64",
+                    "default": 0,
+                    "maximum": 18446744073709551615,
+                    "minimum": 0,
                     "type": "integer"
                   },
                   "search_type": {
@@ -663,6 +784,245 @@
         }
       }
     },
+    "/song/detail": {
+      "post": {
+        "operationId": "song_detail",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "ids": {
+                    "items": {
+                      "maximum": 18446744073709551615,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "type": "array",
+                    "x-ncm-name": "c"
+                  }
+                },
+                "required": [
+                  "ids"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {},
+                    "result": {}
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "NCM upstream JSON"
+          }
+        },
+        "summary": "按 id 批量查询歌曲详情。返回对象保留同级的 `songs` 和 `privileges` 字段，分别包含歌曲详情和播放权限。",
+        "tags": [
+          "song"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "anonymous",
+          "envelope": "weapi",
+          "kind": "json",
+          "path": "/api/v3/song/detail",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
+    "/song/dynamic/cover": {
+      "post": {
+        "operationId": "song_dynamic_cover",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "song_id": {
+                    "maximum": 18446744073709551615,
+                    "minimum": 0,
+                    "type": "integer",
+                    "x-ncm-name": "songId"
+                  }
+                },
+                "required": [
+                  "song_id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {},
+                    "result": {}
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "NCM upstream JSON"
+          }
+        },
+        "summary": "登录后获取指定歌曲的动态封面。Rust 调用方使用 `into_optional_result()`，有封面时得到 `Some`，成功且载荷为空时得到 `None`，登录失效时得到 `Error::AuthRequired`。",
+        "tags": [
+          "song"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "authenticated",
+          "envelope": "eapi",
+          "kind": "json",
+          "path": "/api/songplay/dynamic-cover",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
+    "/song/music/detail": {
+      "post": {
+        "operationId": "song_music_detail",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "song_id": {
+                    "maximum": 18446744073709551615,
+                    "minimum": 0,
+                    "type": "integer",
+                    "x-ncm-name": "songId"
+                  }
+                },
+                "required": [
+                  "song_id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {},
+                    "result": {}
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "NCM upstream JSON"
+          }
+        },
+        "summary": "获取指定歌曲各音质对应的音频文件信息。`h`、`sq`、`hr` 等字段可能为 `null`。",
+        "tags": [
+          "song"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "anonymous",
+          "envelope": "eapi",
+          "kind": "json",
+          "path": "/api/song/music/detail/get",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
+    "/song/wiki/summary": {
+      "post": {
+        "operationId": "song_wiki_summary",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "song_id": {
+                    "maximum": 18446744073709551615,
+                    "minimum": 0,
+                    "type": "integer",
+                    "x-ncm-name": "songId"
+                  }
+                },
+                "required": [
+                  "song_id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {},
+                    "result": {}
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "NCM upstream JSON"
+          }
+        },
+        "summary": "获取指定歌曲的音乐百科摘要。返回对象的 `blocks` 列出本页内容。",
+        "tags": [
+          "song"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "anonymous",
+          "envelope": "eapi",
+          "kind": "json",
+          "path": "/api/song/play/about/block/page",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
     "/user/account": {
       "post": {
         "operationId": "user_account",
@@ -676,7 +1036,7 @@
               }
             }
           },
-          "required": true
+          "required": false
         },
         "responses": {
           "200": {
@@ -707,6 +1067,56 @@
           "envelope": "weapi",
           "kind": "json",
           "path": "/api/nuser/account/get",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
+    "/user/level": {
+      "post": {
+        "operationId": "user_level",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {},
+                "required": [],
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {},
+                    "result": {}
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "NCM upstream JSON"
+          }
+        },
+        "summary": "获取当前登录用户的等级、登录天数、听歌次数和升到下一等级的进度。",
+        "tags": [
+          "user"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "authenticated",
+          "envelope": "weapi",
+          "kind": "json",
+          "path": "/api/user/level",
           "platforms": [
             "pc"
           ]

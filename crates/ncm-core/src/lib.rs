@@ -1,22 +1,10 @@
 //! Transport-agnostic pipeline for the NetEase Cloud Music (NCM) private API.
 //!
-//! The layering is deliberate:
-//!
-//! ```text
-//! generated builder  (params, setters)
-//!        |
-//!        v
-//!   CallSpec          (params + metadata + envelope override)
-//!        |
-//!        v
-//!   Envelope          (host + prefix + body + headers + decoding)
-//!        |
-//!        v
-//!   Transport         (bytes in, bytes out; no cookies, no redirects)
-//! ```
-//!
-//! Everything above `Transport` is protocol semantics and is owned by this
-//! crate; everything below it is I/O and is owned by the caller.
+//! Generated builders and [raw calls](Client::raw) supply a [`CallSpec`].
+//! Core seals the request for its platform and session, delegates HTTP I/O to
+//! [`Transport`], applies response cookies and decodes the response. Both entry
+//! points share the same handshake, retry and session consistency rules.
+//! Endpoint-specific fields and credential updates belong to the caller.
 
 use std::future::Future;
 use std::pin::Pin;
@@ -32,7 +20,9 @@ pub mod types;
 mod util;
 
 pub use builder::{DynRequestBuilder, RequestBuilder};
-pub use client::{ApiResponse, Client, ClientBuilder, ClientHandle, DecodedResponse, RawCall};
+pub use client::{
+    ApiResponse, Client, ClientBuilder, ClientHandle, DecodedResponse, RawCall, RequestSession,
+};
 pub use envelope::{CallContext, DecodedBody, Envelope, EnvelopeRef};
 pub use error::Error;
 pub use session::{Session, XeapiState};

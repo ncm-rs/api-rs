@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde::Deserialize;
+use serde_json::Value;
 
 #[derive(Debug)]
 pub struct Spec {
@@ -103,7 +104,7 @@ pub struct Api {
     pub response: Option<Response>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Param {
     /// Our name; becomes the Rust field/setter (snake_cased).
@@ -111,17 +112,29 @@ pub struct Param {
     /// NCM's name on the wire. Defaults to `name` when omitted.
     #[serde(default)]
     pub wire: Option<String>,
+    #[serde(default)]
+    pub wire_type: WireType,
     pub ty: String,
-    /// How the value is serialized: `scalar` / `csv` / `json_array`.
+    /// Wire encoding, including the item key for `json_object_array:<key>`.
     #[serde(default)]
     pub encoding: Option<String>,
     #[serde(default)]
     pub required: bool,
     /// Literal value sent when an optional parameter is not set.
     #[serde(default)]
-    pub default: Option<String>,
+    pub default: Option<Value>,
     #[serde(default)]
     pub doc: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum WireType {
+    #[default]
+    String,
+    Integer,
+    Boolean,
+    Json,
 }
 
 #[derive(Debug, Deserialize)]
@@ -136,6 +149,87 @@ pub struct Response {
 impl Param {
     pub fn wire_name(&self) -> &str {
         self.wire.as_deref().unwrap_or(&self.name)
+    }
+
+    /// Decode the wire default into the type accepted by the public API.
+    pub fn input_default(&self, ty: &Ty, encoding: &Encoding) -> Result<Option<Value>, String> {
+        let Some(default) = &self.default else {
+            return Ok(None);
+        };
+        let text = || default.as_str().ok_or("expected a string default");
+        let value = match (ty, self.wire_type) {
+            (Ty::U64List | Ty::StringList, _) => encoding.list_default(text()?, ty)?,
+            (_, WireType::Integer) => {
+                let number = default
+                    .as_u64()
+                    .ok_or("expected an unsigned integer default")?;
+                if matches!(ty, Ty::Enum(_)) {
+                    Value::String(number.to_string())
+                } else {
+                    Value::from(number)
+                }
+            }
+            (_, WireType::Boolean) => {
+                Value::Bool(default.as_bool().ok_or("expected a boolean default")?)
+            }
+            (_, WireType::Json) => default.clone(),
+            (Ty::U64, WireType::String) => {
+                Value::from(text()?.parse::<u64>().map_err(|err| err.to_string())?)
+            }
+            (Ty::Bool, WireType::String) => {
+                Value::Bool(text()?.parse::<bool>().map_err(|err| err.to_string())?)
+            }
+            (Ty::Json, WireType::String) => {
+                serde_json::from_str(text()?).map_err(|err| err.to_string())?
+            }
+            (Ty::String | Ty::Enum(_), WireType::String) => Value::from(text()?),
+        };
+        Ok(Some(value))
+    }
+
+    fn validate_wire(
+        &self,
+        ty: &Ty,
+        encoding: &Encoding,
+        def: Option<&EnumDef>,
+    ) -> Result<(), String> {
+        match (self.wire_type, ty, encoding) {
+            (WireType::String, _, _)
+            | (WireType::Integer, Ty::U64 | Ty::Enum(_), Encoding::Scalar)
+            | (WireType::Boolean, Ty::Bool, Encoding::Scalar)
+            | (WireType::Json, Ty::Json, Encoding::Scalar) => {}
+            _ => {
+                return Err(format!(
+                    "wire_type {:?} cannot encode {ty:?} with {encoding:?}",
+                    self.wire_type
+                ));
+            }
+        }
+        if self.required && self.default.is_some() {
+            return Err("only optional parameters can have a default".into());
+        }
+        let default = self.input_default(ty, encoding)?;
+        if let Some(def) = def {
+            for variant in &def.variants {
+                if self.wire_type == WireType::Integer
+                    && serde_json::from_str::<u64>(&variant.wire).is_err()
+                {
+                    return Err(format!(
+                        "{}::{} has a non-integer wire value {:?}",
+                        def.name, variant.name, variant.wire
+                    ));
+                }
+            }
+            if let Some(Value::String(default)) = default
+                && !def.variants.iter().any(|variant| variant.wire == default)
+            {
+                return Err(format!(
+                    "default {default:?} is not a value of {}",
+                    def.name
+                ));
+            }
+        }
+        Ok(())
     }
 }
 
@@ -192,21 +286,9 @@ impl Api {
             .map(|param| {
                 let ty = Ty::parse(&param.ty)?;
                 let encoding = Encoding::parse(param.encoding.as_deref(), &ty)?;
-                Ok((clone_param(param), encoding, ty))
+                Ok((param.clone(), encoding, ty))
             })
             .collect()
-    }
-}
-
-fn clone_param(param: &Param) -> Param {
-    Param {
-        name: param.name.clone(),
-        wire: param.wire.clone(),
-        ty: param.ty.clone(),
-        encoding: param.encoding.clone(),
-        required: param.required,
-        default: param.default.clone(),
-        doc: param.doc.clone(),
     }
 }
 
@@ -262,14 +344,58 @@ impl Ty {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Encoding {
     Scalar,
     Csv,
     JsonArray,
+    JsonObjectArray(String),
 }
 
 impl Encoding {
+    fn list_default(&self, text: &str, ty: &Ty) -> Result<Value, String> {
+        let mut items: Vec<Value> = match self {
+            Encoding::Csv if text.is_empty() => return Ok(Value::Array(Vec::new())),
+            Encoding::Csv => {
+                let mut items = Vec::new();
+                for (index, field) in text.split(',').enumerate() {
+                    let item = if *ty == Ty::U64List {
+                        let number = field.trim().parse::<u64>().map_err(|_| {
+                            format!("list default item {index} must be an unsigned integer")
+                        })?;
+                        Value::from(number)
+                    } else {
+                        Value::from(field)
+                    };
+                    items.push(item);
+                }
+                return Ok(Value::Array(items));
+            }
+            Encoding::JsonArray | Encoding::JsonObjectArray(_) => serde_json::from_str(text)
+                .map_err(|err| format!("invalid JSON array default: {err}"))?,
+            Encoding::Scalar => return Err("scalar encoding cannot decode a list default".into()),
+        };
+        for (index, item) in items.iter_mut().enumerate() {
+            if let Encoding::JsonObjectArray(key) = self {
+                *item = item.as_object_mut()
+                    .filter(|object| object.len() == 1)
+                    .and_then(|object| object.remove(key))
+                    .ok_or_else(|| format!("list default item {index} must be an object with the single key {key:?}"))?;
+            }
+            let valid = match ty {
+                Ty::U64List => item.is_u64(),
+                Ty::StringList => item.is_string(),
+                _ => false,
+            };
+            if !valid {
+                return Err(format!(
+                    "list default item {index} has the wrong type for {ty:?}"
+                ));
+            }
+        }
+        Ok(Value::Array(items))
+    }
+
     pub fn parse(raw: Option<&str>, ty: &Ty) -> Result<Self, String> {
         let default = if ty.is_list() {
             Encoding::Csv
@@ -278,10 +404,24 @@ impl Encoding {
         };
         match raw {
             None => Ok(default),
+            Some("scalar") if ty.is_list() => {
+                Err("scalar encoding requires a scalar parameter".into())
+            }
             Some("scalar") => Ok(Encoding::Scalar),
+            Some(encoding @ ("csv" | "json_array")) if !ty.is_list() => {
+                Err(format!("{encoding} encoding requires a list"))
+            }
             Some("csv") => Ok(Encoding::Csv),
             Some("json_array") => Ok(Encoding::JsonArray),
-            Some(other) => Err(format!("unknown encoding {other:?}")),
+            Some(other) => {
+                let Some(key) = other.strip_prefix("json_object_array:") else {
+                    return Err(format!("unknown encoding {other:?}"));
+                };
+                if !ty.is_list() || key.trim().is_empty() {
+                    return Err("json_object_array requires a list and a non-empty item key".into());
+                }
+                Ok(Encoding::JsonObjectArray(key.to_owned()))
+            }
         }
     }
 }
@@ -334,15 +474,19 @@ impl Spec {
                     return Err(format!("{}: unknown platform {platform}", api.id));
                 }
             }
-            api.typed_params()?;
             let mut seen = std::collections::BTreeSet::new();
-            for param in &api.param {
-                let ty = Ty::parse(&param.ty)?;
-                if let Ty::Enum(name) = &ty
-                    && !self.enums.contains_key(name)
-                {
-                    return Err(format!("{}: unknown enum {name}", api.id));
-                }
+            for (param, encoding, ty) in api.typed_params()? {
+                let def = match &ty {
+                    Ty::Enum(name) => Some(
+                        self.enums
+                            .get(name)
+                            .ok_or_else(|| format!("{}: unknown enum {name}", api.id))?,
+                    ),
+                    _ => None,
+                };
+                param
+                    .validate_wire(&ty, &encoding, def)
+                    .map_err(|error| format!("{}: param {}: {error}", api.id, param.name))?;
                 if param.wire.as_deref() == Some("") {
                     return Err(format!(
                         "{}: param {} has empty wire name",
@@ -466,4 +610,194 @@ pub fn to_pascal(input: &str) -> String {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn native_wire_types_require_matching_setter_types_and_defaults() {
+        for (ty, wire_type, default, expected) in [
+            ("u64", "integer", "0", json!(0)),
+            ("bool", "boolean", "false", json!(false)),
+            (
+                "json",
+                "json",
+                "{ flags = [true, false] }",
+                json!({ "flags": [true, false] }),
+            ),
+            ("u64", "string", "'37'", json!(37)),
+        ] {
+            let input =
+                format!("name = 'p'\nty = '{ty}'\nwire_type = '{wire_type}'\ndefault = {default}");
+            let param: Param = toml::from_str(&input).unwrap();
+            let ty = Ty::parse(&param.ty).unwrap();
+            param.validate_wire(&ty, &Encoding::Scalar, None).unwrap();
+            assert_eq!(
+                param.input_default(&ty, &Encoding::Scalar).unwrap(),
+                Some(expected)
+            );
+        }
+
+        let mut number: Param =
+            toml::from_str("name = 'limit'\nty = 'u64'\nwire_type = 'integer'").unwrap();
+        assert!(
+            number
+                .validate_wire(&Ty::Bool, &Encoding::Scalar, None)
+                .is_err()
+        );
+        assert!(
+            number
+                .validate_wire(&Ty::U64List, &Encoding::JsonArray, None)
+                .is_err()
+        );
+        number.default = Some(json!("30"));
+        assert!(
+            number
+                .validate_wire(&Ty::U64, &Encoding::Scalar, None)
+                .is_err()
+        );
+        number.default = Some(json!(30));
+        number.required = true;
+        assert!(
+            number
+                .validate_wire(&Ty::U64, &Encoding::Scalar, None)
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn list_defaults_preserve_order_types_and_empty_csv() {
+        for (ty, encoding, wire, expected) in [
+            (Ty::U64List, Encoding::Csv, "", json!([])),
+            (Ty::StringList, Encoding::Csv, "", json!([])),
+            (Ty::U64List, Encoding::Csv, "9, 4,9", json!([9, 4, 9])),
+            (
+                Ty::StringList,
+                Encoding::Csv,
+                "a,, b",
+                json!(["a", "", " b"]),
+            ),
+            (
+                Ty::U64List,
+                Encoding::JsonArray,
+                "[18446744073709551615,0]",
+                json!([u64::MAX, 0]),
+            ),
+            (
+                Ty::StringList,
+                Encoding::JsonArray,
+                r#"["a,b","9"]"#,
+                json!(["a,b", "9"]),
+            ),
+            (
+                Ty::U64List,
+                Encoding::JsonObjectArray("id".into()),
+                r#"[{"id":9},{"id":9}]"#,
+                json!([9, 9]),
+            ),
+            (
+                Ty::StringList,
+                Encoding::JsonObjectArray("key".into()),
+                r#"[{"key":"9"}]"#,
+                json!(["9"]),
+            ),
+        ] {
+            assert_eq!(encoding.list_default(wire, &ty).unwrap(), expected);
+        }
+        for (ty, encoding, invalid) in [
+            (Ty::U64List, Encoding::Csv, "1,-2"),
+            (Ty::U64List, Encoding::JsonArray, "["),
+            (Ty::U64List, Encoding::JsonArray, r#"["1"]"#),
+            (Ty::StringList, Encoding::JsonArray, "[1]"),
+            (
+                Ty::StringList,
+                Encoding::JsonObjectArray("k".into()),
+                r#"[{"k":"ok","extra":1}]"#,
+            ),
+            (
+                Ty::U64List,
+                Encoding::JsonObjectArray("id".into()),
+                r#"[{"id":false}]"#,
+            ),
+        ] {
+            assert!(encoding.list_default(invalid, &ty).is_err(), "{invalid}");
+        }
+    }
+
+    #[test]
+    fn invalid_list_defaults_report_the_endpoint_and_parameter() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let mut spec = load(&root).unwrap();
+        let detail = spec
+            .api
+            .iter_mut()
+            .find(|api| api.id == "song.detail")
+            .unwrap();
+        let ids = detail
+            .param
+            .iter_mut()
+            .find(|param| param.name == "ids")
+            .unwrap();
+        ids.required = false;
+        ids.default = Some(json!(r#"[{"wrong":9}]"#));
+        assert_eq!(
+            spec.validate().unwrap_err(),
+            "song.detail: param ids: list default item 0 must be an object with the single key \"id\""
+        );
+    }
+
+    #[test]
+    fn integer_wire_enums_require_numeric_codes_and_declared_defaults() {
+        let mut param: Param =
+            toml::from_str("name = 'kind'\nty = 'enum:Kind'\nwire_type = 'integer'\ndefault = 1")
+                .unwrap();
+        let ty = Ty::parse(&param.ty).unwrap();
+        let mut def = EnumDef {
+            name: "Kind".into(),
+            doc: None,
+            variants: vec![EnumVariant {
+                name: "First".into(),
+                wire: "1".into(),
+                doc: None,
+            }],
+        };
+        param
+            .validate_wire(&ty, &Encoding::Scalar, Some(&def))
+            .unwrap();
+        assert_eq!(
+            param.input_default(&ty, &Encoding::Scalar).unwrap(),
+            Some(json!("1"))
+        );
+        param.default = Some(json!(2));
+        assert!(
+            param
+                .validate_wire(&ty, &Encoding::Scalar, Some(&def))
+                .is_err()
+        );
+        param.default = None;
+        def.variants[0].wire = "first".into();
+        assert!(
+            param
+                .validate_wire(&ty, &Encoding::Scalar, Some(&def))
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn object_array_encoding_requires_a_list_and_an_item_key() {
+        for ty in [Ty::U64List, Ty::StringList] {
+            assert_eq!(
+                Encoding::parse(Some("json_object_array:trackId"), &ty).unwrap(),
+                Encoding::JsonObjectArray("trackId".into())
+            );
+        }
+        assert!(Encoding::parse(Some("json_object_array:"), &Ty::U64List).is_err());
+        assert!(Encoding::parse(Some("json_object_array:id"), &Ty::U64).is_err());
+        assert!(Encoding::parse(Some("json_array"), &Ty::Bool).is_err());
+        assert!(Encoding::parse(Some("csv"), &Ty::String).is_err());
+        assert!(Encoding::parse(Some("scalar"), &Ty::U64List).is_err());
+    }
 }

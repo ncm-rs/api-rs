@@ -25,20 +25,30 @@ impl RequestParams for CommentAddParams {
         let mut params = ParamsMap::new();
         {
             let value = &self.resource_type;
-            params.insert("type".to_string(), value.to_string());
+            params.insert(
+                "type".to_string(),
+                serde_json::Value::String(value.to_string()),
+            );
         }
         {
             let value = &self.resource_id;
-            params.insert("id".to_string(), value.to_string());
+            params.insert(
+                "id".to_string(),
+                serde_json::Value::String(value.to_string()),
+            );
         }
         {
             let value = &self.content;
-            params.insert("content".to_string(), value.clone());
+            params.insert(
+                "content".to_string(),
+                serde_json::Value::String(value.clone()),
+            );
         }
         Ok(params)
     }
 }
-/// 发送一条评论；需要易盾 token（v3）。
+/** 发送评论需要登录态和易盾 v3 token。`code = 200` 表示发送成功。响应只含 `{"code":200}` 时，Rust 的 `into_optional_result()` 返回 `Ok(None)`，FFI 返回 JSON 文本 `null`。
+有业务数据时，优先返回 `data`，其次返回 `result`。两者都省略时，顶层业务字段作为一个对象返回。业务码为 `301` 时需要重新登录。*/
 #[derive(Clone)]
 pub struct CommentAdd<
     const RESOURCE_TYPE_SET: bool = false,

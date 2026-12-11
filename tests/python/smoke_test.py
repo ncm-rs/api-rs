@@ -22,10 +22,41 @@ sys.path.insert(0, str(BINDINGS))
 import ncm_ffi  # noqa: E402
 
 
+COMMENT_PATH = "/xeapi/resource/comments/add"
+# xeapi response bodies are AES-128-ECB ciphertext with PKCS#7 padding.
+COMMENT_REPLIES = (
+    # {"code":200}
+    bytes.fromhex("51b05e35c69b2f9ff4967735ded68881"),
+    # {"code":200,"comment":{"id":17}}
+    bytes.fromhex(
+        "54bc03542836a3c4a54cec117d8a86f150fb8ad01051a21e8e62641bee698081"
+        "6aa3b102fbe7296ab0db9ea5c46ad12b"
+    ),
+    # {"code":200,"data":{"id":18}}
+    bytes.fromhex("dcc52b3013e9b66c038f8e027e580ece981f62137be09383885813d8a1874f5c"),
+    # {"code":301,"msg":"need login"}
+    bytes.fromhex("c529d4549ee481fdb24c00ef7531a4657edecc0a01a3519a67e915fa54a8e8ab"),
+)
+DYNAMIC_COVER_PATH = "/eapi/songplay/dynamic-cover"
+DATA_ROUTES = {
+    "/eapi/song/music/detail/get": ("song_music_detail", (9,)),
+    DYNAMIC_COVER_PATH: ("song_dynamic_cover", (9,)),
+    "/eapi/song/play/about/block/page": ("song_wiki_summary", (9,)),
+    "/eapi/playlist/catalogue": ("playlist_catlist", ()),
+    "/weapi/playlist/hottags": ("playlist_hot", ()),
+    "/weapi/user/level": ("user_level", ()),
+}
+
+
 class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802
         length = int(self.headers.get("Content-Length", "0"))
         payload = self.rfile.read(length)
+        if self.path == COMMENT_PATH:
+            assert payload.startswith(b"C=") and b"&S=" in payload and b"&R=" in payload
+            assert self.headers.get("X-antiCheatToken") == "fixture"
+            self.send_body(next(self.server.comment_replies), "application/octet-stream")
+            return
         assert self.path.startswith(("/eapi/", "/weapi/")), self.path
         assert b"params=" in payload, payload[:80]
 
@@ -45,14 +76,26 @@ class Handler(BaseHTTPRequestHandler):
                     }
                 ],
             }
+        elif self.path == "/weapi/v3/song/detail":
+            body = {
+                "code": 200,
+                "songs": [{"id": 9}, {"id": 4}, {"id": 9}],
+                "privileges": [{"id": 4, "fee": 0}],
+            }
+        elif self.path == DYNAMIC_COVER_PATH:
+            body = next(self.server.cover_replies)
+        elif self.path in DATA_ROUTES:
+            body = {"code": 200, "data": {"fixturePath": self.path}}
         elif self.path in ("/eapi/nuser/account/get", "/weapi/nuser/account/get"):
             body = {"code": 301, "msg": "need login"}
         else:
             body = {"code": 404, "msg": "not found"}
 
-        raw = json.dumps(body).encode()
+        self.send_body(json.dumps(body).encode(), "application/json")
+
+    def send_body(self, raw: bytes, content_type: str) -> None:
         self.send_response(200)  # HTTP is always 200; body.code is the judge
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(raw)))
         self.end_headers()
         self.wfile.write(raw)
@@ -61,14 +104,44 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
+async def check_comment_add(client) -> None:
+    state = json.loads(client.new_session().to_json())
+    state["cookies"]["MUSIC_U"] = "fixture-user"
+    state["xeapi"] = {
+        "server_key": {"public_key": [7] * 32, "version": "fixture", "sk": "fixture"},
+    }
+    session = ncm_ffi.NcmSession.from_json(json.dumps(state).encode())
+    args = ncm_ffi.CommentAddArgs(
+        resource_type=2, id=17, content="fixture", anti_cheat_token="fixture"
+    )
+
+    for expected in (None, {"comment": {"id": 17}}, {"id": 18}):
+        value = await client.comment_add(session, args)
+        assert isinstance(value, str) and json.loads(value) == expected, (value, expected)
+    try:
+        await client.comment_add(session, args)
+    except ncm_ffi.FfiError.Api as error:
+        assert error.code == 301, error
+    else:
+        raise AssertionError("expected FfiError.Api for a rejected comment")
+
+
 async def main() -> None:
     server = HTTPServer(("127.0.0.1", 0), Handler)
+    server.comment_replies = iter(COMMENT_REPLIES)
+    server.cover_replies = iter((
+        {"code": 200, "data": {"fixturePath": DYNAMIC_COVER_PATH}},
+        {"code": 200, "data": None},
+        {"code": 200},
+        {"code": 301, "data": None, "msg": "need login"},
+    ))
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     base = f"http://127.0.0.1:{server.server_port}"
 
     try:
         client = ncm_ffi.NcmClient.with_base_url("pc", base)
+        await check_comment_add(client)
         session = client.new_session()
         assert len(session.device_id()) == 52, session.device_id()
 
@@ -79,6 +152,26 @@ async def main() -> None:
         assert items[0].encode_type == "flac"
         assert items[0].free_trial_info is None
         print("song_url ->", items[0])
+
+        ids = [9, 4, 9]
+        details = json.loads(await client.song_detail(session, ids))
+        assert details == {
+            "songs": [{"id": song_id} for song_id in ids],
+            "privileges": [{"id": 4, "fee": 0}],
+        }, details
+
+        for path, (name, args) in DATA_ROUTES.items():
+            payload = json.loads(await getattr(client, name)(session, *args))
+            assert payload == {"fixturePath": path}, (name, payload)
+
+        assert json.loads(await client.song_dynamic_cover(session, 10)) is None
+        assert json.loads(await client.song_dynamic_cover(session, 11)) is None
+        try:
+            await client.song_dynamic_cover(session, 12)
+        except ncm_ffi.FfiError as error:
+            assert "301" in str(error), error
+        else:
+            raise AssertionError("expected FfiError for a failed dynamic cover request")
 
         try:
             await client.user_account(session)

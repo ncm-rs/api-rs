@@ -16,9 +16,9 @@ pub struct SearchGetParams {
 
     NCM 参数名: `type`*/
     pub search_type: SearchType,
-    /// 分页大小
+    /// 每页结果数，默认 `30`。
     pub limit: Option<u64>,
-    /// 偏移
+    /// 跳过的结果数，默认 `0`。
     pub offset: Option<u64>,
 }
 impl RequestParams for SearchGetParams {
@@ -27,17 +27,30 @@ impl RequestParams for SearchGetParams {
         let mut params = ParamsMap::new();
         {
             let value = &self.keyword;
-            params.insert("s".to_string(), value.clone());
+            params.insert("s".to_string(), serde_json::Value::String(value.clone()));
         }
         {
             let value = &self.search_type;
-            params.insert("type".to_string(), value.as_str().to_string());
+            params.insert(
+                "type".to_string(),
+                serde_json::Value::from(serde_json::from_str::<u64>(value.as_str())?),
+            );
         }
-        if let Some(value) = &self.limit {
-            params.insert("limit".to_string(), value.to_string());
+        match &self.limit {
+            Some(value) => {
+                params.insert("limit".to_string(), serde_json::Value::from(*value));
+            }
+            None => {
+                params.insert("limit".to_string(), serde_json::Value::from(30u64));
+            }
         }
-        if let Some(value) = &self.offset {
-            params.insert("offset".to_string(), value.to_string());
+        match &self.offset {
+            Some(value) => {
+                params.insert("offset".to_string(), serde_json::Value::from(*value));
+            }
+            None => {
+                params.insert("offset".to_string(), serde_json::Value::from(0u64));
+            }
         }
         Ok(params)
     }
@@ -67,12 +80,12 @@ impl<const KEYWORD_SET: bool, const SEARCH_TYPE_SET: bool> SearchGet<KEYWORD_SET
     pub fn params(&self) -> &SearchGetParams {
         &self.params
     }
-    /// 分页大小 （可选）
+    /// 每页结果数，默认 `30`。 （可选）
     pub fn limit(mut self, value: u64) -> Self {
         self.params.limit = Some(value);
         self
     }
-    /// 偏移 （可选）
+    /// 跳过的结果数，默认 `0`。 （可选）
     pub fn offset(mut self, value: u64) -> Self {
         self.params.offset = Some(value);
         self

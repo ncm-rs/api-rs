@@ -7,7 +7,7 @@ use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 use serde_json::{Value, json};
 
-use crate::ir::{Api, Encoding, Model, Spec, Ty, to_snake};
+use crate::ir::{Api, Encoding, Model, Spec, Ty, WireType, to_snake};
 
 pub struct GeneratedFile {
     pub path: PathBuf,
@@ -178,7 +178,14 @@ reqwest-transport = ["ncm-core/reqwest-transport"]
 tokio = {{ version = "1", features = ["macros", "rt-multi-thread"] }}
 bytes = "1"
 ncm-crypto = {{ path = "../ncm-crypto" }}
-ncm-transport-reqwest = {{ path = "../ncm-transport-reqwest" }}
+
+[[example]]
+name = "real_search"
+required-features = ["api-search", "reqwest-transport"]
+
+[[example]]
+name = "real_song_url_v1"
+required-features = ["api-song", "reqwest-transport"]
 "#
         ),
     ));
@@ -426,7 +433,7 @@ fn api_tokens(api: &Api) -> Result<TokenStream, String> {
 
     let encode_stmts = params
         .iter()
-        .map(|(param, wire, ty)| encode_stmt(param, *wire, ty))
+        .map(|(param, encoding, ty)| encode_stmt(param, encoding, ty))
         .collect::<Vec<_>>();
 
     let required: Vec<(&crate::ir::Param, &Ty)> = params
@@ -742,10 +749,10 @@ fn platform_expr(name: &str) -> Result<syn::Expr, String> {
         .map_err(|error| format!("bad platform {name:?}: {error}"))
 }
 
-fn encode_stmt(param: &crate::ir::Param, encoding: Encoding, ty: &Ty) -> TokenStream {
+fn encode_stmt(param: &crate::ir::Param, encoding: &Encoding, ty: &Ty) -> TokenStream {
     let field = format_ident!("{}", to_snake(&param.name));
     let wire_name = param.wire_name();
-    let expr = encode_expr(ty, encoding);
+    let expr = encode_expr(ty, encoding, param.wire_type);
     if param.required {
         quote! {
             {
@@ -754,13 +761,14 @@ fn encode_stmt(param: &crate::ir::Param, encoding: Encoding, ty: &Ty) -> TokenSt
             }
         }
     } else if let Some(default) = &param.default {
+        let default = default_value(default);
         quote! {
             match &self.#field {
                 Some(value) => {
                     params.insert(#wire_name.to_string(), #expr);
                 }
                 None => {
-                    params.insert(#wire_name.to_string(), #default.to_string());
+                    params.insert(#wire_name.to_string(), #default);
                 }
             }
         }
@@ -773,20 +781,50 @@ fn encode_stmt(param: &crate::ir::Param, encoding: Encoding, ty: &Ty) -> TokenSt
     }
 }
 
-fn encode_expr(ty: &Ty, encoding: Encoding) -> TokenStream {
-    match (ty, encoding) {
-        (Ty::U64, _) => quote! { value.to_string() },
+fn default_value(value: &Value) -> TokenStream {
+    if let Some(number) = value.as_u64() {
+        quote! { serde_json::Value::from(#number) }
+    } else if let Value::Bool(boolean) = value {
+        quote! { serde_json::Value::from(#boolean) }
+    } else if let Value::String(text) = value {
+        quote! { serde_json::Value::from(#text) }
+    } else {
+        let json = value.to_string();
+        quote! { serde_json::from_str(#json)? }
+    }
+}
+
+fn encode_expr(ty: &Ty, encoding: &Encoding, wire_type: WireType) -> TokenStream {
+    match wire_type {
+        WireType::Integer if matches!(ty, Ty::Enum(_)) => {
+            return quote! { serde_json::Value::from(serde_json::from_str::<u64>(value.as_str())?) };
+        }
+        WireType::Integer | WireType::Boolean => return quote! { serde_json::Value::from(*value) },
+        WireType::Json => return quote! { value.clone() },
+        WireType::String => {}
+    }
+    let text = match (ty, encoding) {
+        (Ty::U64 | Ty::Bool, _) => quote! { value.to_string() },
         (Ty::String, _) => quote! { value.clone() },
-        (Ty::Bool, _) => quote! { if *value { "true".to_string() } else { "false".to_string() } },
         (Ty::Enum(_), _) => quote! { value.as_str().to_string() },
         (Ty::Json, _) => quote! { serde_json::to_string(value)? },
+        (Ty::U64List | Ty::StringList, Encoding::JsonObjectArray(key)) => quote! {{
+            #[derive(serde::Serialize)]
+            struct Item<T> {
+                #[serde(rename = #key)]
+                item: T,
+            }
+            let items: Vec<_> = value.iter().map(|item| Item { item }).collect();
+            serde_json::to_string(&items)?
+        }},
         (Ty::U64List, Encoding::Csv) => {
             quote! { value.iter().map(|v| v.to_string()).collect::<Vec<_>>().join(",") }
         }
         (Ty::U64List, _) => quote! { serde_json::to_string(value)? },
         (Ty::StringList, Encoding::Csv) => quote! { value.join(",") },
         (Ty::StringList, _) => quote! { serde_json::to_string(value)? },
-    }
+    };
+    quote! { serde_json::Value::String(#text) }
 }
 
 fn openapi(spec: &Spec) -> Result<String, String> {
@@ -795,9 +833,11 @@ fn openapi(spec: &Spec) -> Result<String, String> {
         let route = api.alias.clone().unwrap_or_else(|| api.path.clone());
         let mut properties = serde_json::Map::new();
         let mut required = Vec::new();
-        for param in &api.param {
-            let ty = Ty::parse(&param.ty)?;
+        for (param, encoding, ty) in api.typed_params()? {
             let mut schema = schema_for(&ty, spec)?;
+            if let Some(default) = param.input_default(&ty, &encoding)? {
+                schema["default"] = default;
+            }
             if param.wire_name() != param.name {
                 schema["x-ncm-name"] = json!(param.wire_name());
             }
@@ -807,6 +847,7 @@ fn openapi(spec: &Spec) -> Result<String, String> {
             }
         }
 
+        let body_required = !required.is_empty();
         let body_schema = json!({
             "type": "object",
             "properties": properties,
@@ -833,7 +874,7 @@ fn openapi(spec: &Spec) -> Result<String, String> {
             "summary": api.doc.clone().unwrap_or_default(),
             "operationId": api.module(),
             "requestBody": {
-                "required": true,
+                "required": body_required,
                 "content": { "application/json": { "schema": body_schema } }
             },
             "responses": {
@@ -899,13 +940,11 @@ fn openapi(spec: &Spec) -> Result<String, String> {
 
 fn schema_for(ty: &Ty, spec: &Spec) -> Result<Value, String> {
     Ok(match ty {
-        Ty::U64 => json!({ "type": "integer", "format": "int64" }),
+        Ty::U64 => u64_schema(),
         Ty::String => json!({ "type": "string" }),
         Ty::Bool => json!({ "type": "boolean" }),
         Ty::Json => json!({}),
-        Ty::U64List => {
-            json!({ "type": "array", "items": { "type": "integer", "format": "int64" } })
-        }
+        Ty::U64List => json!({ "type": "array", "items": u64_schema() }),
         Ty::StringList => json!({ "type": "array", "items": { "type": "string" } }),
         Ty::Enum(name) => {
             let def = spec
@@ -918,6 +957,10 @@ fn schema_for(ty: &Ty, spec: &Spec) -> Result<Value, String> {
             })
         }
     })
+}
+
+fn u64_schema() -> Value {
+    json!({ "type": "integer", "minimum": 0, "maximum": u64::MAX })
 }
 
 fn model_schema(model: &Model, spec: &Spec) -> Result<Value, String> {
@@ -946,11 +989,70 @@ fn model_schema(model: &Model, spec: &Spec) -> Result<Value, String> {
 mod tests {
     use super::*;
 
-    #[test]
-    fn song_url_model_accepts_null_urls() {
+    fn openapi_document() -> Value {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let spec = crate::ir::load(&root).unwrap();
+        serde_json::from_str(&openapi(&spec).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn openapi_reports_the_public_input_types_and_defaults() {
+        let document = openapi_document();
+        let body = &document["paths"]["/search"]["post"]["requestBody"];
+        assert_eq!(body["required"], true);
+        assert_eq!(
+            document["paths"]["/playlist/hot"]["post"]["requestBody"]["required"],
+            false
+        );
+        let input = &body["content"]["application/json"]["schema"];
+        assert_eq!(input["required"], json!(["keyword", "search_type"]));
+        assert_eq!(input["properties"]["search_type"]["type"], "string");
+        assert_eq!(input["properties"]["limit"]["default"], 30);
+        assert_eq!(input["properties"]["offset"]["default"], 0);
+    }
+
+    #[test]
+    fn openapi_decodes_object_array_defaults_into_public_ids() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let mut spec = crate::ir::load(&root).unwrap();
+        let song = spec
+            .api
+            .iter_mut()
+            .find(|api| api.id == "song.detail")
+            .unwrap();
+        let ids = song
+            .param
+            .iter_mut()
+            .find(|param| param.name == "ids")
+            .unwrap();
+        ids.required = false;
+        ids.default = Some(json!(r#"[ {"id":18446744073709551615}, {"id":9} ]"#));
+        spec.validate().unwrap();
         let document: Value = serde_json::from_str(&openapi(&spec).unwrap()).unwrap();
+        let schema = &document["paths"]["/song/detail"]["post"]["requestBody"]["content"]["application/json"]
+            ["schema"];
+        assert_eq!(schema["properties"]["ids"]["default"], json!([u64::MAX, 9]));
+    }
+
+    #[test]
+    fn openapi_preserves_unsigned_integer_bounds_in_requests_and_responses() {
+        let document = openapi_document();
+        let integer = json!({ "type": "integer", "minimum": 0, "maximum": u64::MAX });
+        let playlist = &document["paths"]["/playlist/detail"]["post"]["requestBody"]["content"]["application/json"]
+            ["schema"];
+        let mut playlist_id = integer.clone();
+        playlist_id["x-ncm-name"] = json!("id");
+        assert_eq!(playlist["properties"]["playlist_id"], playlist_id);
+        let song = &document["paths"]["/song/detail"]["post"]["requestBody"]["content"]["application/json"]
+            ["schema"];
+        assert_eq!(song["properties"]["ids"]["items"], integer);
+        let response = &document["components"]["schemas"]["SongUrlItem"];
+        assert_eq!(response["properties"]["id"], integer);
+    }
+
+    #[test]
+    fn song_url_model_accepts_null_urls() {
+        let document = openapi_document();
         let schema = &document["components"]["schemas"]["SongUrlItem"];
         assert_eq!(schema["required"], json!(["id"]));
         assert_eq!(

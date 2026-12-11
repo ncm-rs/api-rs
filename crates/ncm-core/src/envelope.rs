@@ -215,9 +215,11 @@ impl Envelope for WeapiEnvelope {
                 .unwrap_or_default()
                 .into(),
         );
-        for (k, v) in &spec.params {
-            data.insert(k.clone(), serde_json::Value::String(v.clone()));
-        }
+        data.extend(
+            spec.params
+                .iter()
+                .map(|(key, value)| (key.clone(), value.clone())),
+        );
         let json = serde_json::to_string(&data)?;
         let sealed = weapi_seal_with_key(&json, &random_secret_key(ctx))?;
 
@@ -296,9 +298,11 @@ impl Envelope for EapiEnvelope {
     fn seal(&self, spec: &CallSpec, ctx: &CallContext<'_>) -> Result<Request<Bytes>, Error> {
         let mut data = serde_json::Map::new();
         data.insert("header".into(), self.header_json(ctx));
-        for (k, v) in &spec.params {
-            data.insert(k.clone(), serde_json::Value::String(v.clone()));
-        }
+        data.extend(
+            spec.params
+                .iter()
+                .map(|(key, value)| (key.clone(), value.clone())),
+        );
         let json = serde_json::to_string(&data)?;
         let params = eapi_seal(&spec.path, &json)?;
 

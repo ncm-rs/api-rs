@@ -4,17 +4,28 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Multi-step NCM flows that do not fit a single request builder"
+description = "NCM business operations and credential updates over generated request builders"
+
+[features]
+default = ["reqwest-transport"]
+reqwest-transport = ["ncm-api/reqwest-transport"]
 
 [dependencies]
-ncm-api = { path = "../ncm-api" }
-ncm-core = { path = "../ncm-core" }
+ncm-api = { path = "../ncm-api", default-features = false, features = ["api-register", "api-song"] }
+ncm-core = { path = "../ncm-core", default-features = false }
 ncm-crypto = { path = "../ncm-crypto" }
+serde_json.workspace = true
 
 [dev-dependencies]
-tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync"] }
 http.workspace = true
 bytes = "1"
 base64.workspace = true
-ncm-transport-reqwest = { path = "../ncm-transport-reqwest" }
-serde_json = "1"
+
+[[example]]
+name = "real_register"
+required-features = ["reqwest-transport"]
+
+[[example]]
+name = "real_download_url"
+required-features = ["reqwest-transport"]

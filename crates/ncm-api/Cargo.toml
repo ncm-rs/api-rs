@@ -27,4 +27,11 @@ api-user = []
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 bytes = "1"
 ncm-crypto = { path = "../ncm-crypto" }
-ncm-transport-reqwest = { path = "../ncm-transport-reqwest" }
+
+[[example]]
+name = "real_search"
+required-features = ["api-search", "reqwest-transport"]
+
+[[example]]
+name = "real_song_url_v1"
+required-features = ["api-song", "reqwest-transport"]

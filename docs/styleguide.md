@@ -29,7 +29,7 @@ list = true
 
 * `ids` `number[]` - 音乐 id，可传多个。
 * `level` `string` - 音质等级：`standard`、`exhigh`、`lossless`。
-* `immerse_type` `string` (optional) - 仅 `level=sky` 时生效，默认 `c51`。
+* `immerse_type` `string` (optional) - 空间音频类型，使用 `level=sky` 时可指定 `c51`。
 
 **Returns** `Promise<SongUrlItem[]>`
 
@@ -62,10 +62,18 @@ HTML 注释内的 TOML fence 只放 bullet 表达不了的信息：
 | `anti_cheat` | `v2` / `v3`，没有就省略 |
 | `idempotent` | 写操作设 `false`。生成的调用默认 `true`，只有幂等调用会在学到不同的 NMTID 后重试一次 |
 | `alias` | 调用别名，没有就省略 |
-| `[params.<name>]` | 仅当需要覆盖时：`wire`、`encoding`、`ty`、`default` |
+| `[params.<name>]` | 可覆盖 `wire`、`ty`、`wire_type`、`encoding` 和 `default` |
 | `[response]` | `model` 和 `list` |
 
 参数名、类型、必选性从 bullet 读取；`[params]` 只做覆盖，所以默认情况下隐藏块很短。
+
+`ty` 决定调用方传入的类型。`wire_type` 决定参数进入上游 JSON 信封时的类型，默认 `string`。例如，`song_id` 可接收 Rust 的 `u64` 并发送字符串 `"37"`。使用 `integer` 可发送无符号整数，也可让取值均为十进制无符号整数的枚举发送数字。布尔参数用 `boolean` 发送布尔值，`object` 或 `json` 参数用 `json` 保留传入的 JSON 值。
+
+`default` 是省略可选参数时发送的值，TOML 类型应与线上类型一致。例如搜索的 `limit` 声明 `wire_type = "integer"`、`default = 30`，歌曲的 `encode_type` 声明 `default = "flac"`。可选参数未设置且没有默认值时省略。
+
+列表默认使用 `csv`。使用 `json_array` 可以把列表编码成 JSON 数组字符串。每个元素需要包在单字段对象中时，使用 `json_object_array:<字段名>`。例如 `json_object_array:id` 会把 `[9, 4]` 编码为字符串 `[{"id":9},{"id":4}]`。元素顺序和类型都保留。
+
+可选列表的 `default` 写成编码后的字符串。例如同一个数字列表按上述三种编码，可分别写 `default = "9,4"`、`default = "[9,4]"`、`default = '[{"id":9},{"id":4}]'`。请求发送原字符串，OpenAPI 的 `default` 为数组 `[9,4]`。空 CSV 字符串表示空数组。生成器会检查 JSON 元素的类型和每个单字段对象的键名。
 
 `auth` 的取值：
 

@@ -8,7 +8,7 @@ use ncm_core::{
 };
 #[derive(Debug, Clone, Default)]
 pub struct RegisterAnonimousParams {
-    /// 由当前会话的 `deviceId` 派生的匿名用户名。
+    /// 由当前会话的 `deviceId` 派生的匿名用户名，可调用 `ncm_crypto::anonymous_username` 计算。
     pub username: String,
 }
 impl RequestParams for RegisterAnonimousParams {
@@ -17,13 +17,15 @@ impl RequestParams for RegisterAnonimousParams {
         let mut params = ParamsMap::new();
         {
             let value = &self.username;
-            params.insert("username".to_string(), value.clone());
+            params.insert(
+                "username".to_string(),
+                serde_json::Value::String(value.clone()),
+            );
         }
         Ok(params)
     }
 }
-/** 发送匿名注册请求。响应体的 `token` 对应 `MUSIC_A`。
-需要自动派生用户名并保存身份时，使用 `ncm_flows::identity::register_anonymous`。*/
+/// 发送匿名注册请求。响应体的 `token` 对应 `MUSIC_A`。需要自动派生用户名并保存身份时，使用 `ncm_flows::identity::register_anonymous`。新会话会先完成 xeapi 握手，再发送注册请求。
 #[derive(Clone)]
 pub struct RegisterAnonimous<const USERNAME_SET: bool = false> {
     client: ClientHandle,
@@ -50,7 +52,7 @@ impl<const USERNAME_SET: bool> RegisterAnonimous<USERNAME_SET> {
     }
 }
 impl RegisterAnonimous<false> {
-    /// 由当前会话的 `deviceId` 派生的匿名用户名。
+    /// 由当前会话的 `deviceId` 派生的匿名用户名，可调用 `ncm_crypto::anonymous_username` 计算。
     pub fn username<S: Into<String>>(mut self, value: S) -> RegisterAnonimous<true> {
         self.params.username = value.into();
         let Self {

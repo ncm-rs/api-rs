@@ -17,7 +17,13 @@ pub(crate) fn urlencode(input: &str) -> String {
 pub(crate) fn encode_form(params: &ParamsMap) -> String {
     params
         .iter()
-        .map(|(k, v)| format!("{}={}", urlencode(k), urlencode(v)))
+        .map(|(name, value)| {
+            let encoded_value = match value {
+                serde_json::Value::String(text) => urlencode(text),
+                other => urlencode(&other.to_string()),
+            };
+            format!("{}={encoded_value}", urlencode(name))
+        })
         .collect::<Vec<_>>()
         .join("&")
 }

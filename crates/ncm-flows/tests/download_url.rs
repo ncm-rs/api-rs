@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex};
 use bytes::Bytes;
 use http::Response;
 use ncm_api::{Client, Level};
-use ncm_core::{MockTransport, Platform, Session};
+use ncm_core::{Error, MockTransport, Platform, Session, SessionStore};
 use serde_json::Value;
 
 #[derive(Clone, Debug)]
@@ -16,7 +16,7 @@ fn eapi_payload(body: &str) -> Value {
     let params = body.strip_prefix("params=").expect("eapi params body");
     let plain = ncm_crypto::eapi_decrypt(params).unwrap();
     let plain = String::from_utf8(plain).unwrap();
-    serde_json::from_str(plain.split("-36cd479b6b5-").nth(1).unwrap()).unwrap()
+    serde_json::from_str(plain.split(ncm_crypto::EAPI_SEP).nth(1).unwrap()).unwrap()
 }
 
 fn client(transport: MockTransport) -> Client {
@@ -80,7 +80,9 @@ async fn null_url_is_reported_as_a_restriction() {
     let error = ncm_flows::song::download_url(&client, &mut session, 1, Level::Exhigh, None)
         .await
         .unwrap_err();
-    assert!(matches!(error, ncm_core::Error::Decode(_)));
+    assert!(
+        matches!(error, Error::Decode(message) if message == "song/download/url: upstream returned no url (trial/region/fee restriction)")
+    );
 }
 
 #[tokio::test]
@@ -92,7 +94,31 @@ async fn upstream_code_is_propagated() {
     let error = ncm_flows::song::download_url(&client, &mut session, 1, Level::Exhigh, None)
         .await
         .unwrap_err();
-    assert!(matches!(error, ncm_core::Error::Api { code: 400, .. }));
+    assert!(matches!(error, Error::Api { code: 400, .. }));
+}
+
+#[tokio::test]
+async fn download_url_store_discards_the_response_after_session_replacement() {
+    let store = SessionStore::new(session());
+    let in_flight = store.clone();
+    let client = client(MockTransport::new(move |request| {
+        let payload = eapi_payload(std::str::from_utf8(request.body()).unwrap());
+        assert_eq!(payload["header"]["deviceId"], "DEV");
+        in_flight.replace(Session::new("NEXT"));
+        Response::builder()
+            .header(http::header::SET_COOKIE, "MUSIC_U=old")
+            .body(Bytes::from_static(
+                br#"{"code":200,"data":{"id":1,"url":"https://media.invalid/old"}}"#,
+            ))
+            .unwrap()
+    }));
+
+    let result =
+        ncm_flows::song::download_url_store(&client, &store, 1, Level::Standard, None).await;
+    assert!(matches!(result, Err(Error::SessionChanged)));
+    let current = store.snapshot().state;
+    assert_eq!(current.device_id, "NEXT");
+    assert!(!current.cookies.contains_key("MUSIC_U"));
 }
 
 #[tokio::test]

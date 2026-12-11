@@ -14,7 +14,7 @@ pub struct SongDownloadUrlParams {
     pub song_id: u64,
     /// 音质等级。
     pub level: Level,
-    /// 是否使用歌曲解锁。
+    /// 随请求发给上游的解锁选项。
     pub unblock: Option<bool>,
 }
 impl RequestParams for SongDownloadUrlParams {
@@ -23,20 +23,22 @@ impl RequestParams for SongDownloadUrlParams {
         let mut params = ParamsMap::new();
         {
             let value = &self.song_id;
-            params.insert("id".to_string(), value.to_string());
+            params.insert(
+                "id".to_string(),
+                serde_json::Value::String(value.to_string()),
+            );
         }
         {
             let value = &self.level;
-            params.insert("level".to_string(), value.as_str().to_string());
+            params.insert(
+                "level".to_string(),
+                serde_json::Value::String(value.as_str().to_string()),
+            );
         }
         if let Some(value) = &self.unblock {
             params.insert(
                 "unblock".to_string(),
-                if *value {
-                    "true".to_string()
-                } else {
-                    "false".to_string()
-                },
+                serde_json::Value::String(value.to_string()),
             );
         }
         Ok(params)
@@ -67,7 +69,7 @@ impl<const SONG_ID_SET: bool, const LEVEL_SET: bool> SongDownloadUrl<SONG_ID_SET
     pub fn params(&self) -> &SongDownloadUrlParams {
         &self.params
     }
-    /// 是否使用歌曲解锁。 （可选）
+    /// 随请求发给上游的解锁选项。 （可选）
     pub fn unblock(mut self, value: bool) -> Self {
         self.params.unblock = Some(value);
         self

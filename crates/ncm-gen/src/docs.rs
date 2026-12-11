@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
 
-use crate::ir::{Api, EnumDef, EnumVariant, Model, ModelField, Param, Response, Ty};
+use crate::ir::{Api, EnumDef, EnumVariant, Model, ModelField, Param, Response, Ty, WireType};
 
 type Enums = BTreeMap<String, EnumDef>;
 
@@ -43,11 +43,13 @@ struct ParamMeta {
     #[serde(default)]
     wire: Option<String>,
     #[serde(default)]
+    wire_type: WireType,
+    #[serde(default)]
     ty: Option<String>,
     #[serde(default)]
     encoding: Option<String>,
     #[serde(default)]
-    default: Option<String>,
+    default: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -166,6 +168,7 @@ fn parse_section(path: &Path, category: &str, id: &str, lines: &[&str]) -> Resul
         params.push(Param {
             name: bullet.name.clone(),
             wire: over.and_then(|over| over.wire.clone()),
+            wire_type: over.map(|over| over.wire_type).unwrap_or_default(),
             ty,
             encoding: over.and_then(|over| over.encoding.clone()),
             required: !bullet.optional,

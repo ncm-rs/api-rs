@@ -1,8 +1,8 @@
-//! Typed UniFFI surface ("option A") over the single generated `ncm-api` crate.
+//! UniFFI bindings for NCM request builders and business flows.
 //!
-//! One client can call every endpoint: each generated API resolves its source
-//! platform (and therefore its runtime fingerprint) from the builder's `PLATFORM`.
-//! The dynamic `raw_call` escape hatch stays available for unknown endpoints.
+//! The host supplies a session for each call. Bindings convert arguments,
+//! responses and errors to host types. The underlying client handles the
+//! protocol both for the typed methods and for [`NcmClient::raw_call`].
 
 uniffi::setup_scaffolding!();
 
@@ -569,6 +569,92 @@ impl NcmClient {
         Ok(response.into_result()?.into())
     }
 
+    /// Fetch track details and privileges for a list of song IDs as JSON.
+    pub async fn song_detail(
+        &self,
+        session: Arc<NcmSession>,
+        ids: Vec<u64>,
+    ) -> Result<String, FfiError> {
+        let response = self
+            .client
+            .song_detail()
+            .ids(ids)
+            .execute_store(&session.store)
+            .await?;
+        Ok(json_string(response.into_result()?))
+    }
+
+    /// Fetch a track's music metadata as JSON.
+    pub async fn song_music_detail(
+        &self,
+        session: Arc<NcmSession>,
+        song_id: u64,
+    ) -> Result<String, FfiError> {
+        let response = self
+            .client
+            .song_music_detail()
+            .song_id(song_id)
+            .execute_store(&session.store)
+            .await?;
+        Ok(json_string(response.into_result()?))
+    }
+
+    /// Fetch a track's dynamic cover as JSON.
+    ///
+    /// Returns JSON `null` when a successful response has no cover payload.
+    pub async fn song_dynamic_cover(
+        &self,
+        session: Arc<NcmSession>,
+        song_id: u64,
+    ) -> Result<String, FfiError> {
+        let response = self
+            .client
+            .song_dynamic_cover()
+            .song_id(song_id)
+            .execute_store(&session.store)
+            .await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+
+    /// Fetch a track's wiki summary as JSON.
+    pub async fn song_wiki_summary(
+        &self,
+        session: Arc<NcmSession>,
+        song_id: u64,
+    ) -> Result<String, FfiError> {
+        let response = self
+            .client
+            .song_wiki_summary()
+            .song_id(song_id)
+            .execute_store(&session.store)
+            .await?;
+        Ok(json_string(response.into_result()?))
+    }
+
+    /// Fetch playlist categories as JSON.
+    pub async fn playlist_catlist(&self, session: Arc<NcmSession>) -> Result<String, FfiError> {
+        let response = self
+            .client
+            .playlist_catlist()
+            .execute_store(&session.store)
+            .await?;
+        Ok(json_string(response.into_result()?))
+    }
+
+    /// Fetch popular playlist tags as JSON.
+    pub async fn playlist_hot(&self, session: Arc<NcmSession>) -> Result<String, FfiError> {
+        let response = self
+            .client
+            .playlist_hot()
+            .execute_store(&session.store)
+            .await?;
+        Ok(json_string(response.into_result()?))
+    }
+
     /// PC / eapi: `/search`. Returns raw JSON because the shape depends on the
     /// search type.
     pub async fn search_get(
@@ -601,7 +687,19 @@ impl NcmClient {
         Ok(json_string(response.into_result()?))
     }
 
-    /// Android / xeapi: `/comment/add`
+    /// Fetch the current user's level as JSON.
+    pub async fn user_level(&self, session: Arc<NcmSession>) -> Result<String, FfiError> {
+        let response = self
+            .client
+            .user_level()
+            .execute_store(&session.store)
+            .await?;
+        Ok(json_string(response.into_result()?))
+    }
+
+    /// Post a comment and return its business payload as JSON.
+    ///
+    /// A successful response with only a status code returns JSON `null`.
     pub async fn comment_add(
         &self,
         session: Arc<NcmSession>,
@@ -617,7 +715,11 @@ impl NcmClient {
             builder = builder.header_str("X-antiCheatToken", &token);
         }
         let response = builder.execute_store(&session.store).await?;
-        Ok(json_string(response.into_result()?))
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
     }
 
     /// Call an endpoint that is not in the generated registry.

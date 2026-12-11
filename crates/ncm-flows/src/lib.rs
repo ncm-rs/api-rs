@@ -1,4 +1,7 @@
-//! Operations that need more than one HTTP request.
+//! Business operations built on the generated NCM request builders.
+//!
+//! Flows derive endpoint-specific inputs, update credentials and interpret
+//! results, including operations that complete in a single request.
 
 pub mod identity;
 pub mod song;

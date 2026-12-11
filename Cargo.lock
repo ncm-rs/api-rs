@@ -1035,7 +1035,6 @@ dependencies = [
  "http",
  "ncm-core",
  "ncm-crypto",
- "ncm-transport-reqwest",
  "serde",
  "serde_json",
  "tokio",
@@ -1110,7 +1109,6 @@ dependencies = [
  "ncm-api",
  "ncm-core",
  "ncm-crypto",
- "ncm-transport-reqwest",
  "serde_json",
  "tokio",
 ]

@@ -7,10 +7,42 @@
 3. 在最接近责任边界的 crate 修复问题。确认现有调用、旧会话数据、失败重试和并发操作仍符合契约。
 4. 运行对应检查，审阅待提交 diff，再提交并发起 PR。小型修正可以直接发 PR。会影响多端调用的设计变更，先在 issue 或草稿 PR 中说明调用方影响。
 
-## 代码与协议
+## Crate 职责
 
-- 单请求接口通过 `docs/api/` 和 `ncm-gen` 生成 builder。依赖前一步结果的流程，以及端点专属的会话参数派生和响应处理，放在 `ncm-flows`。
-- `ncm-core` 负责会话、信封和业务错误。Transport 收发字节，返回 HTTP 状态、响应头和原始正文。新增 transport 要保持这条边界。
+| Crate | 输入与输出 | 负责的决策 |
+| --- | --- | --- |
+| `ncm-gen` | 读取 `docs/api/`，生成 `ncm-api` 的 manifest、Rust 源码和 OpenAPI | 校验字段映射、默认值和编码组合，使 Rust 与 OpenAPI 描述同一套调用参数 |
+| `ncm-api` | builder 接收调用方参数，`prepare()` 生成 `CallSpec`，`execute` / `execute_store` 返回 `ApiResponse<T>` | 端点的路径、平台、信封、wire 字段、幂等性和响应模型来自 spec。每个 builder 表示一个逻辑请求 |
+| `ncm-flows` | 接收 client、会话和业务参数，调用生成的 builder，返回业务结果或更新会话 | 编排依赖前一步结果的请求，处理端点专属的参数派生、凭证选择与结果判定。匿名注册和提取下载 URL 都属于此层 |
+| `ncm-core` | 接收 typed 或 raw 的 `CallSpec` 和会话，通过 `Transport` 执行，返回解封后的响应或 `ApiResponse<T>` | 选择 profile、构造和打开信封、xeapi 握手、合并 cookie、受幂等性约束的重试、校验会话身份、映射通用业务错误 |
+| `ncm-crypto` | 接收字节、密钥或设备标识，返回密文、明文或派生值 | 实现协议算法和凭据派生。发请求与保存派生结果由调用方负责 |
+| `ncm-transport-reqwest` | 重导出 `ReqwestTransport`，实现通过 core 的 `reqwest-transport` feature 提供 | HTTP 层负责 TLS、连接和超时。适配器原样发送请求并返回状态、重复响应头和原始正文字节，把 cookie、重定向、协议解压和重试交给 core |
+| `ncm-ffi` | 在 UniFFI 的 record、enum、异步回调、宿主错误和 Rust 类型之间转换 | 普通接口委托给 builder，业务流程委托给 flow。宿主传入独立的 `NcmSession`，共享同一身份的调用使用它持有的 `SessionStore` |
+
+### 接口参数与响应
+
+迁移单请求时，先在 spec 里确定调用方传什么，再用上游样本核对实际发送的字段名、JSON 类型、列表编码和省略时的值。例如 Rust 的歌曲 id 可以是 `u64`，上游字段可以是字符串 `"37"`。搜索的 `limit` 在线上是整数 `30`。`song.detail` 的 `c` 则是包含 JSON 数组的字符串。生成的 builder 和 OpenAPI 使用调用方参数类型，core 按 `CallSpec.params`（`ParamsMap`）中的值封装请求。字段写法见 [API 文档格式](docs/styleguide.md#隐藏部分)。
+
+builder 的 `execute` 保留上游业务码，调用方按所需结果选择下列方法。三个方法都将 `200` 视为成功，把 `301` 映射为 `Error::AuthRequired`，其余业务码保留在 `Error::Api` 中。
+
+| 调用方需要的结果 | `ApiResponse<T>` 方法 | 例子 |
+| --- | --- | --- |
+| 确认操作成功 | `check_code()` | 只关心评论是否发送成功 |
+| 业务数据可以为空 | `into_optional_result()` | 动态封面允许 `data: null`，成功且没有载荷时返回 `None` |
+| 必须得到业务数据 | `into_result()` | 播放地址列表。成功响应缺少载荷时返回 `Error::Decode` |
+
+通用解码优先取 `data` 或 `result`，两者均未出现时可从顶层业务字段解码。flow 需要同时访问原始响应和会话时，可以使用 `DecodedResponse::into_api_response` 复用这套规则。
+
+### 会话与依赖
+
+串行调用传 `&mut Session`，共享会话使用 `SessionStore`。匿名注册的 builder 接收显式的 `username`。flow 通过 `ClientHandle::send_with_session` 将快照里的设备标识传给 `ncm_crypto::anonymous_username`。该算法对设备标识的 UTF-8 字节做 XOR，对结果求 MD5，用带 `==` 填充的 URL-safe Base64 表示摘要，再对「设备标识、空格、摘要」整体使用标准 Base64。
+
+首次使用内置 xeapi 信封时，core 先完成握手，再发送业务请求。收到响应后，core 在共享会话锁内校验身份、合并 `Set-Cookie`，然后把当前会话交给完成回调。flow 根据本次注册响应选择并保存 `MUSIC_A`。共享会话被替换或身份已切换时，core 返回 `Error::SessionChanged`。此前已经发出的写操作可能已在上游完成。
+
+`ncm-api` 默认开启全部 `api-*` 和 `reqwest-transport`。`ncm-flows` 只依赖所用的 `api-register` 和 `api-song`，其默认 feature 单独开启 HTTPS transport。需要由宿主提供 transport 时，对直接依赖的 `ncm-core`、`ncm-api`、`ncm-flows` 关闭默认 feature，按需开启 API 分类，使用 `Client::builder().transport(...)` 配置 core。Cargo 会合并同一依赖的 features。
+
+## 修改约定
+
 - 沿用现有类型和入口。新增公开 API、元数据或依赖时，在 PR 说明当前调用场景、兼容性影响和新增依赖对最低 Rust 版本的影响。
 - 写接口在 spec 声明 `idempotent = false`。raw 调用默认发送一次，只有可以安全重放的操作才开启重试。
 - 修复用户可见回归时，在相关 crate 加入能捕获该回归的测试。优先用确定性的协议样本、本地 HTTP 或可注入的时钟与 RNG。提交前使用占位数据替换真实账号、会话凭证和设备标识。
@@ -35,6 +67,10 @@ cargo test --locked --workspace
 cargo run --locked -p ncm-gen -- --check
 git diff --check
 ```
+
+与 api-enhanced 的差分测试使用仓库内的固定样本。修改兼容行为时，运行
+`cargo test --locked -p ncm-api --test api_enhanced`。需要重录样本时，向
+`node tests/record_api_enhanced.mjs <上游仓库路径>` 提供含脚本指定提交的本地克隆。
 
 - 依赖或工具链变更需用声明的最低 Rust 版本执行 `cargo check --locked --workspace --all-targets`。提交随依赖改动更新的 `Cargo.lock`。
 - 修改 API feature 时，检查无默认 feature 的构建、受影响的单项 feature，以及和 `reqwest-transport` 的组合。

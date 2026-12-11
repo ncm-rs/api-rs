@@ -4,9 +4,9 @@
 
 - **类型化 builder**，由手写 Markdown 文档生成
 - **`weapi` / `eapi` / `xeapi`** 信封，包含 xeapi 的 X25519 握手
-- **可替换 transport**（自带 `reqwest` + rustls 实现；core 只处理字节）
+- **可替换 transport**，默认由 `reqwest` + rustls 收发 HTTP 字节
 - **身份与会话**：匿名注册、cookie/device 持久化、NMTID 处理
-- **多步流程**放在 `ncm-flows`
+- **业务流程**由 `ncm-flows` 编排，包括匿名身份写回与下载地址提取
 - **实验性 UniFFI 绑定**与生成的 OpenAPI
 
 > **非官方，且尚不稳定。** 本项目与网易无关联，使用的是无公开承诺的私有接口，
@@ -14,7 +14,7 @@
 
 ## 状态
 
-Pre-1.0。目前实现了 8 个接口，其中 eapi、xeapi、匿名注册与下载地址已对真实上游验证；
+Pre-1.0。目前实现了 15 个单请求接口，其中 eapi、xeapi、匿名注册与下载地址已对真实上游验证；
 公开的 Rust API 仍可能在 minor 版本中变化。工作区的最低支持版本为 Rust 1.88。
 
 | 领域 | 状态 |
@@ -27,10 +27,17 @@ Pre-1.0。目前实现了 8 个接口，其中 eapi、xeapi、匿名注册与下
 | FFI | 类型化 UniFFI facade，Python 冒烟测试，实验性 |
 | OpenAPI | 与 Rust 代码由同一份文档生成 |
 
-已实现接口：
+| 领域 | 可调用的接口 |
+| --- | --- |
+| 歌曲 | `song.detail`、`song.url`、`song.url.v1`、`song.download.url`、`song.music.detail`、`song.dynamic.cover`、`song.wiki.summary` |
+| 歌单 | `playlist.detail`、`playlist.catlist`、`playlist.hot` |
+| 用户与身份 | `user.account`、`user.level`、`register.anonimous` |
+| 搜索与评论 | `search.get`、`comment.add` |
 
-`song.url`、`song.url.v1`、`song.download.url`、`search.get`、
-`playlist.detail`、`user.account`、`comment.add`、`register.anonimous`。
+例如，`client.song_detail().ids([9, 4]).execute(&mut session).await?.into_result()?`
+返回含 `songs` 和 `privileges` 的 JSON 对象。歌曲与歌单接口的参数见[歌曲文档](docs/api/song.md)和[歌单文档](docs/api/playlist.md)。
+
+差分测试记录了与 api-enhanced 的已知差异。例如 `song.url` 保留服务端返回顺序，`search.get` 尚未迁移语音搜索分支，`comment.add` 的资源标识也与 JS 模块构造的 `threadId` 不同。具体请求和返回值见[契约测试](crates/ncm-api/tests/api_enhanced.rs)。
 
 ## 安装
 
@@ -91,14 +98,16 @@ let saved = session.to_json()?;
 let mut session = ncm_core::Session::from_json(&saved)?;
 ```
 
-`Client` 不持有会话；`Session` 由调用方拥有，并用 `&mut Session` 传给每次请求。
-一个会话同一时刻只能有一个在途请求，需要并发时使用多个 `Session`。
+`Client` 可以复用于多个身份。串行调用传 `&mut Session`。同一身份需要并发时，用
+`ncm_core::SessionStore::new(session)` 创建共享会话，调用 builder 的 `execute_store(&store)`。
+调用 `store.replace(...)` 后，旧请求在回写前会得到 `Error::SessionChanged`。
+已发送的写操作仍可能在上游完成。
 导出的 JSON 含有会话凭证，请按凭证保存。
 
 ### 自定义 Transport
 
-`reqwest-transport` 是 `ncm-core` 与 `ncm-api` 的默认 feature。关闭它后，可以用
-`Client::builder().transport(...)` 注入自己的实现。未注入时使用仅支持本地 IP
+`ncm-core`、`ncm-api` 和 `ncm-flows` 都通过默认 feature 开启 `reqwest-transport`。关闭它后，可以用
+`ncm_core::Client::builder().transport(...)` 注入自己的实现。未注入时使用仅支持本地 IP
 明文 HTTP 的 `TcpTransport`。`ncm-transport-reqwest` 继续提供 `ReqwestTransport` 的导入入口。
 内置 transport 的响应正文上限为 64 MiB，eapi 和 xeapi 解密与解压后的正文上限为 128 MiB。
 
@@ -111,12 +120,16 @@ let response: ncm_core::ApiResponse<serde_json::Value> = client
     .raw("/api/some/new/endpoint")
     .param("id", "1")
     .envelope(EnvelopeId::Eapi)
-    .execute()
+    .execute(&mut session)
     .await?;
 ```
 
-`raw` 与 typed API 共用同一条 pipeline：cookie、device id、CSRF、NMTID、xeapi 会话、
-错误归一化。raw 调用默认只发送一次，确认请求可安全重放时可使用 `.idempotent(true)`。
+`raw` 与 typed API 共用 cookie、device id、CSRF、NMTID、xeapi 会话和错误处理。raw 调用默认只发送一次，确认请求可安全重放时可使用 `.idempotent(true)`。
+
+`.param("limit", 30)` 会向 eapi/weapi 发送 JSON 整数，`.param("id", "1")` 会发送字符串。
+自定义 `RequestParams` 或信封使用的 `ParamsMap` 现为 `BTreeMap<String, serde_json::Value>`。
+旧的 `BTreeMap<String, String>` 仍可直接传给 `RawCall::params`。构造空 map 时可显式使用 `ParamsMap::new()`。
+UniFFI 的 `raw_call` 接受字符串字典，类型化的宿主方法通过各自的 builder 编码参数。
 
 ## FFI（实验性）
 
@@ -233,13 +246,15 @@ crates/
 ├── ncm-core                pipeline、信封、session、transport trait
 ├── ncm-crypto              weapi / eapi / xeapi 算法
 ├── ncm-transport-reqwest   HTTPS transport 的兼容入口
-├── ncm-api                 生成的 builder、类型、Client
-├── ncm-flows               多步操作（身份、下载地址）
+├── ncm-api                 从接口文档生成的单请求 builder 和响应类型
+├── ncm-flows               校验业务结果、编排请求和更新端点专属状态
 ├── ncm-ffi                 UniFFI facade
 └── ncm-gen                 文档 -> Rust + OpenAPI 生成器
 docs/api/                   API 参考（事实来源）
 openapi/openapi.json        生成的 OpenAPI 3.1
 ```
+
+迁移接口时，crate 的分工、响应处理和 feature 依赖以[贡献指南的 crate 职责](CONTRIBUTING.md#crate-职责)为准。
 
 ## 开发
 
@@ -274,7 +289,7 @@ cargo run -p ncm-flows --example real_register
 - 上传 / NOS 直传 / NCBL 听歌打卡
 - 提供生成 OpenAPI 的 HTTP server
 - FFI facade 由文档生成；Kotlin/Swift 绑定的 CI
-- 全量接口覆盖（参考语料约 449 个，目前实现 8 个）
+- 全量接口覆盖。迁移基准是 api-enhanced 固定提交的 459 个 `module/*.js`，包含单请求接口和多步业务模块。[上游模块目录](https://github.com/NeteaseCloudMusicApiEnhanced/api-enhanced/tree/36b89371d093e687a8dd6c7181368b080181ecce/module)
 
 ## 许可证
 

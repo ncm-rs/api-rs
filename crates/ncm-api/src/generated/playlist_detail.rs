@@ -12,11 +12,11 @@ pub struct PlaylistDetailParams {
 
     NCM 参数名: `id`*/
     pub playlist_id: u64,
-    /** 客户端会传 100000 以一次拿全 trackIds
+    /** 请求的歌曲数量上限，默认 `100000`。
 
     NCM 参数名: `n`*/
     pub track_limit: Option<u64>,
-    /** 客户端版本参数，通常为 8
+    /** 返回最近收藏该歌单的用户数，默认 `8`。
 
     NCM 参数名: `s`*/
     pub client_version: Option<u64>,
@@ -27,13 +27,26 @@ impl RequestParams for PlaylistDetailParams {
         let mut params = ParamsMap::new();
         {
             let value = &self.playlist_id;
-            params.insert("id".to_string(), value.to_string());
+            params.insert(
+                "id".to_string(),
+                serde_json::Value::String(value.to_string()),
+            );
         }
-        if let Some(value) = &self.track_limit {
-            params.insert("n".to_string(), value.to_string());
+        match &self.track_limit {
+            Some(value) => {
+                params.insert("n".to_string(), serde_json::Value::from(*value));
+            }
+            None => {
+                params.insert("n".to_string(), serde_json::Value::from(100000u64));
+            }
         }
-        if let Some(value) = &self.client_version {
-            params.insert("s".to_string(), value.to_string());
+        match &self.client_version {
+            Some(value) => {
+                params.insert("s".to_string(), serde_json::Value::from(*value));
+            }
+            None => {
+                params.insert("s".to_string(), serde_json::Value::from(8u64));
+            }
         }
         Ok(params)
     }
@@ -63,12 +76,12 @@ impl<const PLAYLIST_ID_SET: bool> PlaylistDetail<PLAYLIST_ID_SET> {
     pub fn params(&self) -> &PlaylistDetailParams {
         &self.params
     }
-    /// 客户端会传 100000 以一次拿全 trackIds （可选）
+    /// 请求的歌曲数量上限，默认 `100000`。 （可选）
     pub fn track_limit(mut self, value: u64) -> Self {
         self.params.track_limit = Some(value);
         self
     }
-    /// 客户端版本参数，通常为 8 （可选）
+    /// 返回最近收藏该歌单的用户数，默认 `8`。 （可选）
     pub fn client_version(mut self, value: u64) -> Self {
         self.params.client_version = Some(value);
         self

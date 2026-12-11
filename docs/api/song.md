@@ -1,6 +1,28 @@
 # song
 
-歌曲播放地址与下载地址。
+歌曲详情、播放与下载地址、音质信息、动态封面和百科摘要。
+
+## `song.detail()`
+
+<!--
+```TOML ncm
+path = "/api/v3/song/detail"
+envelope = "weapi"
+platforms = ["pc"]
+auth = "anonymous"
+alias = "/song/detail"
+
+[params.ids]
+wire = "c"
+encoding = "json_object_array:id"
+```
+-->
+
+* `ids` `number[]` - 音乐 id，每次查询建议不超过 1000 首。
+
+**Returns** `Promise<unknown>`
+
+按 id 批量查询歌曲详情。返回对象保留同级的 `songs` 和 `privileges` 字段，分别包含歌曲详情和播放权限。
 
 ## `song.url()`
 
@@ -15,6 +37,10 @@ auth = "anonymous"
 wire = "id"
 encoding = "csv"
 
+[params.br]
+wire_type = "integer"
+default = 999000
+
 [response]
 model = "SongUrlItem"
 list = true
@@ -26,7 +52,7 @@ list = true
 
 **Returns** `Promise<SongUrlItem[]>`
 
-按码率获取播放地址。
+按码率获取播放地址，结果保持服务端响应的顺序。请求多首歌时可按返回条目的 `id` 关联。
 
 ## `song.url.v1()`
 
@@ -59,8 +85,8 @@ list = true
 
 * `ids` `number[]` - 音乐 id，可传多个。
 * `level` `string` - 音质等级：`standard`、`exhigh`、`lossless`、`hires`、`jymaster`、`sky`。
-* `unblock` `boolean` (optional) - 是否使用歌曲解锁。
-* `immerse_type` `string` (optional) - 仅 `level=sky` 时生效，默认 `c51`。
+* `unblock` `boolean` (optional) - 随请求发给上游的解锁选项。
+* `immerse_type` `string` (optional) - 空间音频类型，使用 `level=sky` 时可指定 `c51`。省略时由上游处理。
 * `encode_type` `string` (optional) - 编码类型，默认 `flac`。
 
 **Returns** `Promise<SongUrlItem[]>`
@@ -90,8 +116,71 @@ list = false
 
 * `song_id` `number` - 音乐 id，只允许单个。
 * `level` `string` - 音质等级。
-* `unblock` `boolean` (optional) - 是否使用歌曲解锁。
+* `unblock` `boolean` (optional) - 随请求发给上游的解锁选项。
 
 **Returns** `Promise<SongUrlItem>`
 
 获取单曲下载地址。
+
+## `song.music.detail()`
+
+<!--
+```TOML ncm
+path = "/api/song/music/detail/get"
+envelope = "eapi"
+platforms = ["pc"]
+auth = "anonymous"
+alias = "/song/music/detail"
+
+[params.song_id]
+wire = "songId"
+```
+-->
+
+* `song_id` `number` - 歌曲 id。
+
+**Returns** `Promise<unknown>`
+
+获取指定歌曲各音质对应的音频文件信息。`h`、`sq`、`hr` 等字段可能为 `null`。
+
+## `song.dynamic.cover()`
+
+<!--
+```TOML ncm
+path = "/api/songplay/dynamic-cover"
+envelope = "eapi"
+platforms = ["pc"]
+auth = "authenticated"
+alias = "/song/dynamic/cover"
+
+[params.song_id]
+wire = "songId"
+```
+-->
+
+* `song_id` `number` - 歌曲 id。
+
+**Returns** `Promise<unknown>`
+
+登录后获取指定歌曲的动态封面。Rust 调用方使用 `into_optional_result()`，有封面时得到 `Some`，成功且载荷为空时得到 `None`，登录失效时得到 `Error::AuthRequired`。
+
+## `song.wiki.summary()`
+
+<!--
+```TOML ncm
+path = "/api/song/play/about/block/page"
+envelope = "eapi"
+platforms = ["pc"]
+auth = "anonymous"
+alias = "/song/wiki/summary"
+
+[params.song_id]
+wire = "songId"
+```
+-->
+
+* `song_id` `number` - 歌曲 id。
+
+**Returns** `Promise<unknown>`
+
+获取指定歌曲的音乐百科摘要。返回对象的 `blocks` 列出本页内容。

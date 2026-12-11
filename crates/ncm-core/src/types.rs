@@ -1,22 +1,29 @@
 use std::borrow::Cow;
+use std::collections::BTreeMap;
 
 use http::HeaderMap;
+use serde_json::Value;
 
 use crate::envelope::EnvelopeRef;
 use crate::error::Error;
 
-/// Ordered, stringly business parameters, exactly as they will be encoded into
-/// the envelope. Order is stable so request bodies are reproducible in tests.
-pub type ParamsMap = std::collections::BTreeMap<String, String>;
+/// Ordered wire fields supplied to an envelope.
+///
+/// JSON envelopes preserve each value's type. Form envelopes percent-encode
+/// strings verbatim and render other values as compact JSON first.
+pub type ParamsMap = BTreeMap<String, Value>;
 
 /// A typed parameter set knows how to lower itself into the wire form.
 pub trait RequestParams: Send + Sync {
     fn encode(&self) -> Result<ParamsMap, Error>;
 }
 
-impl RequestParams for ParamsMap {
+impl<V: Clone + Into<Value> + Send + Sync> RequestParams for BTreeMap<String, V> {
     fn encode(&self) -> Result<ParamsMap, Error> {
-        Ok(self.clone())
+        Ok(self
+            .iter()
+            .map(|(key, value)| (key.clone(), value.clone().into()))
+            .collect())
     }
 }
 

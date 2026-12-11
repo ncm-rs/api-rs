@@ -3,14 +3,10 @@
 //!     cargo run -p ncm-flows --example real_register
 
 use ncm_api::Client;
-use ncm_transport_reqwest::ReqwestTransport;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let core = ncm_core::Client::builder()
-        .transport(ReqwestTransport::new()?)
-        .build();
-    let client = Client::from_core(core);
+    let client = Client::new();
     let mut session = client.new_session();
 
     println!("device_id = {}", session.device_id);

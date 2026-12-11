@@ -1,3 +1,3 @@
-//! Reqwest and rustls adapter for the NCM transport contract.
+//! Re-export of the reqwest and rustls adapter from `ncm-core`.
 
 pub use ncm_core::transport::ReqwestTransport;

@@ -1677,13 +1677,17 @@ mod tests {
     #[test]
     fn openapi_uses_documented_examples() {
         let document = openapi_document();
-        let examples = document["paths"]["/api/song/enhance/player/url"]["get"]["responses"]["200"]
+        let examples = document["paths"]["/search"]["get"]["responses"]["200"]
             ["content"]["application/json"]["examples"]
             .as_object()
             .unwrap();
         let example = &examples.values().next().unwrap()["value"];
         assert_eq!(example["code"], 200);
-        assert_eq!(example["data"][0]["id"], 33894312);
+        assert!(
+            example["result"]["songs"]
+                .as_array()
+                .is_some_and(|songs| !songs.is_empty())
+        );
     }
 
     #[test]

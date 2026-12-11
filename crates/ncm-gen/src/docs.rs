@@ -153,13 +153,17 @@ fn parse_section(path: &Path, category: &str, id: &str, lines: &[&str]) -> Resul
             if trimmed.starts_with("</details>") {
                 let (html, value) =
                     example_block(block).map_err(|error| format!("{where_}: {error}"))?;
+                let mut is_example = false;
                 if let (Some(summary), Some(value)) = (summary_text(&html), value)
                     && let Some(name) = example_name(&summary)
                 {
                     let name = unique_name(&name, &examples);
                     examples.push(crate::ir::Example { name, value });
+                    is_example = true;
                 }
-                details_blocks.push(strip_example_marker(&html));
+                if !is_example {
+                    details_blocks.push(strip_example_marker(&html));
+                }
                 details = None;
             }
             continue;

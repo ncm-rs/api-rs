@@ -1,4 +1,6 @@
 ---
+import { Code } from 'astro-expressive-code/components';
+
 interface Props {
   api: any;
 }
@@ -80,8 +82,21 @@ const authLabel =
     )
   }
   {
+    api.examples.length > 0 && (
+      <section class="api-examples">
+        <h3>示例</h3>
+        {api.examples.map((example: any) => (
+          <details class="api-example">
+            <summary>{example.name}</summary>
+            <Code code={example.json} lang="json" />
+          </details>
+        ))}
+      </section>
+    )
+  }
+  {
     api.details_html && (
-      <div class="api-example" set:html={api.details_html} />
+      <div class="api-details" set:html={api.details_html} />
     )
   }
   <p class="api-links">

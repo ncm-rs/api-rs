@@ -77,6 +77,7 @@ struct ApiData {
     doc_html: String,
     params: Vec<ParamData>,
     response: Option<ResponseData>,
+    examples: Vec<ExampleData>,
     details_html: Option<String>,
     rust_url: String,
     source_url: String,
@@ -93,6 +94,12 @@ struct ParamData {
     encoding: Option<String>,
     default: Option<String>,
     doc_html: String,
+}
+
+#[derive(Serialize)]
+struct ExampleData {
+    name: String,
+    json: String,
 }
 
 #[derive(Serialize)]
@@ -404,6 +411,15 @@ fn api_data(root: &Path, config: &Config, api: &Api, base: &str) -> ApiData {
             .unwrap_or_default(),
         params,
         response: response_data(api, base),
+        examples: api
+            .examples
+            .iter()
+            .map(|example| ExampleData {
+                name: example.name.clone(),
+                json: serde_json::to_string_pretty(&example.value)
+                    .unwrap_or_else(|_| "null".into()),
+            })
+            .collect(),
         details_html: api.details_html.clone(),
         rust_url: rust_url(config, api, base),
         source_url: source_url(root, config, api),

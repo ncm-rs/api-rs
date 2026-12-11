@@ -184,24 +184,6 @@
           "200": {
             "content": {
               "application/json": {
-                "examples": {
-                  "下载地址": {
-                    "summary": "下载地址",
-                    "value": {
-                      "code": 200,
-                      "data": {
-                        "br": 320000,
-                        "encodeType": "flac",
-                        "fee": 0,
-                        "freeTrialInfo": null,
-                        "id": 33894312,
-                        "level": "exhigh",
-                        "size": 12345678,
-                        "url": "https://m801.music.126.net/demo/33894312-download.mp3"
-                      }
-                    }
-                  }
-                },
                 "schema": {
                   "additionalProperties": true,
                   "properties": {
@@ -375,26 +357,6 @@
           "200": {
             "content": {
               "application/json": {
-                "examples": {
-                  "播放地址列表": {
-                    "summary": "播放地址列表",
-                    "value": {
-                      "code": 200,
-                      "data": [
-                        {
-                          "br": 320000,
-                          "encodeType": "flac",
-                          "fee": 0,
-                          "freeTrialInfo": null,
-                          "id": 33894312,
-                          "level": "exhigh",
-                          "size": 12345678,
-                          "url": "https://m801.music.126.net/demo/33894312.mp3"
-                        }
-                      ]
-                    }
-                  }
-                },
                 "schema": {
                   "additionalProperties": true,
                   "properties": {
@@ -627,14 +589,55 @@
                       "code": 200,
                       "data": [
                         {
-                          "br": 320000,
-                          "encodeType": "flac",
-                          "fee": 0,
+                          "accompany": null,
+                          "auEff": null,
+                          "beatType": 0,
+                          "br": 128000,
+                          "canExtend": false,
+                          "channelLayout": null,
+                          "closedGain": -6.0,
+                          "closedPeak": 0.9843,
+                          "code": 200,
+                          "effectTypes": null,
+                          "encodeType": "mp3",
+                          "expi": 1200,
+                          "fee": 8,
+                          "flag": 4165632,
+                          "freeTimeTrialPrivilege": {
+                            "remainTime": 0,
+                            "resConsumable": false,
+                            "type": 0,
+                            "userConsumable": false
+                          },
                           "freeTrialInfo": null,
-                          "id": 33894312,
-                          "level": "exhigh",
-                          "size": 12345678,
-                          "url": "https://m801.music.126.net/demo/33894312-v1.mp3"
+                          "freeTrialPrivilege": {
+                            "cannotListenReason": null,
+                            "freeLimitTagType": null,
+                            "listenType": null,
+                            "playReason": null,
+                            "resConsumable": false,
+                            "userConsumable": false
+                          },
+                          "gain": -9.8765,
+                          "id": 3445943822,
+                          "immerseType": null,
+                          "level": "standard",
+                          "levelConfuse": null,
+                          "md5": "f8eeccd3f4806e908b16b106f1f1924e",
+                          "message": null,
+                          "musicId": "17367884580",
+                          "payed": 0,
+                          "peak": 1.0,
+                          "podcastCtrp": null,
+                          "rightSource": 0,
+                          "size": 3365421,
+                          "sr": 48000,
+                          "time": 210285,
+                          "type": "mp3",
+                          "uf": null,
+                          "url": "http://m801.music.126.net/20261211211707/ae0de74fb2035466fa8a3f4e88ca6fef/jdymusic/obj/wo3DlMOGwrbDjj7DisKw/83508314423/3ce7/8bb5/71b0/f8eeccd3f4806e908b16b106f1f1924e.mp3?vuutv=4cYDWqDcbECMkvL7qX1IGNLtz3Lujzln/NF2u08qchexP1h8Ipb+RoTpCIYS+7cj0hAqFEHyU3JQ4Ou2ZyE599qEcxUdeMJ0t7PG0geGXybXCjmIT/mr7np+8sFon41OwWdWIZeGwVaKRvSMdWrCOdh0mx9N4AbC3dncIIF/XW0=",
+                          "urlSource": 0,
+                          "vividType": null
                         }
                       ]
                     }
@@ -1627,13 +1630,169 @@
                     "value": {
                       "code": 200,
                       "result": {
-                        "hasMore": false,
-                        "songCount": 1,
+                        "hasMore": true,
+                        "songCount": 10,
                         "songs": [
                           {
-                            "id": 33894312,
-                            "name": "海阔天空"
+                            "album": {
+                              "artist": {
+                                "albumSize": 0,
+                                "alias": [],
+                                "id": 0,
+                                "img1v1": 0,
+                                "img1v1Url": "https://p3.music.126.net/6y-UleORITEDbvrOLV0Q8A==/5639395138885805.jpg",
+                                "musicSize": 0,
+                                "name": "",
+                                "picId": 0
+                              },
+                              "copyrightId": 0,
+                              "id": 402981386,
+                              "mark": 0,
+                              "name": "奔向刹那之后（刹那のその先へ）",
+                              "picId": 109951174082495840,
+                              "publishTime": 1791604800000,
+                              "size": 2,
+                              "status": 1
+                            },
+                            "alias": [],
+                            "artists": [
+                              {
+                                "albumSize": 0,
+                                "alias": [],
+                                "id": 12531080,
+                                "img1v1": 0,
+                                "img1v1Url": "https://p4.music.126.net/6y-UleORITEDbvrOLV0Q8A==/5639395138885805.jpg",
+                                "musicSize": 0,
+                                "name": "R!N/Gemie",
+                                "picId": 0
+                              },
+                              {
+                                "albumSize": 0,
+                                "alias": [],
+                                "id": 36058808,
+                                "img1v1": 0,
+                                "img1v1Url": "https://p3.music.126.net/6y-UleORITEDbvrOLV0Q8A==/5639395138885805.jpg",
+                                "musicSize": 0,
+                                "name": "网易阴阳师手游",
+                                "picId": 0
+                              }
+                            ],
+                            "copyrightId": 0,
+                            "duration": 210285,
+                            "fee": 8,
+                            "ftype": 0,
+                            "id": 3445943822,
+                            "mark": 17717002240,
+                            "mvid": 0,
+                            "name": "奔向刹那之后（刹那のその先へ）",
+                            "rtype": 0,
+                            "status": 0
+                          },
+                          {
+                            "album": {
+                              "artist": {
+                                "albumSize": 0,
+                                "alias": [],
+                                "id": 0,
+                                "img1v1": 0,
+                                "img1v1Url": "https://p3.music.126.net/6y-UleORITEDbvrOLV0Q8A==/5639395138885805.jpg",
+                                "musicSize": 0,
+                                "name": "",
+                                "picId": 0
+                              },
+                              "copyrightId": 0,
+                              "id": 402981386,
+                              "mark": 0,
+                              "name": "奔向刹那之后（刹那のその先へ）",
+                              "picId": 109951174082495840,
+                              "publishTime": 1791604800000,
+                              "size": 2,
+                              "status": 1
+                            },
+                            "alias": [],
+                            "artists": [
+                              {
+                                "albumSize": 0,
+                                "alias": [],
+                                "id": 12531080,
+                                "img1v1": 0,
+                                "img1v1Url": "https://p3.music.126.net/6y-UleORITEDbvrOLV0Q8A==/5639395138885805.jpg",
+                                "musicSize": 0,
+                                "name": "R!N/Gemie",
+                                "picId": 0
+                              },
+                              {
+                                "albumSize": 0,
+                                "alias": [],
+                                "id": 36058808,
+                                "img1v1": 0,
+                                "img1v1Url": "https://p3.music.126.net/6y-UleORITEDbvrOLV0Q8A==/5639395138885805.jpg",
+                                "musicSize": 0,
+                                "name": "网易阴阳师手游",
+                                "picId": 0
+                              }
+                            ],
+                            "copyrightId": 0,
+                            "duration": 210285,
+                            "fee": 8,
+                            "ftype": 0,
+                            "id": 3445949307,
+                            "mark": 17717002240,
+                            "mvid": 0,
+                            "name": "奔向刹那之后（刹那のその先へ）（伴奏）",
+                            "rtype": 0,
+                            "status": 0
+                          },
+                          {
+                            "album": {
+                              "artist": {
+                                "albumSize": 0,
+                                "alias": [],
+                                "id": 0,
+                                "img1v1": 0,
+                                "img1v1Url": "https://p3.music.126.net/6y-UleORITEDbvrOLV0Q8A==/5639395138885805.jpg",
+                                "musicSize": 0,
+                                "name": "",
+                                "picId": 0
+                              },
+                              "copyrightId": 0,
+                              "id": 0,
+                              "mark": 0,
+                              "name": "",
+                              "picId": 109951174183797993,
+                              "publishTime": 0,
+                              "size": 0,
+                              "status": 0
+                            },
+                            "alias": [],
+                            "artists": [
+                              {
+                                "albumSize": 0,
+                                "alias": [],
+                                "id": 0,
+                                "img1v1": 0,
+                                "img1v1Url": "https://p4.music.126.net/6y-UleORITEDbvrOLV0Q8A==/5639395138885805.jpg",
+                                "musicSize": 0,
+                                "name": "VEA",
+                                "picId": 0
+                              }
+                            ],
+                            "copyrightId": 0,
+                            "duration": 194466,
+                            "fee": 0,
+                            "ftype": 0,
+                            "id": 3454640733,
+                            "mark": 0,
+                            "mvid": 0,
+                            "name": "奔向刹那之后",
+                            "rtype": 0,
+                            "status": 0
                           }
+                        ]
+                      },
+                      "trp": {
+                        "rules": [
+                          "search_tab_song::3445943822::searchAlg$isGlobalQuality$1"
                         ]
                       }
                     }

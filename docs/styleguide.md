@@ -93,7 +93,7 @@ HTML 注释内的 TOML fence 只放 bullet 表达不了的信息：
 
 ## 示例返回
 
-API 正文里可以写任意多个原生 `<details>` 块，站点会按顺序原样渲染。`<summary>` 写成 `Example: <名称>` 的块，其第一个 `json` fence 会进入 OpenAPI 的 `examples`；页面只显示 `<名称>`，`Example:` 标记不会出现。其他 `<details>` 只展示，不产生 OpenAPI 示例。
+API 正文里可以写任意多个原生 `<details>` 块，站点会按顺序原样渲染。`<summary>` 写成 `Example: <名称>` 的块，其第一个 `json` fence 会进入 OpenAPI 的 `examples`；页面只显示 `<名称>`，`Example:` 标记不会出现；同一 API 的所有示例会在“示例”标题下集中渲染。其他 `<details>` 只展示，不产生 OpenAPI 示例。
 
 ````markdown
 <details>

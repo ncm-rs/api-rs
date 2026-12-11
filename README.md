@@ -61,15 +61,16 @@ use ncm_api::{Client, Level};
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let client = Client::new();
+    let mut session = client.new_session();
 
     // 公开接口用匿名身份即可。
-    ncm_flows::identity::ensure_anonymous(&client).await?;
+    ncm_flows::identity::ensure_anonymous(&client, &mut session).await?;
 
     let items = client
         .song_url_v1()
         .ids([33894312])
         .level(Level::Exhigh)
-        .execute()
+        .execute(&mut session)
         .await?
         .into_result()?;
 
@@ -81,16 +82,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 持久化会话，下一次启动复用同一个设备身份：
 
 ```rust
-let saved = client.session().read().unwrap().to_json()?;
+let saved = session.to_json()?;
 // ... 下次启动
-let session = ncm_core::Session::from_json(&saved)?;
-client.replace_session(session);
+let mut session = ncm_core::Session::from_json(&saved)?;
 ```
 
-用 `Session::new` 创建新会话，或用 `Session::from_json` 读取已有导出。
+`Client` 不持有会话；`Session` 由调用方拥有，并用 `&mut Session` 传给每次请求。
+一个会话同一时刻只能有一个在途请求，需要并发时使用多个 `Session`。
 导出的 JSON 含有会话凭证，请按凭证保存。
-调用 `replace_session` 后，上一会话的在途响应会返回 `Error::SessionChanged`。
-收到这个错误时，已发送的写操作仍可能在上游完成。
 
 ### 自定义 Transport
 

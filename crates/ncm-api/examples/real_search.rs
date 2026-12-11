@@ -15,6 +15,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .transport(ReqwestTransport::new()?)
         .build();
     let client = Client::from_core(core);
+    let mut session = client.new_session();
 
     let keyword = std::env::args()
         .nth(1)
@@ -26,7 +27,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .search_type(SearchType::Song)
         .limit(3)
         .offset(0)
-        .execute()
+        .execute(&mut session)
         .await?;
 
     println!("code = {}", response.code);

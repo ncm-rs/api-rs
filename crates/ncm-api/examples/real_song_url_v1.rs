@@ -14,6 +14,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .transport(ReqwestTransport::new()?)
         .build();
     let client = Client::from_core(core);
+    let mut session = client.new_session();
 
     let id = std::env::args()
         .nth(1)
@@ -24,7 +25,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .song_url_v1()
         .ids([id])
         .level(Level::Exhigh)
-        .execute()
+        .execute(&mut session)
         .await?;
 
     println!("code = {}", response.code);

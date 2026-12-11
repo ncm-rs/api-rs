@@ -1,5 +1,4 @@
 use std::collections::BTreeMap;
-use std::sync::Arc;
 use std::time::UNIX_EPOCH;
 
 use base64::Engine;
@@ -25,8 +24,6 @@ pub struct Session {
     pub xeapi: Option<XeapiState>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     cookie_expires_at: BTreeMap<String, u64>,
-    #[serde(skip)]
-    generation: Arc<()>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -46,7 +43,6 @@ impl Session {
             nmtid: None,
             xeapi: None,
             cookie_expires_at: BTreeMap::new(),
-            generation: Arc::new(()),
         }
     }
 
@@ -79,18 +75,6 @@ impl Session {
     /// Restore a session written by [`Session::to_json`].
     pub fn from_json(json: &str) -> Result<Self, Error> {
         Ok(serde_json::from_str(json)?)
-    }
-
-    pub(crate) fn renew_generation(&mut self) {
-        self.generation = Arc::new(());
-    }
-
-    pub(crate) fn matches_snapshot(&self, snapshot: &Self) -> bool {
-        Arc::ptr_eq(&self.generation, &snapshot.generation)
-            && self.device_id == snapshot.device_id
-            && IDENTITY_COOKIES
-                .iter()
-                .all(|name| self.cookies.get(*name) == snapshot.cookies.get(*name))
     }
 
     /// Placeholder used when eapi never handed out an `NMTID`.
@@ -165,9 +149,6 @@ impl Session {
             self.remove_cookie(&name);
             return;
         }
-        if IDENTITY_COOKIES.contains(&name.as_str()) && self.cookies.get(&name) != Some(&value) {
-            self.renew_generation();
-        }
         self.cookie_expires_at.remove(&name);
         if name == "__csrf" {
             self.csrf = Some(value.clone());
@@ -179,9 +160,7 @@ impl Session {
     }
 
     fn remove_cookie(&mut self, name: &str) {
-        if self.cookies.remove(name).is_some() && IDENTITY_COOKIES.contains(&name) {
-            self.renew_generation();
-        }
+        self.cookies.remove(name);
         self.cookie_expires_at.remove(name);
         match name {
             "__csrf" => self.csrf = None,

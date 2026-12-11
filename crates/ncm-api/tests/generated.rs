@@ -35,9 +35,12 @@ fn client(transport: ncm_core::MockTransport) -> Client {
     let core = ncm_core::Client::builder()
         .base_url("http://127.0.0.1:9")
         .transport(transport)
-        .device_id("0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123")
         .build();
     Client::from_core(core)
+}
+
+fn session() -> ncm_core::Session {
+    ncm_core::Session::new("0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123")
 }
 
 fn eapi_payload(body: &str) -> serde_json::Value {
@@ -55,25 +58,33 @@ async fn typed_registration_returns_the_body_token() {
     let client = client(ncm_core::MockTransport::new(move |_| {
         Response::new(Bytes::copy_from_slice(&encrypted))
     }));
-    client.session().write().unwrap().set_xeapi(XeapiServerKey {
+    let mut session = session();
+    session.set_xeapi(XeapiServerKey {
         public_key: [7; 32],
         version: "9.5.61".into(),
         sk: "key".into(),
     });
     let registration = client.register_anonimous().username("fixture");
     assert!(!registration.prepare().unwrap().idempotent);
-    let data = registration.execute().await.unwrap().into_result().unwrap();
+    let data = registration
+        .execute(&mut session)
+        .await
+        .unwrap()
+        .into_result()
+        .unwrap();
     assert_eq!(data["token"], "anon-token");
-    assert!(!client.has_identity());
+    assert!(!session.has_identity());
 }
 
 #[tokio::test]
 async fn error_payload_shape_keeps_the_api_error_code() {
     let (_, transport) = capture(r#"{"code":301,"msg":"login required","data":{}}"#);
-    let response = client(transport)
+    let client = client(transport);
+    let mut session = session();
+    let response = client
         .song_url()
         .ids([1])
-        .execute()
+        .execute(&mut session)
         .await
         .unwrap();
     assert!(matches!(
@@ -86,12 +97,13 @@ async fn error_payload_shape_keeps_the_api_error_code() {
 async fn csv_params_are_joined() {
     let (log, transport) = capture(r#"{"code":200,"data":[{"id":1,"url":null}]}"#);
     let client = client(transport);
+    let mut session = session();
 
     let response = client
         .song_url()
         .ids([1u64, 2u64, 3u64])
         .br(320000)
-        .execute()
+        .execute(&mut session)
         .await
         .unwrap();
 
@@ -114,13 +126,14 @@ async fn csv_params_are_joined() {
 async fn android_endpoint_uses_android_fingerprint_without_a_different_client() {
     let (log, transport) = capture(r#"{"code":200,"data":[]}"#);
     let client = client(transport);
+    let mut session = session();
 
     let _ = client
         .song_url_v1()
         .ids([1u64])
         .level(Level::Exhigh)
         .envelope(EnvelopeId::Eapi) // plain JSON response for the mock
-        .execute()
+        .execute(&mut session)
         .await
         .unwrap();
 
@@ -154,8 +167,14 @@ async fn android_endpoint_uses_android_fingerprint_without_a_different_client() 
 async fn pc_endpoint_uses_pc_fingerprint() {
     let (log, transport) = capture(r#"{"code":200,"data":[{"id":1}]}"#);
     let client = client(transport);
+    let mut session = session();
 
-    let _ = client.song_url().ids([1u64]).execute().await.unwrap();
+    let _ = client
+        .song_url()
+        .ids([1u64])
+        .execute(&mut session)
+        .await
+        .unwrap();
 
     let captured = log.lock().unwrap();
     assert!(
@@ -172,6 +191,7 @@ async fn pc_endpoint_uses_pc_fingerprint() {
 async fn optional_enum_is_omitted_until_set() {
     let (log, transport) = capture(r#"{"code":200,"data":[]}"#);
     let client = client(transport);
+    let mut session = session();
 
     let _ = client
         .song_url_v1()
@@ -179,7 +199,7 @@ async fn optional_enum_is_omitted_until_set() {
         .level(Level::Sky)
         .immerse_type(ImmerseType::C51)
         .envelope(EnvelopeId::Eapi)
-        .execute()
+        .execute(&mut session)
         .await
         .unwrap();
 
@@ -192,6 +212,7 @@ async fn optional_enum_is_omitted_until_set() {
 async fn comment_type_keyword_is_renamed_to_type_() {
     let (log, transport) = capture(r#"{"code":200,"data":{}}"#);
     let client = client(transport);
+    let mut session = session();
 
     let _ = client
         .comment_add()
@@ -200,7 +221,7 @@ async fn comment_type_keyword_is_renamed_to_type_() {
         .content("hello")
         .header_str("X-antiCheatToken", "test-token")
         .envelope(EnvelopeId::Eapi)
-        .execute()
+        .execute(&mut session)
         .await
         .unwrap();
 
@@ -213,6 +234,7 @@ async fn comment_type_keyword_is_renamed_to_type_() {
 async fn enum_param_uses_wire_value() {
     let (log, transport) = capture(r#"{"code":200,"result":{"songCount":1}}"#);
     let client = client(transport);
+    let mut session = session();
 
     let response = client
         .search_get()
@@ -220,7 +242,7 @@ async fn enum_param_uses_wire_value() {
         .search_type(SearchType::Song)
         .limit(30)
         .offset(0)
-        .execute()
+        .execute(&mut session)
         .await
         .unwrap();
 
@@ -236,13 +258,10 @@ async fn enum_param_uses_wire_value() {
 async fn weapi_envelope_adds_csrf_and_enc_sec_key() {
     let (log, transport) = capture(r#"{"code":200,"data":{"account":null}}"#);
     let client = client(transport);
-    client
-        .session()
-        .write()
-        .unwrap()
-        .set_cookie("__csrf", "csrf-token");
+    let mut session = session();
+    session.set_cookie("__csrf", "csrf-token");
 
-    let _ = client.user_account().execute().await.unwrap();
+    let _ = client.user_account().execute(&mut session).await.unwrap();
 
     let captured = log.lock().unwrap();
     assert_eq!(
@@ -281,12 +300,13 @@ async fn builder_is_generic_over_the_base_trait() {
 async fn raw_call_uses_default_platform_and_shares_pipeline() {
     let (log, transport) = capture(r#"{"code":200,"data":{"ok":true}}"#);
     let client = client(transport);
+    let mut session = session();
 
     let raw: ncm_core::ApiResponse<serde_json::Value> = client
         .raw("/api/unknown/endpoint")
         .param("x", "1")
         .envelope(EnvelopeId::Eapi)
-        .execute()
+        .execute(&mut session)
         .await
         .unwrap();
     assert_eq!(raw.payload().unwrap()["ok"], true);
@@ -299,6 +319,7 @@ async fn raw_call_uses_default_platform_and_shares_pipeline() {
 #[tokio::test]
 async fn anti_cheat_endpoint_requires_a_provider() {
     let client = client(ncm_core::MockTransport::json(r#"{"code":200,"data":{}}"#));
+    let mut session = session();
 
     let error = client
         .comment_add()
@@ -306,7 +327,7 @@ async fn anti_cheat_endpoint_requires_a_provider() {
         .resource_id(1u64)
         .content("hi")
         .envelope(EnvelopeId::Eapi)
-        .execute()
+        .execute(&mut session)
         .await
         .unwrap_err();
 
@@ -327,10 +348,10 @@ async fn anti_cheat_provider_injects_header() {
     let core = ncm_core::Client::builder()
         .base_url("http://127.0.0.1:9")
         .transport(transport)
-        .device_id("DEV")
         .anti_cheat_provider(StaticToken)
         .build();
     let client = Client::from_core(core);
+    let mut session = session();
 
     let _ = client
         .comment_add()
@@ -338,7 +359,7 @@ async fn anti_cheat_provider_injects_header() {
         .resource_id(1u64)
         .content("x")
         .envelope(EnvelopeId::Eapi)
-        .execute()
+        .execute(&mut session)
         .await
         .unwrap();
 

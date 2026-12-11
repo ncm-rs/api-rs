@@ -152,10 +152,11 @@ mod tests {
             b"HTTP/1.1 200 OK\r\nConnection: close\r\nTransfer-Encoding: chunked\r\n\r\nc\r\n{\"code\":200}\r\n0\r\n\r\n",
         );
         let client = Client::builder().base_url(origin).build();
+        let mut session = client.new_session();
         let response = client
             .raw("/api/example")
             .envelope(EnvelopeId::Plain)
-            .execute_raw()
+            .execute_raw(&mut session)
             .await
             .unwrap();
         assert_eq!(response.json.unwrap()["code"], 200);

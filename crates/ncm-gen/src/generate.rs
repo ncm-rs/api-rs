@@ -310,9 +310,7 @@ fn lib_tokens(apis: &[&Api]) -> Result<TokenStream, String> {
     Ok(quote! {
         #![allow(clippy::all)]
         use std::ops::Deref;
-        use std::sync::RwLock;
-
-        use ncm_core::{ClientHandle, Session};
+        use ncm_core::ClientHandle;
         pub use ncm_core::{Platform, Profile};
 
         mod types;
@@ -362,13 +360,6 @@ fn lib_tokens(apis: &[&Api]) -> Result<TokenStream, String> {
                 self.inner.handle()
             }
 
-            pub fn session(&self) -> &RwLock<Session> {
-                self.inner.session()
-            }
-
-            pub fn device_id(&self) -> String {
-                self.inner.device_id()
-            }
 
             #(#methods)*
         }

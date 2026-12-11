@@ -1,5 +1,5 @@
 use std::borrow::Cow;
-use std::sync::{Arc, RwLock};
+use std::sync::Arc;
 
 use bytes::Bytes;
 use http::{HeaderMap, HeaderValue, StatusCode};
@@ -18,7 +18,6 @@ use crate::util::encode_form;
 pub struct ClientInner {
     pub(crate) profiles: PlatformProfiles,
     pub(crate) default_platform: Platform,
-    pub(crate) session: RwLock<Session>,
     pub(crate) transport: Arc<dyn Transport>,
     pub(crate) clock: Arc<dyn Clock>,
     pub(crate) rng: Arc<dyn Rng>,
@@ -41,7 +40,6 @@ pub struct ClientBuilder {
     clock: Arc<dyn Clock>,
     rng: Arc<dyn Rng>,
     anti_cheat: Option<Arc<dyn AntiCheatProvider>>,
-    session: Option<Session>,
 }
 
 impl Client {
@@ -55,11 +53,10 @@ impl Client {
             clock: Arc::new(SystemClock),
             rng: Arc::new(OsRngImpl),
             anti_cheat: None,
-            session: None,
         }
     }
 
-    /// Create a client with a fresh device id and the default transport.
+    /// Create a client with the default transport.
     ///
     /// The default transport supports HTTPS with the default features.
     pub fn new() -> Self {
@@ -92,37 +89,19 @@ impl Client {
         &self.inner.profiles
     }
 
-    pub fn session(&self) -> &RwLock<Session> {
-        &self.inner.session
+    /// Create a fresh session with a random 52-hex `deviceId`.
+    pub fn new_session(&self) -> Session {
+        Session::new(Session::generate_device_id(&*self.inner.rng))
     }
 
-    /// Replace the session and discard responses belonging to the previous one.
-    pub fn replace_session(&self, mut session: Session) {
-        session.renew_generation();
-        *self.inner.session.write().expect("session lock") = session;
-    }
-
-    /// Check for a current account or anonymous identity.
-    pub fn has_identity(&self) -> bool {
-        self.inner
-            .session
-            .read()
-            .expect("session lock")
-            .has_identity_at(self.inner.clock.now_ms())
+    /// Current time from the client's injected clock.
+    pub fn now_ms(&self) -> u64 {
+        self.inner.clock.now_ms()
     }
 
     /// Explicitly perform the xeapi key exchange (normally automatic).
-    pub async fn ensure_xeapi(&self) -> Result<(), Error> {
-        self.handle().ensure_xeapi().await
-    }
-
-    pub fn device_id(&self) -> String {
-        self.inner
-            .session
-            .read()
-            .expect("session lock")
-            .device_id
-            .clone()
+    pub async fn ensure_xeapi(&self, session: &mut Session) -> Result<(), Error> {
+        self.handle().ensure_xeapi(session).await
     }
 
     /// Call an endpoint that is not in the generated registry, reusing the full
@@ -210,23 +189,7 @@ impl ClientBuilder {
         self
     }
 
-    pub fn device_id(mut self, device_id: impl Into<String>) -> Self {
-        let mut session = self.session.unwrap_or_else(|| Session::new(""));
-        session.device_id = device_id.into();
-        self.session = Some(session);
-        self
-    }
-
-    pub fn session(mut self, session: Session) -> Self {
-        self.session = Some(session);
-        self
-    }
-
     pub fn build(self) -> Client {
-        let session = self.session.unwrap_or_else(|| {
-            let rng = self.rng.clone();
-            Session::new(Session::generate_device_id(&*rng))
-        });
         let transport = self
             .transport
             .unwrap_or_else(|| Arc::new(DefaultTransport::default()));
@@ -234,7 +197,6 @@ impl ClientBuilder {
             inner: Arc::new(ClientInner {
                 profiles: self.profiles,
                 default_platform: self.default_platform,
-                session: RwLock::new(session),
                 transport,
                 clock: self.clock,
                 rng: self.rng,
@@ -245,6 +207,10 @@ impl ClientBuilder {
 }
 
 impl ClientHandle {
+    pub fn now_ms(&self) -> u64 {
+        self.0.clock.now_ms()
+    }
+
     pub fn profile(&self) -> &Profile {
         self.0.profiles.get(self.0.default_platform)
     }
@@ -259,31 +225,13 @@ impl ClientHandle {
         }
     }
 
-    /// Seal, send and decode. Returns the raw decoded response.
-    pub async fn send(&self, spec: CallSpec) -> Result<DecodedResponse, Error> {
-        self.send_with_session(|_| Ok(spec), |_, response, _| Ok(response))
-            .await
-    }
-
-    /// Prepare and complete a request within the same session.
-    ///
-    /// Preparation reads a snapshot. Completion receives the final decoded
-    /// response and its receipt time in Unix milliseconds. It runs with the
-    /// session write lock held, after response headers have been applied.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`Error::SessionChanged`] if the originating session is replaced
-    /// before completion. Also propagates preparation, request and completion
-    /// errors.
-    pub async fn send_with_session<T>(
+    /// Seal, send and decode one request against an explicit session.
+    pub async fn send(
         &self,
-        prepare: impl FnOnce(&Session) -> Result<CallSpec, Error> + Send,
-        complete: impl FnOnce(&mut Session, DecodedResponse, u64) -> Result<T, Error> + Send,
-    ) -> Result<T, Error> {
+        session: &mut Session,
+        spec: CallSpec,
+    ) -> Result<DecodedResponse, Error> {
         let inner = &self.0;
-        let mut snapshot = inner.session.read().expect("session lock").clone();
-        let spec = prepare(&snapshot)?;
         let platform = spec.platform.unwrap_or(inner.default_platform);
         let profile = inner.profiles.get(platform);
         let effective_envelope = match &spec.envelope {
@@ -291,27 +239,22 @@ impl ClientHandle {
             Some(EnvelopeRef::Custom(_)) => None,
             None => Some(profile.default_envelope),
         };
-        if effective_envelope == Some(EnvelopeId::Xeapi) && snapshot.xeapi.is_none() {
-            self.ensure_xeapi_for(&snapshot).await?;
-            let session = inner.session.read().expect("session lock");
-            if !session.matches_snapshot(&snapshot) {
-                return Err(Error::SessionChanged);
-            }
-            snapshot = session.clone();
+        if effective_envelope == Some(EnvelopeId::Xeapi) && session.xeapi.is_none() {
+            self.ensure_xeapi(session).await?;
         }
         let envelope = resolve(&spec, profile);
         let is_eapi = envelope.id() == EnvelopeId::Eapi;
         let mut can_retry = is_eapi && spec.idempotent;
-        let mut request_session = RwLock::new(snapshot);
 
         loop {
             let ctx = CallContext {
                 profile,
-                session: &request_session,
+                session,
                 clock: &*inner.clock,
                 rng: &*inner.rng,
             };
             let sent_at = inner.clock.now_ms();
+            let sent_nmtid = session.nmtid_at(sent_at).map(str::to_owned);
             let mut request = envelope.seal(&spec, &ctx)?;
 
             for (name, value) in spec.headers.iter() {
@@ -338,11 +281,6 @@ impl ClientHandle {
                 .open(response, &ctx)
                 .and_then(|body| decode_body(spec.decode, body));
 
-            let snapshot = request_session.get_mut().expect("session snapshot lock");
-            let mut session = inner.session.write().expect("session lock");
-            if !session.matches_snapshot(snapshot) {
-                return Err(Error::SessionChanged);
-            }
             let now = inner.clock.now_ms();
             session.observe_headers(&headers);
             session.merge_set_cookie_at(&headers, now);
@@ -350,30 +288,32 @@ impl ClientHandle {
 
             if is_eapi {
                 // A retry must carry a different NMTID within the same identity.
-                let received_nmtid = session.nmtid_at(now);
+                let received_nmtid = session.nmtid_at(now).map(str::to_owned);
                 if can_retry
                     && !decoded_ok(&decoded)
                     && received_nmtid.is_some()
-                    && received_nmtid != snapshot.nmtid_at(sent_at)
-                    && session.matches_snapshot(snapshot)
+                    && received_nmtid != sent_nmtid
                 {
                     can_retry = false;
-                    *snapshot = session.clone();
                     continue;
                 }
                 session.ensure_nmtid_placeholder_at(&*inner.rng, now);
             }
-            return complete(&mut session, decoded, now);
+            return Ok(decoded);
         }
     }
 
     /// Typed convenience: decode `{code, data|result}` into `ApiResponse<T>`.
-    pub async fn execute<T>(&self, spec: CallSpec) -> Result<ApiResponse<T>, Error>
+    pub async fn execute<T>(
+        &self,
+        session: &mut Session,
+        spec: CallSpec,
+    ) -> Result<ApiResponse<T>, Error>
     where
         T: DeserializeOwned + Send + 'static,
     {
         let label = spec.label.clone();
-        let decoded = self.send(spec).await?;
+        let decoded = self.send(session, spec).await?;
         let json = decoded.json.ok_or_else(|| {
             Error::Decode(format!(
                 "{label}: response is not JSON (use execute_raw for redirect endpoints)"
@@ -381,30 +321,20 @@ impl ClientHandle {
         })?;
         ApiResponse::from_json(json)
     }
-}
 
-impl ClientHandle {
     /// Fetch and install the xeapi X25519 state from `/api/bsr/sk/get`.
     ///
     /// Idempotent: a session that already has state returns immediately. This is
     /// called automatically before any call whose effective envelope is xeapi.
-    ///
-    /// TODO: coalesce concurrent first calls (single-flight); today a burst of
-    /// parallel xeapi calls can each perform one handshake.
-    pub async fn ensure_xeapi(&self) -> Result<(), Error> {
-        let snapshot = self.0.session.read().expect("session lock").clone();
-        self.ensure_xeapi_for(&snapshot).await
-    }
-
-    async fn ensure_xeapi_for(&self, snapshot: &Session) -> Result<(), Error> {
-        if snapshot.xeapi.is_some() {
+    pub async fn ensure_xeapi(&self, session: &mut Session) -> Result<(), Error> {
+        if session.xeapi.is_some() {
             return Ok(());
         }
 
         let inner = &self.0;
         // The key exchange only exists for the App shape.
         let profile = inner.profiles.get(Platform::Android);
-        let device_id = &snapshot.device_id;
+        let device_id = session.device_id.clone();
         let current_version = String::new();
 
         let timestamp = inner.clock.now_ms().to_string();
@@ -496,14 +426,8 @@ impl ClientHandle {
             .ok_or_else(|| Error::Decode("bsr/sk/get: missing encryptedData".into()))?;
         let key = ncm_crypto::xeapi_unwrap_server_key(encrypted)?;
 
-        let mut session = inner.session.write().expect("session lock");
-        if !session.matches_snapshot(snapshot) {
-            return Err(Error::SessionChanged);
-        }
-        if session.xeapi.is_none() {
-            session.set_xeapi(key);
-            session.observe_headers(&headers);
-        }
+        session.set_xeapi(key);
+        session.observe_headers(&headers);
         Ok(())
     }
 }
@@ -760,7 +684,7 @@ impl RawCall {
         }
     }
 
-    pub async fn execute<T>(self) -> Result<ApiResponse<T>, Error>
+    pub async fn execute<T>(self, session: &mut Session) -> Result<ApiResponse<T>, Error>
     where
         T: DeserializeOwned + Send + 'static,
     {
@@ -768,13 +692,13 @@ impl RawCall {
             return Err(error);
         }
         let client = self.client.clone();
-        client.execute(self.spec()).await
+        client.execute(session, self.spec()).await
     }
 
-    pub async fn execute_raw(self) -> Result<DecodedResponse, Error> {
+    pub async fn execute_raw(self, session: &mut Session) -> Result<DecodedResponse, Error> {
         if let Some(error) = self.error {
             return Err(error);
         }
-        self.client.send(self.spec()).await
+        self.client.send(session, self.spec()).await
     }
 }

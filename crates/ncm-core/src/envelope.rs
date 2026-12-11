@@ -1,4 +1,4 @@
-use std::sync::{Arc, RwLock};
+use std::sync::Arc;
 
 use bytes::Bytes;
 use http::{HeaderMap, HeaderValue, Request};
@@ -13,7 +13,7 @@ use crate::util::{encode_form, urlencode};
 pub struct CallContext<'a> {
     pub profile: &'a Profile,
     /// Snapshot of the session that owns this request.
-    pub session: &'a RwLock<Session>,
+    pub session: &'a Session,
     pub clock: &'a dyn Clock,
     pub rng: &'a dyn Rng,
 }
@@ -96,7 +96,7 @@ fn base_headers(ctx: &CallContext<'_>) -> HeaderMap {
         http::header::USER_AGENT,
         HeaderValue::from_str(ctx.profile.user_agent).unwrap_or(HeaderValue::from_static("")),
     );
-    let session = ctx.session.read().expect("session lock");
+    let session = ctx.session;
     headers.insert(
         http::header::COOKIE,
         HeaderValue::from_str(&session.cookie_header_at(ctx.profile, ctx.clock.now_ms()))
@@ -209,7 +209,7 @@ impl Envelope for WeapiEnvelope {
 
     fn seal(&self, spec: &CallSpec, ctx: &CallContext<'_>) -> Result<Request<Bytes>, Error> {
         let mut data = serde_json::Map::new();
-        let session = ctx.session.read().expect("session lock");
+        let session = ctx.session;
         data.insert(
             "csrf_token".into(),
             session
@@ -217,7 +217,6 @@ impl Envelope for WeapiEnvelope {
                 .unwrap_or_default()
                 .into(),
         );
-        drop(session);
         for (k, v) in &spec.params {
             data.insert(k.clone(), serde_json::Value::String(v.clone()));
         }
@@ -260,7 +259,7 @@ pub struct EapiEnvelope;
 
 impl EapiEnvelope {
     fn header_json(&self, ctx: &CallContext<'_>) -> serde_json::Value {
-        let session = ctx.session.read().expect("session lock");
+        let session = ctx.session;
         let now = ctx.clock.now_ms();
         let request_id = format!("{now}_{:04}", now % 10_000);
         let mut header = serde_json::Map::new();
@@ -337,7 +336,7 @@ pub struct XeapiEnvelope;
 
 impl XeapiEnvelope {
     fn extra_headers(&self, ctx: &CallContext<'_>) -> HeaderMap {
-        let session = ctx.session.read().expect("session lock");
+        let session = ctx.session;
         let mut headers = HeaderMap::new();
         headers.insert(
             http::header::CONTENT_TYPE,
@@ -381,7 +380,7 @@ impl Envelope for XeapiEnvelope {
     }
 
     fn seal(&self, spec: &CallSpec, ctx: &CallContext<'_>) -> Result<Request<Bytes>, Error> {
-        let session = ctx.session.read().expect("session lock");
+        let session = ctx.session;
         let state = session.xeapi.as_ref().ok_or(Error::MissingXeapiKey)?;
         let dynamic_key = state.session_key.unwrap_or_else(|| random_bytes::<16>(ctx));
         let content = encode_form(&spec.params);
@@ -397,7 +396,6 @@ impl Envelope for XeapiEnvelope {
             os: ctx.profile.os,
         })?;
         let session_id = state.session_id.clone();
-        drop(session);
 
         let body = format!(
             "C={}&S={}&R={}",

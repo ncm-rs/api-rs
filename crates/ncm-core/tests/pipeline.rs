@@ -3,8 +3,8 @@ use std::sync::{Arc, Mutex};
 use bytes::Bytes;
 use http::{HeaderMap, HeaderValue, Response, StatusCode};
 use ncm_core::{
-    AntiCheat, ApiResponse, BoxFuture, CallSpec, Client, Clock, DecodeKind, EnvelopeId,
-    EnvelopeRef, Error, MockTransport, Platform, Rng, Session, Transport, TransportError,
+    AntiCheat, ApiResponse, CallSpec, Client, Clock, DecodeKind, EnvelopeId, EnvelopeRef,
+    MockTransport, Rng, Session,
 };
 use ncm_crypto::{EAPI_KEY, XeapiServerKey, aes128_ecb_encrypt, eapi_decrypt};
 
@@ -76,24 +76,31 @@ fn client(transport: MockTransport) -> Client {
     Client::builder()
         .base_url("http://127.0.0.1:9")
         .transport(transport)
-        .device_id("0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123")
         .clock(FixedClock(1_700_000_000_000))
         .rng(ZeroRng)
         .build()
+}
+
+fn session() -> Session {
+    Session::new("0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123")
 }
 
 #[tokio::test]
 async fn eapi_pipeline_seals_headers_and_decodes() {
     let (log, transport) = capture();
     let client = client(transport);
+    let mut session = session();
 
     let response: ApiResponse<serde_json::Value> = client
         .handle()
-        .execute(spec(
-            "/api/song/enhance/player/url/v1",
-            EnvelopeId::Eapi,
-            &[("ids", "[33894312]"), ("level", "exhigh")],
-        ))
+        .execute(
+            &mut session,
+            spec(
+                "/api/song/enhance/player/url/v1",
+                EnvelopeId::Eapi,
+                &[("ids", "[33894312]"), ("level", "exhigh")],
+            ),
+        )
         .await
         .unwrap();
 
@@ -120,10 +127,7 @@ async fn eapi_pipeline_seals_headers_and_decodes() {
     let json: serde_json::Value = serde_json::from_str(payload).unwrap();
 
     assert_eq!(json["ids"], "[33894312]");
-    assert_eq!(
-        json["header"]["deviceId"],
-        "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123"
-    );
+    assert_eq!(json["header"]["deviceId"], session.device_id);
     assert_eq!(json["header"]["os"], "pc");
     assert!(
         json["header"]["requestId"]
@@ -137,6 +141,7 @@ async fn eapi_pipeline_seals_headers_and_decodes() {
 async fn envelope_override_rewrites_host_prefix_and_body() {
     let (log, transport) = capture();
     let client = client(transport);
+    let mut session = session();
 
     let mut call = spec(
         "/api/song/enhance/player/url",
@@ -145,7 +150,8 @@ async fn envelope_override_rewrites_host_prefix_and_body() {
     );
     call.envelope = Some(ncm_core::EnvelopeRef::Id(EnvelopeId::Weapi));
 
-    let _: ApiResponse<serde_json::Value> = client.handle().execute(call).await.unwrap();
+    let _: ApiResponse<serde_json::Value> =
+        client.handle().execute(&mut session, call).await.unwrap();
 
     let captured = log.lock().unwrap();
     let req = &captured[0];
@@ -162,15 +168,9 @@ async fn xeapi_response_is_decrypted() {
     // xeapi responses are raw ciphertext bytes, not hex.
     let encrypted = aes128_ecb_encrypt(EAPI_KEY, body).unwrap();
     let transport = MockTransport::new(move |_| Response::new(Bytes::from(encrypted.clone())));
-    let client = Client::builder()
-        .default_platform(Platform::Android)
-        .base_url("http://127.0.0.1:9")
-        .transport(transport)
-        .device_id("DEV")
-        .clock(FixedClock(1_700_000_000_000))
-        .rng(ZeroRng)
-        .build();
-    client.session().write().unwrap().set_xeapi(XeapiServerKey {
+    let client = client(transport);
+    let mut session = Session::new("DEV");
+    session.set_xeapi(XeapiServerKey {
         public_key: [7u8; 32],
         version: "9.5.61".into(),
         sk: "sk".into(),
@@ -178,11 +178,14 @@ async fn xeapi_response_is_decrypted() {
 
     let response: ApiResponse<serde_json::Value> = client
         .handle()
-        .execute(spec(
-            "/api/song/enhance/player/url/v1",
-            EnvelopeId::Xeapi,
-            &[("ids", "[1]")],
-        ))
+        .execute(
+            &mut session,
+            spec(
+                "/api/song/enhance/player/url/v1",
+                EnvelopeId::Xeapi,
+                &[("ids", "[1]")],
+            ),
+        )
         .await
         .unwrap();
 
@@ -193,7 +196,8 @@ async fn xeapi_response_is_decrypted() {
 async fn xeapi_request_has_c_s_r_fields() {
     let (log, transport) = capture();
     let client = client(transport);
-    client.session().write().unwrap().set_xeapi(XeapiServerKey {
+    let mut session = session();
+    session.set_xeapi(XeapiServerKey {
         public_key: [7u8; 32],
         version: "9.5.61".into(),
         sk: "sk".into(),
@@ -203,11 +207,14 @@ async fn xeapi_request_has_c_s_r_fields() {
     // response necessarily fails; the request has already been sent.
     let _ = client
         .handle()
-        .execute::<serde_json::Value>(spec(
-            "/api/song/enhance/player/url/v1",
-            EnvelopeId::Xeapi,
-            &[("ids", "[1]")],
-        ))
+        .execute::<serde_json::Value>(
+            &mut session,
+            spec(
+                "/api/song/enhance/player/url/v1",
+                EnvelopeId::Xeapi,
+                &[("ids", "[1]")],
+            ),
+        )
         .await;
 
     let captured = log.lock().unwrap();
@@ -218,21 +225,19 @@ async fn xeapi_request_has_c_s_r_fields() {
     assert!(body.contains("&R="));
     assert_eq!(req.headers["X-Client-Enc-State"], "ENCRYPTED");
     assert_eq!(req.headers["x-aeapi"], "true");
-    assert_eq!(
-        req.headers["x-deviceid"],
-        "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123"
-    );
+    assert_eq!(req.headers["x-deviceid"], session.device_id);
 }
 
 #[tokio::test]
 async fn raw_call_reuses_the_pipeline() {
     let (log, transport) = capture();
     let client = client(transport);
+    let mut session = session();
 
     let response: ApiResponse<serde_json::Value> = client
         .raw("/api/not/in/the/registry")
         .param("foo", "bar")
-        .execute()
+        .execute(&mut session)
         .await
         .unwrap();
 
@@ -253,9 +258,10 @@ async fn raw_call_reuses_the_pipeline() {
 #[tokio::test]
 async fn raw_call_rejects_absolute_urls() {
     let client = client(MockTransport::json("{}"));
+    let mut session = session();
     let error = client
         .raw("https://evil.example/steal")
-        .execute::<serde_json::Value>()
+        .execute::<serde_json::Value>(&mut session)
         .await
         .unwrap_err();
     assert!(matches!(error, ncm_core::Error::Build(_)));
@@ -269,9 +275,13 @@ async fn api_code_is_not_http_status() {
         response
     });
     let client = client(transport);
+    let mut session = session();
     let response: ApiResponse<serde_json::Value> = client
         .handle()
-        .execute(spec("/api/user/account", EnvelopeId::Eapi, &[]))
+        .execute(
+            &mut session,
+            spec("/api/user/account", EnvelopeId::Eapi, &[]),
+        )
         .await
         .unwrap();
     assert!(!response.is_ok());
@@ -292,21 +302,41 @@ async fn cookie_jar_learns_music_u() {
         response
     });
     let client = client(login);
+    let mut session = session();
     let _: ApiResponse<serde_json::Value> = client
         .handle()
-        .execute(spec("/api/login", EnvelopeId::Eapi, &[]))
+        .execute(&mut session, spec("/api/login", EnvelopeId::Eapi, &[]))
         .await
         .unwrap();
     assert_eq!(
-        client
-            .session()
-            .read()
-            .unwrap()
-            .cookies
-            .get("MUSIC_U")
-            .map(String::as_str),
+        session.cookies.get("MUSIC_U").map(String::as_str),
         Some("token123")
     );
+}
+
+#[tokio::test]
+async fn independent_sessions_do_not_share_cookies() {
+    let login = MockTransport::new(|_| {
+        let mut response = Response::new(Bytes::from(r#"{"code":200,"data":{}}"#));
+        response.headers_mut().append(
+            http::header::SET_COOKIE,
+            HeaderValue::from_static("MUSIC_U=token123; Path=/; HttpOnly"),
+        );
+        response
+    });
+    let client = client(login);
+    let mut first = session();
+    let second = Session::new("SECOND");
+
+    let _: ApiResponse<serde_json::Value> = client
+        .handle()
+        .execute(&mut first, spec("/api/login", EnvelopeId::Eapi, &[]))
+        .await
+        .unwrap();
+
+    assert!(first.has_identity());
+    assert!(!second.has_identity());
+    assert!(second.cookies.is_empty());
 }
 
 #[tokio::test]
@@ -347,22 +377,14 @@ async fn xeapi_handshake_populates_session() {
         Response::new(Bytes::from(body.clone()))
     });
 
-    let client = Client::builder()
-        .base_url("http://127.0.0.1:9")
-        .transport(transport)
-        .device_id("DEV")
-        .clock(FixedClock(1_700_000_000_000))
-        .rng(ZeroRng)
-        .build();
+    let client = client(transport);
+    let mut session = Session::new("DEV");
 
-    client.ensure_xeapi().await.unwrap();
+    client.ensure_xeapi(&mut session).await.unwrap();
 
-    {
-        let session = client.session().read().unwrap();
-        let state = session.xeapi.as_ref().expect("xeapi state installed");
-        assert_eq!(state.server_key.public_key, public);
-        assert_eq!(state.server_key.version, "9.5.61");
-    }
+    let state = session.xeapi.as_ref().expect("xeapi state installed");
+    assert_eq!(state.server_key.public_key, public);
+    assert_eq!(state.server_key.version, "9.5.61");
 
     let captured = log.lock().unwrap();
     assert_eq!(captured[0].method, "POST");
@@ -386,11 +408,12 @@ async fn raw_redirect_captures_location() {
         response
     });
     let client = client(transport);
+    let mut session = session();
 
     let decoded = client
         .raw("/api/redirect/endpoint")
         .decode(DecodeKind::Redirect)
-        .execute_raw()
+        .execute_raw(&mut session)
         .await
         .unwrap();
 
@@ -412,30 +435,32 @@ async fn nmtid_is_learned_from_set_cookie() {
         response
     });
     let client = client(transport);
+    let mut session = session();
 
     let _: ApiResponse<serde_json::Value> = client
         .handle()
-        .execute(spec("/api/learn/nmtid", EnvelopeId::Eapi, &[]))
+        .execute(
+            &mut session,
+            spec("/api/learn/nmtid", EnvelopeId::Eapi, &[]),
+        )
         .await
         .unwrap();
 
-    assert_eq!(
-        client.session().read().unwrap().nmtid.as_deref(),
-        Some("abc123")
-    );
+    assert_eq!(session.nmtid.as_deref(), Some("abc123"));
 }
 
 #[tokio::test]
 async fn nmtid_placeholder_is_set_when_missing() {
     let client = client(MockTransport::json(r#"{"code":200,"data":{}}"#));
+    let mut session = session();
 
     let _: ApiResponse<serde_json::Value> = client
         .handle()
-        .execute(spec("/api/no/nmtid", EnvelopeId::Eapi, &[]))
+        .execute(&mut session, spec("/api/no/nmtid", EnvelopeId::Eapi, &[]))
         .await
         .unwrap();
 
-    let nmtid = client.session().read().unwrap().nmtid.clone().unwrap();
+    let nmtid = session.nmtid.clone().unwrap();
     assert!(nmtid.starts_with("00O"), "{nmtid}");
     assert_eq!(nmtid.len(), 22);
 }
@@ -462,10 +487,11 @@ async fn eapi_retries_idempotent_call_after_learning_nmtid() {
         response
     });
     let client = client(transport);
+    let mut session = session();
 
     let response: ApiResponse<serde_json::Value> = client
         .handle()
-        .execute(spec("/api/retry", EnvelopeId::Eapi, &[]))
+        .execute(&mut session, spec("/api/retry", EnvelopeId::Eapi, &[]))
         .await
         .unwrap();
 
@@ -488,10 +514,12 @@ async fn eapi_does_not_retry_non_idempotent_call() {
         response
     });
     let client = client(transport);
+    let mut session = session();
 
     let mut call = spec("/api/write", EnvelopeId::Eapi, &[]);
     call.idempotent = false;
-    let response: ApiResponse<serde_json::Value> = client.handle().execute(call).await.unwrap();
+    let response: ApiResponse<serde_json::Value> =
+        client.handle().execute(&mut session, call).await.unwrap();
 
     assert_eq!(response.code, 400);
     assert_eq!(*calls.lock().unwrap(), 1);
@@ -499,7 +527,7 @@ async fn eapi_does_not_retry_non_idempotent_call() {
 
 #[test]
 fn session_round_trips_through_json() {
-    let mut session = ncm_core::Session::new("DEV");
+    let mut session = Session::new("DEV");
     session.set_cookie("MUSIC_U", "token");
     session.csrf = Some("csrf".into());
     session.nmtid = Some("nmtid".into());
@@ -509,7 +537,7 @@ fn session_round_trips_through_json() {
         sk: "sk".into(),
     });
 
-    let restored = ncm_core::Session::from_json(&session.to_json().unwrap()).unwrap();
+    let restored = Session::from_json(&session.to_json().unwrap()).unwrap();
 
     assert_eq!(restored.device_id, "DEV");
     assert_eq!(
@@ -529,8 +557,13 @@ async fn tolerates_duplicated_json_objects() {
         ))
     });
     let client = client(transport);
+    let mut session = session();
 
-    let decoded = client.raw("/api/duplicated").execute_raw().await.unwrap();
+    let decoded = client
+        .raw("/api/duplicated")
+        .execute_raw(&mut session)
+        .await
+        .unwrap();
 
     assert_eq!(decoded.json.unwrap()["code"], 400);
 }
@@ -554,11 +587,12 @@ async fn raw_post_retry_is_opt_in() {
             }
         });
         let client = client(transport);
+        let mut session = session();
         let mut call = client.raw("/api/example");
         if idempotent {
             call = call.idempotent(true);
         }
-        call.execute_raw().await.unwrap();
+        call.execute_raw(&mut session).await.unwrap();
         assert_eq!(*attempts.lock().unwrap(), expected);
     }
 }
@@ -589,71 +623,14 @@ async fn eapi_retries_after_x_nmtid_replaces_placeholder() {
         }
     });
     let client = client(transport);
-    client
-        .session()
-        .write()
-        .unwrap()
-        .ensure_nmtid_placeholder(&ZeroRng);
+    let mut session = session();
+    session.ensure_nmtid_placeholder(&ZeroRng);
     let response = client
         .raw("/api/example")
         .idempotent(true)
-        .execute_raw()
+        .execute_raw(&mut session)
         .await
         .unwrap();
     assert_eq!(response.json.unwrap()["code"], 200);
     assert_eq!(*attempts.lock().unwrap(), 2);
-}
-
-#[tokio::test]
-async fn response_cannot_update_a_restored_session() {
-    struct DelayedResponse {
-        started: Arc<tokio::sync::Notify>,
-        release: Arc<tokio::sync::Notify>,
-    }
-
-    impl Transport for DelayedResponse {
-        fn execute<'a>(
-            &'a self,
-            _request: http::Request<Bytes>,
-        ) -> BoxFuture<'a, Result<Response<Bytes>, TransportError>> {
-            Box::pin(async move {
-                self.started.notify_one();
-                self.release.notified().await;
-                Ok(Response::builder()
-                    .header(
-                        http::header::SET_COOKIE,
-                        "MUSIC_U=previous-response; Path=/",
-                    )
-                    .body(Bytes::from_static(br#"{"code":200}"#))
-                    .unwrap())
-            })
-        }
-    }
-
-    let started = Arc::new(tokio::sync::Notify::new());
-    let release = Arc::new(tokio::sync::Notify::new());
-    let client = Client::builder()
-        .transport(DelayedResponse {
-            started: Arc::clone(&started),
-            release: Arc::clone(&release),
-        })
-        .build();
-    client
-        .session()
-        .write()
-        .unwrap()
-        .set_cookie("MUSIC_U", "restored");
-    let saved = client.session().read().unwrap().to_json().unwrap();
-
-    let call = client.raw("/api/example").envelope(EnvelopeId::Plain);
-    let in_flight = tokio::spawn(call.execute_raw());
-    started.notified().await;
-    *client.session().write().unwrap() = Session::from_json(&saved).unwrap();
-    release.notify_one();
-
-    assert!(matches!(
-        in_flight.await.unwrap(),
-        Err(Error::SessionChanged)
-    ));
-    assert_eq!(client.session().read().unwrap().music_u(), Some("restored"));
 }

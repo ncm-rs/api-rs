@@ -7,7 +7,7 @@
 uniffi::setup_scaffolding!();
 
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use ncm_api::prelude::{
     CommentAddSetters, RequestBuilder, SearchGetSetters, SongDownloadUrlSetters, SongUrlSetters,
@@ -208,10 +208,14 @@ impl From<ncm_api::SongUrlItem> for SongUrlItem {
 #[derive(uniffi::Object)]
 pub struct NcmClient {
     client: Client,
+    session: Mutex<ncm_core::Session>,
     runtime: Runtime,
 }
 
-fn build(profile: &str, base_url: Option<String>) -> Result<(Client, Runtime), FfiError> {
+fn build(
+    profile: &str,
+    base_url: Option<String>,
+) -> Result<(Client, Runtime, ncm_core::Session), FfiError> {
     let platform = match profile {
         "pc" => Platform::Pc,
         "android" => Platform::Android,
@@ -241,7 +245,9 @@ fn build(profile: &str, base_url: Option<String>) -> Result<(Client, Runtime), F
     if let Some(base) = base_url {
         builder = builder.base_url(base);
     }
-    Ok((Client::from_core(builder.build()), runtime))
+    let client = Client::from_core(builder.build());
+    let session = client.core().new_session();
+    Ok((client, runtime, session))
 }
 
 #[derive(Debug, Clone, Copy, uniffi::Enum)]
@@ -272,25 +278,33 @@ impl NcmClient {
     /// inside an existing Tokio runtime.
     #[uniffi::constructor]
     pub fn new(profile: String) -> Result<Arc<Self>, FfiError> {
-        let (client, runtime) = build(&profile, None)?;
-        Ok(Arc::new(Self { client, runtime }))
+        let (client, runtime, session) = build(&profile, None)?;
+        Ok(Arc::new(Self {
+            client,
+            session: Mutex::new(session),
+            runtime,
+        }))
     }
 
     /// Useful for tests and for fronting upstream with your own proxy.
     #[uniffi::constructor]
     pub fn with_base_url(profile: String, base_url: String) -> Result<Arc<Self>, FfiError> {
-        let (client, runtime) = build(&profile, Some(base_url))?;
-        Ok(Arc::new(Self { client, runtime }))
+        let (client, runtime, session) = build(&profile, Some(base_url))?;
+        Ok(Arc::new(Self {
+            client,
+            session: Mutex::new(session),
+            runtime,
+        }))
     }
 
     pub fn device_id(&self) -> String {
-        self.client.device_id()
+        self.session.lock().expect("session lock").device_id.clone()
     }
 
     /// Serialize `deviceId`, cookies and the xeapi session so the host can
     /// restore them on the next launch.
     pub fn export_session(&self) -> Result<Vec<u8>, FfiError> {
-        let session = self.client.session().read().expect("session lock");
+        let session = self.session.lock().expect("session lock");
         Ok(session.to_json()?.into_bytes())
     }
 
@@ -305,25 +319,34 @@ impl NcmClient {
                 message: "session has an empty deviceId".into(),
             });
         }
-        self.client.replace_session(session);
+        *self.session.lock().expect("session lock") = session;
         Ok(())
     }
 
     /// Register an anonymous identity (`MUSIC_A`) and store it in the session.
     pub fn register_anonymous(&self) -> Result<(), FfiError> {
-        self.block_on(ncm_flows::identity::register_anonymous(&self.client))?;
+        let mut session = self.session.lock().expect("session lock");
+        self.block_on(ncm_flows::identity::register_anonymous(
+            &self.client,
+            &mut session,
+        ))?;
         Ok(())
     }
 
     /// Register only when the session has no identity yet.
     pub fn ensure_anonymous(&self) -> Result<(), FfiError> {
-        self.block_on(ncm_flows::identity::ensure_anonymous(&self.client))?;
+        let mut session = self.session.lock().expect("session lock");
+        self.block_on(ncm_flows::identity::ensure_anonymous(
+            &self.client,
+            &mut session,
+        ))?;
         Ok(())
     }
 
     /// Explicitly perform the xeapi key exchange (normally automatic).
     pub fn ensure_xeapi(&self) -> Result<(), FfiError> {
-        self.block_on(self.client.core().ensure_xeapi())?;
+        let mut session = self.session.lock().expect("session lock");
+        self.block_on(self.client.core().ensure_xeapi(&mut session))?;
         Ok(())
     }
 
@@ -333,7 +356,8 @@ impl NcmClient {
         if let Some(br) = args.br {
             builder = builder.br(br);
         }
-        let response = self.block_on(builder.execute())?;
+        let mut session = self.session.lock().expect("session lock");
+        let response = self.block_on(builder.execute(&mut session))?;
         Ok(response
             .into_result()?
             .into_iter()
@@ -351,7 +375,8 @@ impl NcmClient {
         if let Some(immerse) = args.immerse_type {
             builder = builder.immerse_type(immerse.into());
         }
-        let response = self.block_on(builder.execute())?;
+        let mut session = self.session.lock().expect("session lock");
+        let response = self.block_on(builder.execute(&mut session))?;
         Ok(response
             .into_result()?
             .into_iter()
@@ -369,7 +394,8 @@ impl NcmClient {
         if let Some(unblock) = args.unblock {
             builder = builder.unblock(unblock);
         }
-        let response = self.block_on(builder.execute())?;
+        let mut session = self.session.lock().expect("session lock");
+        let response = self.block_on(builder.execute(&mut session))?;
         Ok(response.into_result()?.into())
     }
 
@@ -387,13 +413,15 @@ impl NcmClient {
         if let Some(offset) = args.offset {
             builder = builder.offset(offset);
         }
-        let response = self.block_on(builder.execute())?;
+        let mut session = self.session.lock().expect("session lock");
+        let response = self.block_on(builder.execute(&mut session))?;
         Ok(json_string(response.into_result()?))
     }
 
     /// PC / weapi: `/user/account`
     pub fn user_account(&self) -> Result<String, FfiError> {
-        let response = self.block_on(self.client.user_account().execute())?;
+        let mut session = self.session.lock().expect("session lock");
+        let response = self.block_on(self.client.user_account().execute(&mut session))?;
         Ok(json_string(response.into_result()?))
     }
 
@@ -408,7 +436,8 @@ impl NcmClient {
         if let Some(token) = args.anti_cheat_token {
             builder = builder.header_str("X-antiCheatToken", &token);
         }
-        let response = self.block_on(builder.execute())?;
+        let mut session = self.session.lock().expect("session lock");
+        let response = self.block_on(builder.execute(&mut session))?;
         Ok(json_string(response.into_result()?))
     }
 
@@ -427,7 +456,8 @@ impl NcmClient {
         if let Some(envelope) = envelope {
             call = call.envelope(envelope.into());
         }
-        let decoded = self.block_on(call.execute_raw())?;
+        let mut session = self.session.lock().expect("session lock");
+        let decoded = self.block_on(call.execute_raw(&mut session))?;
         Ok(decoded
             .json
             .map(|value| value.to_string())

@@ -129,13 +129,13 @@ cargo run -p ncm-flows --example real_register
 
 ### 会话流程
 
-需要从会话派生参数并根据响应写回时，使用 `ClientHandle::send_with_session`。
-准备请求时读取会话快照，回写时使用 core 在锁内校验后传入完成回调的 `Session`。
-完成回调前发现会话已切换时，core 返回 `Error::SessionChanged`。
+`Client` 是不可变配置，不持有会话；调用方用 `Client::new_session` 创建 `Session`，
+并在每次请求时传 `&mut Session`。会话的读写由借用检查器串行化，同一会话不能同时有在途请求。
 
 匿名注册的 `register_anonimous()` builder 接收调用方传入的 `username`，返回响应中的 `token`。
-`ncm_flows::identity::register_anonymous` 从快照的 `device_id` 派生用户名，使用生成的 builder 发请求，并在完成回调中保存 `MUSIC_A`。
-响应中的 `Set-Cookie` 由 core 按通用规则合并。
+`ncm_flows::identity::register_anonymous` 从 `session.device_id` 派生用户名，使用生成的
+builder 发请求，并把 `MUSIC_A` 写回同一个 session。响应中的 `Set-Cookie` 由 core 按通用
+规则合并。
 
 ## Git
 

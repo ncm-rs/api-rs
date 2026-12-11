@@ -11,11 +11,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .transport(ReqwestTransport::new()?)
         .build();
     let client = Client::from_core(core);
+    let mut session = client.new_session();
 
-    println!("device_id = {}", client.device_id());
-    match ncm_flows::identity::register_anonymous(&client).await {
+    println!("device_id = {}", session.device_id);
+    match ncm_flows::identity::register_anonymous(&client, &mut session).await {
         Ok(()) => {
-            let session = client.session().read().unwrap();
             println!("has_identity = {}", session.has_identity());
             println!("cookies = {:?}", session.cookies.keys().collect::<Vec<_>>());
         }

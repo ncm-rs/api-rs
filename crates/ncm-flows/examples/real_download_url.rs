@@ -11,13 +11,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .transport(ReqwestTransport::new()?)
         .build();
     let client = Client::from_core(core);
+    let mut session = client.new_session();
 
     let id = std::env::args()
         .nth(1)
         .and_then(|raw| raw.parse::<u64>().ok())
         .unwrap_or(33894312);
 
-    match ncm_flows::song::download_url(&client, id, Level::Exhigh, Some(true)).await {
+    match ncm_flows::song::download_url(&client, &mut session, id, Level::Exhigh, Some(true)).await
+    {
         Ok(url) => println!("url = {url}"),
         Err(error) => println!("error = {error}"),
     }

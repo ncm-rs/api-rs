@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex};
 use bytes::Bytes;
 use http::Response;
 use ncm_api::{Client, Level};
-use ncm_core::{MockTransport, Platform};
+use ncm_core::{MockTransport, Platform, Session};
 use serde_json::Value;
 
 #[derive(Clone, Debug)]
@@ -23,9 +23,12 @@ fn client(transport: MockTransport) -> Client {
     let core = ncm_core::Client::builder()
         .base_url("http://127.0.0.1:9")
         .transport(transport)
-        .device_id("DEV")
         .build();
     Client::from_core(core)
+}
+
+fn session() -> Session {
+    Session::new("DEV")
 }
 
 fn capture(body: &'static str) -> (Arc<Mutex<Vec<Captured>>>, MockTransport) {
@@ -46,10 +49,12 @@ async fn download_url_is_one_eapi_call() {
     let (log, transport) =
         capture(r#"{"code":200,"data":{"id":33894312,"url":"http://cdn.example/a.mp3","fee":0}}"#);
     let client = client(transport);
+    let mut session = session();
 
-    let url = ncm_flows::song::download_url(&client, 33894312, Level::Exhigh, Some(true))
-        .await
-        .unwrap();
+    let url =
+        ncm_flows::song::download_url(&client, &mut session, 33894312, Level::Exhigh, Some(true))
+            .await
+            .unwrap();
     assert_eq!(url, "http://cdn.example/a.mp3");
 
     let captured = log.lock().unwrap();
@@ -70,8 +75,9 @@ async fn null_url_is_reported_as_a_restriction() {
     let (_log, transport) =
         capture(r#"{"code":200,"data":{"id":1,"url":null,"fee":1,"freeTrialInfo":{}}}"#);
     let client = client(transport);
+    let mut session = session();
 
-    let error = ncm_flows::song::download_url(&client, 1, Level::Exhigh, None)
+    let error = ncm_flows::song::download_url(&client, &mut session, 1, Level::Exhigh, None)
         .await
         .unwrap_err();
     assert!(matches!(error, ncm_core::Error::Decode(_)));
@@ -81,8 +87,9 @@ async fn null_url_is_reported_as_a_restriction() {
 async fn upstream_code_is_propagated() {
     let (_log, transport) = capture(r#"{"code":400,"msg":"参数错误"}"#);
     let client = client(transport);
+    let mut session = session();
 
-    let error = ncm_flows::song::download_url(&client, 1, Level::Exhigh, None)
+    let error = ncm_flows::song::download_url(&client, &mut session, 1, Level::Exhigh, None)
         .await
         .unwrap_err();
     assert!(matches!(error, ncm_core::Error::Api { code: 400, .. }));
@@ -100,8 +107,9 @@ async fn works_when_client_defaults_to_android() {
         .transport(transport)
         .build();
     let client = Client::from_core(core);
+    let mut session = session();
 
-    let url = ncm_flows::song::download_url(&client, 1, Level::Standard, None)
+    let url = ncm_flows::song::download_url(&client, &mut session, 1, Level::Standard, None)
         .await
         .unwrap();
     assert_eq!(url, "http://cdn.example/x.mp3");

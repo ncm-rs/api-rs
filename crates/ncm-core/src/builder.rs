@@ -7,6 +7,7 @@ use http::{HeaderMap, HeaderName, HeaderValue};
 use crate::client::{ApiResponse, ClientHandle};
 use crate::envelope::{Envelope, EnvelopeRef};
 use crate::error::Error;
+use crate::session::Session;
 use crate::types::{AntiCheat, CallSpec, DecodeKind, EnvelopeId, Platform, RequestParams};
 
 /// Base trait implemented by every generated builder.
@@ -98,43 +99,50 @@ pub trait RequestBuilder: Sized {
     }
 
     /// Send and return the decoded envelope body without interpreting it.
-    fn execute_raw(
+    fn execute_raw<'a>(
         self,
-    ) -> impl Future<Output = Result<crate::client::DecodedResponse, Error>> + Send
+        session: &'a mut Session,
+    ) -> impl Future<Output = Result<crate::client::DecodedResponse, Error>> + Send + 'a
     where
-        Self: Send + 'static,
+        Self: Send + 'a,
     {
         let client = self.client().clone();
         async move {
             let spec = self.prepare()?;
-            client.send(spec).await
+            client.send(session, spec).await
         }
     }
 
     /// For `DecodeKind::Redirect` endpoints: return the 302 `Location`.
-    fn execute_location(self) -> impl Future<Output = Result<String, Error>> + Send
+    fn execute_location<'a>(
+        self,
+        session: &'a mut Session,
+    ) -> impl Future<Output = Result<String, Error>> + Send + 'a
     where
-        Self: Send + 'static,
+        Self: Send + 'a,
     {
         let client = self.client().clone();
         async move {
             let spec = self.prepare()?;
-            let decoded = client.send(spec).await?;
+            let decoded = client.send(session, spec).await?;
             decoded
                 .location
                 .ok_or_else(|| Error::Decode("expected a 302 Location header".into()))
         }
     }
 
-    /// Seal, send, decode.
-    fn execute(self) -> impl Future<Output = Result<ApiResponse<Self::Response>, Error>> + Send
+    /// Seal, send, decode against an explicit session.
+    fn execute<'a>(
+        self,
+        session: &'a mut Session,
+    ) -> impl Future<Output = Result<ApiResponse<Self::Response>, Error>> + Send + 'a
     where
-        Self: Send + 'static,
+        Self: Send + 'a,
     {
         let client = self.client().clone();
         async move {
             let spec = self.prepare()?;
-            client.execute(spec).await
+            client.execute(session, spec).await
         }
     }
 }

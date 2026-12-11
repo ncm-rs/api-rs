@@ -28,10 +28,6 @@ pub enum Error {
     #[error("xeapi server key missing; perform /api/bsr/sk/get first")]
     MissingXeapiKey,
 
-    /// The response belongs to a replaced session. A write may have completed upstream.
-    #[error("session changed while the request was in flight")]
-    SessionChanged,
-
     #[error("anti-cheat provider not configured for this endpoint")]
     AntiCheatUnavailable,
 

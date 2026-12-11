@@ -5,27 +5,19 @@ use ncm_crypto::anonymous_username;
 
 /// Register a fresh anonymous identity (`MUSIC_A`).
 ///
-/// Derive the username from the request's device id and store the returned
+/// Derive the username from the session's device id and store the returned
 /// identity in the same session.
-pub async fn register_anonymous(client: &Client) -> Result<(), Error> {
-    client
-        .handle()
-        .send_with_session(
-            |session| {
-                client
-                    .register_anonimous()
-                    .username(anonymous_username(&session.device_id))
-                    .prepare()
-            },
-            store_registration,
-        )
-        .await
+pub async fn register_anonymous(client: &Client, session: &mut Session) -> Result<(), Error> {
+    let username = anonymous_username(&session.device_id);
+    let spec = client.register_anonimous().username(username).prepare()?;
+    let response = client.handle().send(session, spec).await?;
+    store_registration(client, session, response)
 }
 
 fn store_registration(
+    client: &Client,
     session: &mut Session,
     response: DecodedResponse,
-    now_ms: u64,
 ) -> Result<(), Error> {
     let json = response
         .json
@@ -54,7 +46,7 @@ fn store_registration(
     {
         session.set_cookie("MUSIC_A", token);
     }
-    if !session.has_identity_at(now_ms) {
+    if !session.has_identity_at(client.now_ms()) {
         return Err(Error::Decode(
             "register/anonimous: no MUSIC_A in body or Set-Cookie".into(),
         ));
@@ -63,9 +55,9 @@ fn store_registration(
 }
 
 /// Register only when the session has neither `MUSIC_U` nor `MUSIC_A`.
-pub async fn ensure_anonymous(client: &Client) -> Result<(), Error> {
-    if client.has_identity() {
+pub async fn ensure_anonymous(client: &Client, session: &mut Session) -> Result<(), Error> {
+    if session.has_identity() {
         return Ok(());
     }
-    register_anonymous(client).await
+    register_anonymous(client, session).await
 }

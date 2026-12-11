@@ -1,15 +1,24 @@
 # ncm-api-rs
 
-一个非官方、类型化的 Rust 网易云音乐（NCM）私有 API 客户端。
+一套协议实现，多语言调用网易云音乐（NCM）私有 API：Rust、Python、Kotlin、Swift 与 HTTP。
 
-- **类型化 builder**，由手写 Markdown 文档生成
-- **`weapi` / `eapi` / `xeapi`** 信封，包含 xeapi 的 X25519 握手
-- **可替换 transport**，默认由 `reqwest` + rustls 收发 HTTP 字节
-- **身份与会话**：匿名注册、cookie/device 持久化、NMTID 处理
-- **业务流程**由 `ncm-flows` 编排，包括听歌打卡、匿名身份写回与下载地址提取
-- **实验性 UniFFI 绑定**与生成的 OpenAPI
+签名、信封、会话和重试都在 Rust core 里；Python / Kotlin / Swift 通过 UniFFI 绑定复用，
+其他语言直接走 `ncm-http`。多步业务流程（听歌打卡、匿名注册、下载地址提取）由
+`ncm-flows` 编排。接口文档、OpenAPI 和 Rust 代码来自同一份 Markdown；没建模的接口走 raw。
 
-> **非官方，且尚不稳定。** 本项目与网易无关联，使用的是无公开承诺的私有接口，
+- **请求参数有类型**：一个接口一个 builder，必填参数由 typestate 约束，编译期发现漏传；
+  响应模型按接口逐步补齐，没建模的保留 JSON
+- **协议细节内置**：`weapi`、`eapi`、`xeapi` 与明文 `api`，含 xeapi 的 X25519 握手、
+  cookie 合并和 NMTID 重试
+- **会话与身份**：匿名注册、`MUSIC_A` / `MUSIC_U`、cookie 与 device 持久化，
+  支持并发 store
+- **多语言绑定**：UniFFI 导出异步 Python / Kotlin / Swift 绑定，宿主自己管理 session
+- **HTTP 服务**：`ncm-http` 把同一套接口暴露为普通路由，参数使用 API 文档里的名字，
+  可直接用 curl 调
+- **文档即源**：每个接口一页 Markdown，生成 builder、OpenAPI 与站点接口参考，
+  不会各说各话
+
+> **非官方，目前为 pre-1.0，尚不稳定。** 本项目与网易无关联，使用的是无公开承诺的私有接口，
 > 上游随时可能变更。请在所在司法辖区确认合规后再使用。
 
 ## 状态
@@ -23,7 +32,8 @@ Pre-1.0。目前实现了 35 个单请求接口，其中 eapi、xeapi、匿名�
 | Transport | 默认使用 `reqwest` + rustls，重定向、cookie、解压与重试由协议层处理 |
 | 身份 | 匿名注册、`MUSIC_A` / `MUSIC_U`、`NMTID` |
 | 会话 | JSON 导出/导入（device id、cookie、xeapi 会话） |
-| FFI | 类型化 UniFFI facade，Python 冒烟测试，实验性 |
+| FFI | UniFFI facade 导出 Python / Kotlin / Swift 异步绑定，Python 冒烟测试，实验性 |
+| HTTP | `ncm-http` 按生成的路由表暴露接口，含 dev-only Scalar reference |
 | OpenAPI | 与 Rust 代码由同一份文档生成 |
 
 ## 安装
@@ -86,6 +96,8 @@ let mut session = ncm_core::Session::from_json(&saved)?;
 ```
 
 `Client` 不持有会话；串行调用传 `&mut Session`，并发时使用 `SessionStore`。会话语义、并发与凭证注意事项见[会话模型](docs/architecture.md#会话模型)。
+
+非 Rust 宿主可以看 [FFI](docs/ffi.md) 或 [HTTP 服务](docs/http.md)。
 
 ## 继续阅读
 

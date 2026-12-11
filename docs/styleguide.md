@@ -93,11 +93,11 @@ HTML 注释内的 TOML fence 只放 bullet 表达不了的信息：
 
 ## 示例返回
 
-API 正文里可以写任意多个原生 `<details>` 块，站点会按顺序原样渲染。`<summary>` 包含 `Example` 或 `示例` 的块，其第一个 `json` fence 会进入 OpenAPI 的 `examples`；其他 `<details>` 只展示，不产生 OpenAPI 示例。
+API 正文里可以写任意多个原生 `<details>` 块，站点会按顺序原样渲染。`<summary>` 写成 `Example: <名称>` 的块，其第一个 `json` fence 会进入 OpenAPI 的 `examples`；页面只显示 `<名称>`，`Example:` 标记不会出现。其他 `<details>` 只展示，不产生 OpenAPI 示例。
 
 ````markdown
 <details>
-<summary>示例返回</summary>
+<summary>Example: 成功响应</summary>
 
 ```json
 {
@@ -108,7 +108,7 @@ API 正文里可以写任意多个原生 `<details>` 块，站点会按顺序原
 </details>
 ````
 
-示例应是完整响应，不是单独的 `data` 或 `result`。OpenAPI 的 example key 使用 `<summary>` 文本；重名时自动加 ` (2)`、` (3)`。`<details open>` 可以让该示例默认展开。
+示例应是完整响应，不是单独的 `data` 或 `result`。页面 summary 和 OpenAPI example key 都使用 `Example:` 后面的名称；重名时自动加 ` (2)`、` (3)`。`<details open>` 可以让该示例默认展开。
 
 ## 枚举页：`docs/api/enums/<name>.md`
 

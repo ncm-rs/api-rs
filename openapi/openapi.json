@@ -185,8 +185,8 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "示例返回": {
-                    "summary": "示例返回",
+                  "下载地址": {
+                    "summary": "下载地址",
                     "value": {
                       "code": 200,
                       "data": {
@@ -225,7 +225,7 @@
                 }
               }
             },
-            "description": "NCM upstream JSON"
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
             "content": {
@@ -256,7 +256,7 @@
                 }
               }
             },
-            "description": "Invalid local parameters"
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
           },
           "405": {
             "content": {
@@ -287,7 +287,7 @@
                 }
               }
             },
-            "description": "Method not allowed for this route"
+            "description": "该路由不支持此 HTTP 方法"
           },
           "502": {
             "content": {
@@ -318,7 +318,7 @@
                 }
               }
             },
-            "description": "Upstream transport or payload error"
+            "description": "上游传输失败，或响应不是合法 JSON"
           }
         },
         "summary": "获取歌曲下载地址",
@@ -376,8 +376,8 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "示例返回": {
-                    "summary": "示例返回",
+                  "播放地址列表": {
+                    "summary": "播放地址列表",
                     "value": {
                       "code": 200,
                       "data": [
@@ -424,7 +424,7 @@
                 }
               }
             },
-            "description": "NCM upstream JSON"
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
             "content": {
@@ -455,7 +455,7 @@
                 }
               }
             },
-            "description": "Invalid local parameters"
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
           },
           "405": {
             "content": {
@@ -486,7 +486,7 @@
                 }
               }
             },
-            "description": "Method not allowed for this route"
+            "description": "该路由不支持此 HTTP 方法"
           },
           "502": {
             "content": {
@@ -517,7 +517,7 @@
                 }
               }
             },
-            "description": "Upstream transport or payload error"
+            "description": "上游传输失败，或响应不是合法 JSON"
           }
         },
         "summary": "按码率获取播放地址",
@@ -621,8 +621,8 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "示例返回": {
-                    "summary": "示例返回",
+                  "按音质播放地址": {
+                    "summary": "按音质播放地址",
                     "value": {
                       "code": 200,
                       "data": [
@@ -669,7 +669,7 @@
                 }
               }
             },
-            "description": "NCM upstream JSON"
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
             "content": {
@@ -700,7 +700,7 @@
                 }
               }
             },
-            "description": "Invalid local parameters"
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
           },
           "405": {
             "content": {
@@ -731,7 +731,7 @@
                 }
               }
             },
-            "description": "Method not allowed for this route"
+            "description": "该路由不支持此 HTTP 方法"
           },
           "502": {
             "content": {
@@ -762,7 +762,7 @@
                 }
               }
             },
-            "description": "Upstream transport or payload error"
+            "description": "上游传输失败，或响应不是合法 JSON"
           }
         },
         "summary": "按音质获取播放地址",
@@ -882,7 +882,7 @@
         },
         "responses": {
           "200": {
-            "description": "NCM upstream JSON"
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
             "content": {
@@ -913,7 +913,7 @@
                 }
               }
             },
-            "description": "Invalid local parameters"
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
           },
           "405": {
             "content": {
@@ -944,7 +944,7 @@
                 }
               }
             },
-            "description": "Method not allowed for this route"
+            "description": "该路由不支持此 HTTP 方法"
           },
           "502": {
             "content": {
@@ -975,7 +975,7 @@
                 }
               }
             },
-            "description": "Upstream transport or payload error"
+            "description": "上游传输失败，或响应不是合法 JSON"
           }
         },
         "summary": "发表评论",
@@ -1002,7 +1002,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "NCM upstream JSON"
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
             "content": {
@@ -1033,7 +1033,7 @@
                 }
               }
             },
-            "description": "Invalid local parameters"
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
           },
           "405": {
             "content": {
@@ -1064,7 +1064,7 @@
                 }
               }
             },
-            "description": "Method not allowed for this route"
+            "description": "该路由不支持此 HTTP 方法"
           },
           "502": {
             "content": {
@@ -1095,7 +1095,7 @@
                 }
               }
             },
-            "description": "Upstream transport or payload error"
+            "description": "上游传输失败，或响应不是合法 JSON"
           }
         },
         "summary": "获取歌单分类",
@@ -1161,7 +1161,7 @@
         ],
         "responses": {
           "200": {
-            "description": "NCM upstream JSON"
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
             "content": {
@@ -1192,7 +1192,7 @@
                 }
               }
             },
-            "description": "Invalid local parameters"
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
           },
           "405": {
             "content": {
@@ -1223,7 +1223,7 @@
                 }
               }
             },
-            "description": "Method not allowed for this route"
+            "description": "该路由不支持此 HTTP 方法"
           },
           "502": {
             "content": {
@@ -1254,7 +1254,7 @@
                 }
               }
             },
-            "description": "Upstream transport or payload error"
+            "description": "上游传输失败，或响应不是合法 JSON"
           }
         },
         "summary": "获取歌单详情",
@@ -1281,7 +1281,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "NCM upstream JSON"
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
             "content": {
@@ -1312,7 +1312,7 @@
                 }
               }
             },
-            "description": "Invalid local parameters"
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
           },
           "405": {
             "content": {
@@ -1343,7 +1343,7 @@
                 }
               }
             },
-            "description": "Method not allowed for this route"
+            "description": "该路由不支持此 HTTP 方法"
           },
           "502": {
             "content": {
@@ -1374,7 +1374,7 @@
                 }
               }
             },
-            "description": "Upstream transport or payload error"
+            "description": "上游传输失败，或响应不是合法 JSON"
           }
         },
         "summary": "获取热门歌单标签",
@@ -1442,7 +1442,7 @@
         },
         "responses": {
           "200": {
-            "description": "NCM upstream JSON"
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
             "content": {
@@ -1473,7 +1473,7 @@
                 }
               }
             },
-            "description": "Invalid local parameters"
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
           },
           "405": {
             "content": {
@@ -1504,7 +1504,7 @@
                 }
               }
             },
-            "description": "Method not allowed for this route"
+            "description": "该路由不支持此 HTTP 方法"
           },
           "502": {
             "content": {
@@ -1535,7 +1535,7 @@
                 }
               }
             },
-            "description": "Upstream transport or payload error"
+            "description": "上游传输失败，或响应不是合法 JSON"
           }
         },
         "summary": "注册匿名身份",
@@ -1622,8 +1622,8 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "示例返回": {
-                    "summary": "示例返回",
+                  "单曲搜索结果": {
+                    "summary": "单曲搜索结果",
                     "value": {
                       "code": 200,
                       "result": {
@@ -1656,7 +1656,7 @@
                 }
               }
             },
-            "description": "NCM upstream JSON"
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
             "content": {
@@ -1687,7 +1687,7 @@
                 }
               }
             },
-            "description": "Invalid local parameters"
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
           },
           "405": {
             "content": {
@@ -1718,7 +1718,7 @@
                 }
               }
             },
-            "description": "Method not allowed for this route"
+            "description": "该路由不支持此 HTTP 方法"
           },
           "502": {
             "content": {
@@ -1749,7 +1749,7 @@
                 }
               }
             },
-            "description": "Upstream transport or payload error"
+            "description": "上游传输失败，或响应不是合法 JSON"
           }
         },
         "summary": "搜索单曲/专辑/歌手",
@@ -1792,7 +1792,7 @@
         ],
         "responses": {
           "200": {
-            "description": "NCM upstream JSON"
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
             "content": {
@@ -1823,7 +1823,7 @@
                 }
               }
             },
-            "description": "Invalid local parameters"
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
           },
           "405": {
             "content": {
@@ -1854,7 +1854,7 @@
                 }
               }
             },
-            "description": "Method not allowed for this route"
+            "description": "该路由不支持此 HTTP 方法"
           },
           "502": {
             "content": {
@@ -1885,7 +1885,7 @@
                 }
               }
             },
-            "description": "Upstream transport or payload error"
+            "description": "上游传输失败，或响应不是合法 JSON"
           }
         },
         "summary": "批量获取歌曲详情",
@@ -1925,7 +1925,7 @@
         ],
         "responses": {
           "200": {
-            "description": "NCM upstream JSON"
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
             "content": {
@@ -1956,7 +1956,7 @@
                 }
               }
             },
-            "description": "Invalid local parameters"
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
           },
           "405": {
             "content": {
@@ -1987,7 +1987,7 @@
                 }
               }
             },
-            "description": "Method not allowed for this route"
+            "description": "该路由不支持此 HTTP 方法"
           },
           "502": {
             "content": {
@@ -2018,7 +2018,7 @@
                 }
               }
             },
-            "description": "Upstream transport or payload error"
+            "description": "上游传输失败，或响应不是合法 JSON"
           }
         },
         "summary": "获取歌曲动态封面",
@@ -2058,7 +2058,7 @@
         ],
         "responses": {
           "200": {
-            "description": "NCM upstream JSON"
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
             "content": {
@@ -2089,7 +2089,7 @@
                 }
               }
             },
-            "description": "Invalid local parameters"
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
           },
           "405": {
             "content": {
@@ -2120,7 +2120,7 @@
                 }
               }
             },
-            "description": "Method not allowed for this route"
+            "description": "该路由不支持此 HTTP 方法"
           },
           "502": {
             "content": {
@@ -2151,7 +2151,7 @@
                 }
               }
             },
-            "description": "Upstream transport or payload error"
+            "description": "上游传输失败，或响应不是合法 JSON"
           }
         },
         "summary": "获取歌曲音频信息",
@@ -2191,7 +2191,7 @@
         ],
         "responses": {
           "200": {
-            "description": "NCM upstream JSON"
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
             "content": {
@@ -2222,7 +2222,7 @@
                 }
               }
             },
-            "description": "Invalid local parameters"
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
           },
           "405": {
             "content": {
@@ -2253,7 +2253,7 @@
                 }
               }
             },
-            "description": "Method not allowed for this route"
+            "description": "该路由不支持此 HTTP 方法"
           },
           "502": {
             "content": {
@@ -2284,7 +2284,7 @@
                 }
               }
             },
-            "description": "Upstream transport or payload error"
+            "description": "上游传输失败，或响应不是合法 JSON"
           }
         },
         "summary": "获取歌曲百科摘要",
@@ -2311,7 +2311,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "NCM upstream JSON"
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
             "content": {
@@ -2342,7 +2342,7 @@
                 }
               }
             },
-            "description": "Invalid local parameters"
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
           },
           "405": {
             "content": {
@@ -2373,7 +2373,7 @@
                 }
               }
             },
-            "description": "Method not allowed for this route"
+            "description": "该路由不支持此 HTTP 方法"
           },
           "502": {
             "content": {
@@ -2404,7 +2404,7 @@
                 }
               }
             },
-            "description": "Upstream transport or payload error"
+            "description": "上游传输失败，或响应不是合法 JSON"
           }
         },
         "summary": "获取当前账号信息",
@@ -2431,7 +2431,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "NCM upstream JSON"
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
             "content": {
@@ -2462,7 +2462,7 @@
                 }
               }
             },
-            "description": "Invalid local parameters"
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
           },
           "405": {
             "content": {
@@ -2493,7 +2493,7 @@
                 }
               }
             },
-            "description": "Method not allowed for this route"
+            "description": "该路由不支持此 HTTP 方法"
           },
           "502": {
             "content": {
@@ -2524,7 +2524,7 @@
                 }
               }
             },
-            "description": "Upstream transport or payload error"
+            "description": "上游传输失败，或响应不是合法 JSON"
           }
         },
         "summary": "获取当前账号等级",

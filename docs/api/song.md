@@ -58,29 +58,6 @@ list = true
 
 按码率获取播放地址，结果保持服务端响应的顺序。请求多首歌时可按返回条目的 `id` 关联。
 
-<details>
-<summary>示例返回</summary>
-
-```json
-{
-  "code": 200,
-  "data": [
-    {
-      "id": 33894312,
-      "url": "https://m801.music.126.net/demo/33894312.mp3",
-      "br": 320000,
-      "size": 12345678,
-      "fee": 0,
-      "level": "exhigh",
-      "encodeType": "flac",
-      "freeTrialInfo": null
-    }
-  ]
-}
-```
-
-</details>
-
 ## `song.url.v1()`
 
 <!--
@@ -123,21 +100,62 @@ list = true
 按音质等级获取播放地址。
 
 <details>
-<summary>示例返回</summary>
+<summary>Example: 按音质播放地址</summary>
 
 ```json
 {
   "code": 200,
   "data": [
     {
-      "id": 33894312,
-      "url": "https://m801.music.126.net/demo/33894312-v1.mp3",
-      "br": 320000,
-      "size": 12345678,
-      "fee": 0,
-      "level": "exhigh",
-      "encodeType": "flac",
-      "freeTrialInfo": null
+      "accompany": null,
+      "auEff": null,
+      "beatType": 0,
+      "br": 128000,
+      "canExtend": false,
+      "channelLayout": null,
+      "closedGain": -6.0,
+      "closedPeak": 0.9843,
+      "code": 200,
+      "effectTypes": null,
+      "encodeType": "mp3",
+      "expi": 1200,
+      "fee": 8,
+      "flag": 4165632,
+      "freeTimeTrialPrivilege": {
+        "remainTime": 0,
+        "resConsumable": false,
+        "type": 0,
+        "userConsumable": false
+      },
+      "freeTrialInfo": null,
+      "freeTrialPrivilege": {
+        "cannotListenReason": null,
+        "freeLimitTagType": null,
+        "listenType": null,
+        "playReason": null,
+        "resConsumable": false,
+        "userConsumable": false
+      },
+      "gain": -9.8765,
+      "id": 3445943822,
+      "immerseType": null,
+      "level": "standard",
+      "levelConfuse": null,
+      "md5": "f8eeccd3f4806e908b16b106f1f1924e",
+      "message": null,
+      "musicId": "17367884580",
+      "payed": 0,
+      "peak": 1.0,
+      "podcastCtrp": null,
+      "rightSource": 0,
+      "size": 3365421,
+      "sr": 48000,
+      "time": 210285,
+      "type": "mp3",
+      "uf": null,
+      "url": "http://m801.music.126.net/20261211211707/ae0de74fb2035466fa8a3f4e88ca6fef/jdymusic/obj/wo3DlMOGwrbDjj7DisKw/83508314423/3ce7/8bb5/71b0/f8eeccd3f4806e908b16b106f1f1924e.mp3?vuutv=4cYDWqDcbECMkvL7qX1IGNLtz3Lujzln/NF2u08qchexP1h8Ipb+RoTpCIYS+7cj0hAqFEHyU3JQ4Ou2ZyE599qEcxUdeMJ0t7PG0geGXybXCjmIT/mr7np+8sFon41OwWdWIZeGwVaKRvSMdWrCOdh0mx9N4AbC3dncIIF/XW0=",
+      "urlSource": 0,
+      "vividType": null
     }
   ]
 }
@@ -175,27 +193,6 @@ list = false
 **Returns** `Promise<SongUrlItem>`
 
 获取单曲下载地址。
-
-<details>
-<summary>示例返回</summary>
-
-```json
-{
-  "code": 200,
-  "data": {
-    "id": 33894312,
-    "url": "https://m801.music.126.net/demo/33894312-download.mp3",
-    "br": 320000,
-    "size": 12345678,
-    "fee": 0,
-    "level": "exhigh",
-    "encodeType": "flac",
-    "freeTrialInfo": null
-  }
-}
-```
-
-</details>
 
 ## `song.music.detail()`
 

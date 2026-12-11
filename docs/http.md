@@ -20,7 +20,10 @@ curl -X POST 'http://127.0.0.1:3000/comment/add' \
   -d '{"resource_type":0,"resource_id":33894312,"content":"hello"}'
 ```
 
-响应保留上游 JSON 的业务码和字段；参数或传输错误返回：
+上游业务成功和业务错误都返回 HTTP 200，区别在 JSON 的 `code` 字段。服务不做
+`body.code` 到 HTTP status 的映射。
+
+本地参数或传输错误返回：
 
 ```json
 {"code": 400, "msg": "..."}

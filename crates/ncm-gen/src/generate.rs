@@ -1381,10 +1381,10 @@ fn openapi(spec: &Spec) -> Result<String, String> {
             "parameters": parameters,
             "responses": {
                 "200": {
-                    "description": "NCM upstream JSON",
+                    "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code",
                 },
                 "400": {
-                    "description": "Invalid local parameters",
+                    "description": "参数错误：缺少必填参数、未知参数或类型不匹配",
                     "content": {
                         "application/json": {
                             "schema": error_schema.clone(),
@@ -1398,7 +1398,7 @@ fn openapi(spec: &Spec) -> Result<String, String> {
                     }
                 },
                 "405": {
-                    "description": "Method not allowed for this route",
+                    "description": "该路由不支持此 HTTP 方法",
                     "content": {
                         "application/json": {
                             "schema": error_schema.clone(),
@@ -1412,7 +1412,7 @@ fn openapi(spec: &Spec) -> Result<String, String> {
                     }
                 },
                 "502": {
-                    "description": "Upstream transport or payload error",
+                    "description": "上游传输失败，或响应不是合法 JSON",
                     "content": {
                         "application/json": {
                             "schema": error_schema,

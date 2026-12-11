@@ -154,12 +154,12 @@ fn parse_section(path: &Path, category: &str, id: &str, lines: &[&str]) -> Resul
                 let (html, value) =
                     example_block(block).map_err(|error| format!("{where_}: {error}"))?;
                 if let (Some(summary), Some(value)) = (summary_text(&html), value)
-                    && is_example_summary(&summary)
+                    && let Some(name) = example_name(&summary)
                 {
-                    let name = unique_name(&summary, &examples);
+                    let name = unique_name(&name, &examples);
                     examples.push(crate::ir::Example { name, value });
                 }
-                details_blocks.push(html);
+                details_blocks.push(strip_example_marker(&html));
                 details = None;
             }
             continue;
@@ -277,16 +277,53 @@ fn extract_meta<'a>(lines: &'a [&'a str]) -> Option<(String, Vec<&'a str>)> {
     Some((toml, body))
 }
 
+/// `Example:` is an authoring marker; never render it in the page.
+fn strip_example_marker(html: &str) -> String {
+    let mut out = String::new();
+    for line in html.lines() {
+        if let Some(start) = line.find("<summary>") {
+            let (before, rest) = line.split_at(start);
+            let rest = &rest["<summary>".len()..];
+            if let Some(end) = rest.find("</summary>") {
+                let text = &rest[..end];
+                if let Some((prefix, name)) = text.split_once(':')
+                    && prefix.trim().eq_ignore_ascii_case("example")
+                {
+                    out.push_str(before);
+                    out.push_str("<summary>");
+                    out.push_str(name.trim());
+                    out.push_str(&rest[end..]);
+                    out.push('\n');
+                    continue;
+                }
+            }
+        }
+        out.push_str(line);
+        out.push('\n');
+    }
+    out.trim_end().to_owned()
+}
+
 fn summary_text(html: &str) -> Option<String> {
     let start = html.find("<summary")?;
     let rest = &html[start..];
     let open = rest.find('>')? + 1;
     let end = rest[open..].find("</summary>")?;
-    Some(rest[open..open + end].trim().to_lowercase())
+    Some(rest[open..open + end].trim().to_owned())
 }
 
-fn is_example_summary(summary: &str) -> bool {
-    summary.contains("example") || summary.contains("示例")
+/// `Example: <name>` marks a `<details>` block as an OpenAPI example.
+fn example_name(summary: &str) -> Option<String> {
+    let (prefix, name) = summary.trim().split_once(':')?;
+    if !prefix.trim().eq_ignore_ascii_case("example") {
+        return None;
+    }
+    let name = name.trim();
+    Some(if name.is_empty() {
+        "example".to_owned()
+    } else {
+        name.to_owned()
+    })
 }
 
 fn unique_name(summary: &str, examples: &[crate::ir::Example]) -> String {
@@ -472,7 +509,7 @@ typo = 1
     fn details_examples_are_selected_by_summary() {
         let block = [
             "<details>",
-            "<summary>示例返回</summary>",
+            "<summary>Example: 成功响应</summary>",
             "",
             "```json",
             r#"{"code":200}"#,
@@ -481,8 +518,14 @@ typo = 1
         ];
         let (html, value) = example_block(&block).unwrap();
         assert!(html.contains("<pre><code class=\"language-json\">"));
-        assert_eq!(summary_text(&html).as_deref(), Some("示例返回"));
-        assert!(is_example_summary("示例返回"));
+        assert_eq!(summary_text(&html).as_deref(), Some("Example: 成功响应"));
+        assert_eq!(
+            example_name("Example: 成功响应").as_deref(),
+            Some("成功响应")
+        );
+        assert_eq!(example_name("说明"), None);
+        assert!(strip_example_marker(&html).contains("<summary>成功响应</summary>"));
+        assert!(!strip_example_marker(&html).contains("Example:"));
         assert_eq!(value.unwrap()["code"], 200);
 
         let block = ["<details>", "<summary>说明</summary>", "</details>"];

@@ -1,0 +1,53 @@
+---
+import spec from 'virtual:ncm/spec';
+import Base from '../../layouts/Base.astro';
+import { url } from '../../lib/url';
+import { apiNav } from '../../lib/nav';
+
+const toc = spec.enums.map((item: any) => ({
+  depth: 2,
+  slug: item.name,
+  text: item.name,
+}));
+---
+<Base
+  title="枚举"
+  description="共享的字符串枚举与它们的 wire 取值。"
+  section="api"
+  nav={apiNav}
+  toc={toc}
+  crumbs={[
+    { label: '首页', href: url('/') },
+    { label: '接口参考', href: url('/api/') },
+    { label: '枚举' },
+  ]}
+>
+  <h1>枚举</h1>
+  <p class="lede">接口参数与响应里的共享字符串枚举；wire 列是上游实际取值。</p>
+  {
+    spec.enums.map((item: any) => (
+      <section class="type-entry" id={item.name}>
+        <h2>{item.name}</h2>
+        {item.doc && <p class="muted">{item.doc}</p>}
+        <table class="params">
+          <thead>
+            <tr>
+              <th>wire</th>
+              <th>Rust 变体</th>
+              <th>说明</th>
+            </tr>
+          </thead>
+          <tbody>
+            {item.variants.map((variant: any) => (
+              <tr>
+                <td><code>{variant.wire}</code></td>
+                <td><code>{variant.name}</code></td>
+                <td>{variant.doc}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    ))
+  }
+</Base>

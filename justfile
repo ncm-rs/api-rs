@@ -39,13 +39,10 @@ check: gen-check fmt-check clippy test
 doc:
     cargo doc --locked --no-deps --all-features -p ncm-api -p ncm-core -p ncm-flows -p ncm-crypto -p ncm-transport-reqwest
 
-# 构建站点；base 默认 "/"，项目页用 `just site /api-rs/`
-site base="/": doc
-    cargo run --locked -p ncm-gen -- site --out target/site --rustdoc-dir target/doc --base {{base}}
+# 构建站点（会通过 Astro integration 调用 ncm-gen；rustdoc 需先生成）
+site: doc
+    pnpm --dir web build
 
-# GitHub Pages 形态
-site-pages: (site "/api-rs/")
-
-# 本地预览（强制 base "/"）
-serve port="8000": (site "/")
-    python3 -m http.server {{port}} --directory target/site
+# 本地开发服务器（Astro dev，默认 http://localhost:4321/）
+serve:
+    pnpm --dir web dev

@@ -4,7 +4,7 @@
 //! because the generator renders it structurally under `/api/`.
 
 use std::collections::{BTreeMap, HashMap};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use super::config::Config;
 use super::markdown;
@@ -30,7 +30,6 @@ pub struct NavItem {
     pub href: String,
     pub depth: u8,
     pub group: bool,
-    pub active: bool,
 }
 
 pub fn scan(root: &Path, config: &Config) -> Result<Docs, String> {
@@ -160,19 +159,13 @@ pub fn join(base: &str, path: &str) -> String {
     }
 }
 
-pub fn nav(
-    pages: &[DocPage],
-    group_titles: &BTreeMap<String, String>,
-    base: &str,
-    current: &str,
-) -> Vec<NavItem> {
+pub fn nav(pages: &[DocPage], group_titles: &BTreeMap<String, String>, base: &str) -> Vec<NavItem> {
     let overview = format!("{base}docs/");
     let mut items = vec![NavItem {
         title: "总览".into(),
         href: overview.clone(),
         depth: 0,
         group: false,
-        active: overview == current,
     }];
 
     let mut groups: BTreeMap<String, Vec<&DocPage>> = BTreeMap::new();
@@ -206,7 +199,6 @@ pub fn nav(
                 href: String::new(),
                 depth: 0,
                 group: true,
-                active: false,
             });
         }
         for page in group_pages {
@@ -216,57 +208,8 @@ pub fn nav(
                 href: href.clone(),
                 depth,
                 group: false,
-                active: href == current,
             });
         }
     }
     items
-}
-
-/// Copy non-Markdown assets under `docs/` preserving their relative path.
-pub fn assets(root: &Path, config: &Config) -> Result<Vec<String>, String> {
-    let docs_dir = root.join("docs");
-    let mut assets = Vec::new();
-    collect_assets(&docs_dir, "", &config.docs.exclude, &mut assets)?;
-    assets.sort();
-    Ok(assets)
-}
-
-fn collect_assets(
-    dir: &Path,
-    prefix: &str,
-    exclude: &[String],
-    assets: &mut Vec<String>,
-) -> Result<(), String> {
-    let entries = match std::fs::read_dir(dir) {
-        Ok(entries) => entries,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        Err(error) => return Err(format!("read {}: {error}", dir.display())),
-    };
-    for entry in entries {
-        let entry = entry.map_err(|error| format!("read {}: {error}", dir.display()))?;
-        let name = entry.file_name().to_string_lossy().into_owned();
-        let path = entry.path();
-        let relative = format!("{prefix}{name}");
-        if path.is_dir() {
-            if prefix.is_empty() && name == "api" {
-                continue;
-            }
-            collect_assets(&path, &format!("{relative}/"), exclude, assets)?;
-        } else if path.extension().is_none_or(|ext| ext != "md") && !is_excluded(&relative, exclude)
-        {
-            assets.push(relative);
-        }
-    }
-    Ok(())
-}
-
-/// Mirror a repository-relative path below `out`.
-pub fn write_path(out: &Path, relative: &str) -> Result<PathBuf, String> {
-    let path = out.join(relative);
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)
-            .map_err(|error| format!("mkdir {}: {error}", parent.display()))?;
-    }
-    Ok(path)
 }

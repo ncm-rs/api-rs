@@ -1,0 +1,83 @@
+---
+interface Props {
+  api: any;
+}
+
+const { api } = Astro.props;
+const authLabel =
+  api.auth === 'anonymous'
+    ? '匿名'
+    : api.auth === 'authenticated'
+      ? '需登录'
+      : '未确认';
+---
+<section class="api-entry" id={api.id}>
+  <div class="api-head">
+    <h2><a class="anchor" href={`#${api.id}`}>{api.id}</a></h2>
+    <div class="badges">
+      <span class="badge badge-envelope">{api.envelope}</span>
+      {api.platforms.map((platform: string) => <span class="badge">{platform}</span>)}
+      <span class="badge">{authLabel}</span>
+      {!api.idempotent && <span class="badge badge-warn">非幂等</span>}
+      {api.anti_cheat && <span class="badge">anti-cheat {api.anti_cheat}</span>}
+    </div>
+  </div>
+  <p class="api-path"><code>{api.method} {api.path}</code></p>
+  {api.alias && <p class="muted">别名 <code>{api.alias}</code></p>}
+  {api.doc_html && <div class="api-doc" set:html={api.doc_html} />}
+  {
+    api.params.length > 0 && (
+      <table class="params">
+        <thead>
+          <tr>
+            <th>参数</th>
+            <th>类型</th>
+            <th>必填</th>
+            <th>默认</th>
+            <th>说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          {api.params.map((param: any) => (
+            <tr>
+              <td>
+                <code>{param.name}</code>
+                {param.wire !== param.name && <span class="wire">wire {param.wire}</span>}
+                {param.encoding && <span class="wire">{param.encoding.replace('_', ' ')}</span>}
+              </td>
+              <td>
+                {param.type_href ? (
+                  <a href={param.type_href}>{param.type_label}</a>
+                ) : (
+                  param.type_label
+                )}
+              </td>
+              <td>{param.required ? '必填' : '可选'}</td>
+              <td>
+                {param.default ? <code>{param.default}</code> : <span class="muted">—</span>}
+              </td>
+              <td set:html={param.doc_html} />
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )
+  }
+  {
+    api.response && (
+      <p class="returns">
+        返回{' '}
+        {api.response.href ? (
+          <a href={api.response.href}>
+            <code>{api.response.label}</code>
+          </a>
+        ) : (
+          <code>{api.response.label}</code>
+        )}
+      </p>
+    )
+  }
+  <p class="api-links">
+    <a href={api.rust_url}>Rust builder</a> · <a href={api.source_url}>spec 源码</a>
+  </p>
+</section>

@@ -1,0 +1,106 @@
+---
+import site from 'virtual:ncm/site';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Sidebar from '../components/Sidebar.astro';
+import Toc from '../components/Toc.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import PagefindConfig from 'astro-pagefind/components/PagefindConfig.astro';
+import '../styles/site.css';
+
+interface Crumb {
+  label: string;
+  href?: string;
+}
+
+interface TocItem {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+interface NavItem {
+  title: string;
+  href: string;
+  depth: number;
+  group: boolean;
+}
+
+interface Props {
+  title: string;
+  description?: string;
+  toc?: TocItem[];
+  crumbs?: Crumb[];
+  sidebar?: boolean;
+  section?: string;
+  home?: boolean;
+  nav?: NavItem[];
+}
+
+const {
+  title,
+  description = '',
+  toc = [],
+  crumbs = [],
+  sidebar = true,
+  section = '',
+  home = false,
+  nav,
+} = Astro.props;
+
+const base = import.meta.env.BASE_URL;
+const layout =
+  sidebar && toc.length > 0
+    ? 'layout-3'
+    : sidebar
+      ? 'layout-2-left'
+      : toc.length > 0
+        ? 'layout-2-right'
+        : 'layout-plain';
+const pageTitle = title === site.title ? title : `${title} · ${site.title}`;
+---
+<!doctype html>
+<html lang={site.lang} data-theme="auto">
+  <head>
+    <meta charset="utf-8" />
+    <script is:inline>
+      (function () {
+        try {
+          var theme = localStorage.getItem("ncm-theme");
+          if (theme === "light" || theme === "dark") {
+            document.documentElement.dataset.theme = theme;
+          }
+        } catch (error) {
+          /* storage may be unavailable; fall back to the auto theme */
+        }
+      })();
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
+    <title>{pageTitle}</title>
+    {description && <meta name="description" content={description} />}
+  </head>
+  <body data-base={base} data-section={section}>
+    <Header />
+    {
+      home ? (
+        <main class="home" data-pagefind-body>
+          <slot />
+        </main>
+      ) : (
+        <div class={`layout ${layout}`}>
+          {sidebar && <Sidebar items={nav ?? site.nav} />}
+          <div class="stage">
+            <main class="content" data-pagefind-body>
+              <Breadcrumb crumbs={crumbs} />
+              <slot />
+            </main>
+            {toc.length > 0 && <Toc headings={toc} />}
+          </div>
+        </div>
+      )
+    }
+    <Footer />
+    <script is:inline src={`${base}site.js`} defer></script>
+  </body>
+</html>

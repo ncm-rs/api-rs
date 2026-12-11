@@ -1,0 +1,39 @@
+---
+interface NavItem {
+  title: string;
+  href: string;
+  depth: number;
+  group: boolean;
+}
+
+interface Props {
+  items: NavItem[];
+}
+
+const { items } = Astro.props;
+
+const normalize = (path: string) => path.replace(/\/+$/, '') || '/';
+const current = normalize(Astro.url.pathname);
+---
+<aside class="sidebar" data-sidebar>
+  <nav aria-label="总目录">
+    {
+      items.map((item) =>
+        item.group ? (
+          <div class="nav-group">{item.title}</div>
+        ) : (
+          <a
+            class:list={{
+              'nav-link': true,
+              [`depth-${item.depth}`]: true,
+              active: normalize(item.href) === current,
+            }}
+            href={item.href}
+          >
+            {item.title}
+          </a>
+        ),
+      )
+    }
+  </nav>
+</aside>

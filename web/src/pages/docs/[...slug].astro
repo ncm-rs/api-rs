@@ -1,0 +1,29 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { url } from '../../lib/url';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('docs');
+  return entries
+    .filter((entry) => entry.id !== 'index')
+    .map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const { Content, headings } = await render(entry);
+---
+<Base
+  title={entry.data.title}
+  description={entry.data.summary}
+  toc={headings}
+  section="docs"
+  crumbs={[
+    { label: '首页', href: url('/') },
+    { label: '文档', href: url('/docs/') },
+    { label: entry.data.title },
+  ]}
+>
+  <h1>{entry.data.title}</h1>
+  <article class="prose"><Content /></article>
+</Base>

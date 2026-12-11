@@ -254,7 +254,7 @@ docs/api/                   API 参考（事实来源）
 openapi/openapi.json        生成的 OpenAPI 3.1
 ```
 
-迁移接口时，crate 的分工、响应处理和 feature 依赖以[贡献指南的 crate 职责](CONTRIBUTING.md#crate-职责)为准。
+迁移接口时，crate 的分工、响应处理和 feature 依赖以[贡献指南的 crate 职责](docs/CONTRIBUTING.md#crate-职责)为准。
 
 ## 开发
 

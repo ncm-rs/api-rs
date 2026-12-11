@@ -2,7 +2,7 @@
 
 面向在本仓库工作的编码代理与贡献者。用户指令优先于本文件；本文件与代码冲突时，以代码和 CI 为准。
 
-工作流、提交信息、PR 和文档撰写约定见 [贡献指南](CONTRIBUTING.md)。
+工作流、提交信息、PR 和文档撰写约定见 [贡献指南](docs/CONTRIBUTING.md)。
 
 ## 注释规范
 
@@ -100,6 +100,9 @@ cargo fmt --all --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo run --locked -p ncm-gen -- --check
 python3 tests/python/smoke_test.py          # 需要先生成 bindings/python
+cargo run -p ncm-gen -- site-data --base /  # 调试数据快照；Astro 构建会自动调用
+pnpm --dir web build                        # 站点构建；rustdoc 需先 cargo doc
+pnpm --dir web dev                          # 本地开发服务器
 ```
 
 CI 还会运行最低 Rust 版本检查、Windows 测试、feature 矩阵和 Python FFI 冒烟测试。具体命令见 [CI 工作流](.github/workflows/ci.yml)。
@@ -117,8 +120,8 @@ cargo run -p ncm-flows --example real_register
 
 只为已有调用方或运行时消费者引入抽象、元数据和 registry。
 
-新增或迁移接口前，按[贡献指南的 crate 职责](CONTRIBUTING.md#crate-职责)确定实现位置、会话回写方式和成功响应契约。迁移样本应能验证 builder 到实际请求的字段名、类型和默认值。
+新增或迁移接口前，按[贡献指南的 crate 职责](docs/CONTRIBUTING.md#crate-职责)确定实现位置、会话回写方式和成功响应契约。迁移样本应能验证 builder 到实际请求的字段名、类型和默认值。
 
 ## Git
 
-提交范围、commit 格式和暂存区核对步骤见 [贡献指南的提交与 PR](CONTRIBUTING.md#提交与-pr)。
+提交范围、commit 格式和暂存区核对步骤见 [贡献指南的提交与 PR](docs/CONTRIBUTING.md#提交与-pr)。

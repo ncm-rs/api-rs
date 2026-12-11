@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+import { url } from '../lib/url';
+---
+<Base
+  title="页面不存在"
+  section=""
+  sidebar={false}
+  toc={[]}
+  crumbs={[{ label: '首页', href: url('/') }, { label: '404' }]}
+>
+  <div class="not-found">
+    <h1>页面不存在</h1>
+    <p class="lede">链接可能已经移动，或者接口 id 拼写有误。</p>
+    <p>
+      <a class="btn btn-primary" href={url('/docs/')}>文档</a>
+      <a class="btn" href={url('/api/')}>接口参考</a>
+      <a class="btn" href={url('/')}>首页</a>
+    </p>
+  </div>
+</Base>

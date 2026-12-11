@@ -1,0 +1,41 @@
+---
+import Base from '../../layouts/Base.astro';
+import { url } from '../../lib/url';
+
+const crates = [
+  ['ncm-api', 'ncm_api', '由 docs/ 生成的类型化 builder 与响应类型'],
+  ['ncm-core', 'ncm_core', '信封、会话、重试与错误归一化'],
+  ['ncm-flows', 'ncm_flows', '多步流程与会话参数派生'],
+  ['ncm-crypto', 'ncm_crypto', '加解密、编解码与凭据派生'],
+  ['ncm-transport-reqwest', 'ncm_transport_reqwest', 'reqwest/rustls 传输适配'],
+];
+---
+<Base
+  title="Rust API"
+  description="公开 crate 的 rustdoc 文档。"
+  section="rustdoc"
+  sidebar={false}
+  toc={[]}
+  crumbs={[
+    { label: '首页', href: url('/') },
+    { label: 'Rust API' },
+  ]}
+>
+  <h1>Rust API</h1>
+  <p class="lede">
+    由 <code>cargo doc</code> 从源码生成，包含所有 feature 的公开接口。
+  </p>
+  <div class="cards">
+    {
+      crates.map(([name, module, description]) => (
+        <a class="card" href={url(`/rustdoc/${module}/`)}>
+          <h2>{name}</h2>
+          <p>{description}</p>
+        </a>
+      ))
+    }
+  </div>
+  <p class="muted">
+    rustdoc 使用独立主题；页面内的搜索与跳转由 rustdoc 自己提供。
+  </p>
+</Base>

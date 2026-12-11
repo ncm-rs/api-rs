@@ -2,11 +2,6 @@ title = "ncm-api-rs"
 base = "/"
 lang = "zh-CN"
 repo = "https://github.com/ncm-rs/api-rs"
-origin = "https://ncm-rs.github.io"
-
-[home]
-mode = "template"
-source = "site/home.html"
 
 [rustdoc]
 source = "local"

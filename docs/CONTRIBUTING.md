@@ -21,7 +21,7 @@
 
 ### 接口参数与响应
 
-迁移单请求时，先在 spec 里确定调用方传什么，再用上游样本核对实际发送的字段名、JSON 类型、列表编码和省略时的值。例如 Rust 的歌曲 id 可以是 `u64`，上游字段可以是字符串 `"37"`。搜索的 `limit` 在线上是整数 `30`。`song.detail` 的 `c` 则是包含 JSON 数组的字符串。生成的 builder 和 OpenAPI 使用调用方参数类型，core 按 `CallSpec.params`（`ParamsMap`）中的值封装请求。字段写法见 [API 文档格式](docs/styleguide.md#隐藏部分)。
+迁移单请求时，先在 spec 里确定调用方传什么，再用上游样本核对实际发送的字段名、JSON 类型、列表编码和省略时的值。例如 Rust 的歌曲 id 可以是 `u64`，上游字段可以是字符串 `"37"`。搜索的 `limit` 在线上是整数 `30`。`song.detail` 的 `c` 则是包含 JSON 数组的字符串。生成的 builder 和 OpenAPI 使用调用方参数类型，core 按 `CallSpec.params`（`ParamsMap`）中的值封装请求。字段写法见 [API 文档格式](styleguide.md#隐藏部分)。
 
 builder 的 `execute` 保留上游业务码，调用方按所需结果选择下列方法。三个方法都将 `200` 视为成功，把 `301` 映射为 `Error::AuthRequired`，其余业务码保留在 `Error::Api` 中。
 
@@ -87,17 +87,22 @@ git diff --check
 
 ## 文档站点
 
-站点由 `ncm-gen site` 从 `docs/` 生成：`docs/api/` 由 spec 结构化渲染，其余 Markdown 按目录结构发布；首页是 `site/home.html`。新增文档只要放进 `docs/`（`docs/api/` 除外）就会出现在 `/docs/` 下，不需要改配置；`site/site.toml` 只用于改标题和排序。
+站点在 `web/`，是 Astro 应用。数据由 `ncm-gen site-data` 打印到 stdout，Astro 的 integration 在 dev/build 时调用它并缓存到内存；不落盘、不提交生成物。`docs/api/` 由 spec 结构化渲染，其余 Markdown 按目录结构发布。`site/site.toml` 只用于改标题和排序。
 
 ```bash
-# 先生成 rustdoc，再生成站点
+# 首次
+pnpm --dir web install
+
+# 本地开发（自动调用 ncm-gen，改 docs/ 会重启 dev server）
+pnpm --dir web dev
+
+# 构建；rustdoc 需要先生成
 cargo doc --locked --no-deps --all-features \
   -p ncm-api -p ncm-core -p ncm-flows -p ncm-crypto -p ncm-transport-reqwest
-cargo run -p ncm-gen -- site --out target/site --base / --rustdoc-dir target/doc
-python3 -m http.server 8000 --directory target/site
+pnpm --dir web build
 
-# 部署形态（GitHub Pages 项目页）
-cargo run -p ncm-gen -- site --out target/site --base /api-rs/ --rustdoc-dir target/doc
+# GitHub Pages 项目页
+SITE_BASE=/api-rs/ pnpm --dir web build
 ```
 
-本地预览用 `--base /`；GitHub Pages 上由 [Pages 工作流](../.github/workflows/pages.yml) 传入 `/api-rs/`。站点是构建产物，不提交进仓库。
+`SITE_BASE` 必须同时影响 Astro 的 `base` 和 `ncm-gen site-data --base`；integration 会透传。构建产物在 `web/dist`，不提交进仓库。

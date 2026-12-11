@@ -17,11 +17,6 @@ pub struct Config {
     #[serde(default = "default_lang")]
     pub lang: String,
     pub repo: String,
-    /// Site origin for absolute URLs in `sitemap.xml`, e.g. `https://ncm-rs.github.io`.
-    #[serde(default)]
-    pub origin: String,
-    #[serde(default)]
-    pub home: Home,
     #[serde(default)]
     pub rustdoc: Rustdoc,
     #[serde(default)]
@@ -30,24 +25,6 @@ pub struct Config {
     pub group_titles: BTreeMap<String, String>,
     #[serde(default, rename = "page")]
     pub pages: Vec<PageOverride>,
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(default, deny_unknown_fields)]
-pub struct Home {
-    /// `template` renders `source` with the shared shell; `verbatim` copies the
-    /// file to `index.html` unchanged.
-    pub mode: String,
-    pub source: String,
-}
-
-impl Default for Home {
-    fn default() -> Self {
-        Self {
-            mode: "template".into(),
-            source: "site/home.html".into(),
-        }
-    }
 }
 
 #[derive(Debug, Deserialize)]

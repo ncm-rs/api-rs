@@ -7,20 +7,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use pulldown_cmark::{CowStr, Event, Options, Parser, Tag, html};
-
-#[derive(Clone)]
-pub struct Heading {
-    pub level: u8,
-    pub id: String,
-    pub title: String,
-}
-
-pub struct Rendered {
-    pub body: String,
-    pub headings: Vec<Heading>,
-    pub summary: String,
-}
+use pulldown_cmark::{Options, Parser, html};
 
 pub struct LinkCtx<'a> {
     pub base: &'a str,
@@ -32,44 +19,111 @@ pub struct LinkCtx<'a> {
     pub pages: &'a HashMap<String, String>,
 }
 
-pub fn render(src: &str, links: &LinkCtx<'_>) -> Result<Rendered, String> {
-    let (processed, _title, headings) = process_headings(src);
+/// Rewrite link destinations in Markdown without rendering it.
+///
+/// Used by `site-data`: Astro renders the Markdown and needs the links to be
+/// already pointing at their site URLs.
+pub fn rewrite_markdown(src: &str, links: &LinkCtx<'_>) -> Result<String, String> {
+    let mut out = String::with_capacity(src.len());
+    let mut fence = false;
     let mut errors = Vec::new();
-    let events = Parser::new_ext(&processed, options()).map(|event| match event {
-        Event::Start(Tag::Link {
-            link_type,
-            dest_url,
-            title,
-            id,
-        }) => Event::Start(Tag::Link {
-            link_type,
-            dest_url: rewritten(&dest_url, links, &mut errors),
-            title,
-            id,
-        }),
-        Event::Start(Tag::Image {
-            link_type,
-            dest_url,
-            title,
-            id,
-        }) => Event::Start(Tag::Image {
-            link_type,
-            dest_url: rewritten(&dest_url, links, &mut errors),
-            title,
-            id,
-        }),
-        other => other,
-    });
-    let mut body = String::new();
-    html::push_html(&mut body, events);
+    for line in src.lines() {
+        let trimmed = line.trim_start();
+        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
+            fence = !fence;
+            out.push_str(line);
+            out.push('\n');
+            continue;
+        }
+        if fence {
+            out.push_str(line);
+            out.push('\n');
+            continue;
+        }
+        out.push_str(&rewrite_links_on_line(line, links, &mut errors));
+        out.push('\n');
+    }
     if let Some(error) = errors.into_iter().next() {
         return Err(error);
     }
-    Ok(Rendered {
-        body,
-        headings,
-        summary: summary(src),
-    })
+    Ok(out)
+}
+
+/// Drop the first H1; the page layout renders the title instead.
+pub fn strip_first_h1(src: &str) -> String {
+    let mut out = String::with_capacity(src.len());
+    let mut fence = false;
+    let mut removed = false;
+    for line in src.lines() {
+        let trimmed = line.trim_start();
+        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
+            fence = !fence;
+        }
+        if !fence
+            && !removed
+            && let Some((1, _)) = split_heading(line)
+        {
+            removed = true;
+            continue;
+        }
+        out.push_str(line);
+        out.push('\n');
+    }
+    out
+}
+
+fn rewrite_links_on_line(line: &str, links: &LinkCtx<'_>, errors: &mut Vec<String>) -> String {
+    let chars: Vec<char> = line.chars().collect();
+    let mut out = String::with_capacity(line.len());
+    let mut index = 0;
+    let mut in_code = false;
+    while index < chars.len() {
+        let ch = chars[index];
+        if ch == '`' {
+            in_code = !in_code;
+            out.push(ch);
+            index += 1;
+            continue;
+        }
+        if !in_code && ch == ']' && chars.get(index + 1) == Some(&'(') {
+            let mut depth = 0usize;
+            let mut end = index + 1;
+            while end < chars.len() {
+                match chars[end] {
+                    '(' => depth += 1,
+                    ')' => {
+                        depth -= 1;
+                        if depth == 0 {
+                            break;
+                        }
+                    }
+                    _ => {}
+                }
+                end += 1;
+            }
+            if end < chars.len() {
+                let dest: String = chars[index + 2..end].iter().collect();
+                match rewrite_dest(&dest, links) {
+                    Ok(url) => {
+                        out.push_str("](");
+                        out.push_str(&url);
+                        out.push(')');
+                    }
+                    Err(error) => {
+                        errors.push(format!("{}: {error}", links.source));
+                        out.push_str("](");
+                        out.push_str(&dest);
+                        out.push(')');
+                    }
+                }
+                index = end + 1;
+                continue;
+            }
+        }
+        out.push(ch);
+        index += 1;
+    }
+    out
 }
 
 /// Render a short fragment (API prose, parameter docs) as a block.
@@ -170,16 +224,6 @@ pub fn summary(src: &str) -> String {
     truncate(&strip_inline(&paragraph), 160)
 }
 
-fn rewritten(dest: &str, links: &LinkCtx<'_>, errors: &mut Vec<String>) -> CowStr<'static> {
-    match rewrite_dest(dest, links) {
-        Ok(url) => CowStr::Boxed(url.into_boxed_str()),
-        Err(error) => {
-            errors.push(format!("{}: {error}", links.source));
-            dest.to_owned().into()
-        }
-    }
-}
-
 fn rewrite_dest(dest: &str, links: &LinkCtx<'_>) -> Result<String, String> {
     let dest = dest.trim();
     if dest.is_empty()
@@ -203,6 +247,36 @@ fn rewrite_dest(dest: &str, links: &LinkCtx<'_>) -> Result<String, String> {
         .ok_or_else(|| format!("link escapes the repository: {dest}"))?;
 
     if target == "docs/api" || target.starts_with("docs/api/") {
+        // API pages are rendered from the spec, so point spec links at the
+        // matching section instead of the Markdown source.
+        if let Some(rest) = target.strip_prefix("docs/api/") {
+            if let Some(category) = rest.strip_suffix(".md")
+                && !category.contains('/')
+            {
+                return Ok(format!(
+                    "{}{suffix}",
+                    join(links.base, &format!("/api/{category}/"))
+                ));
+            }
+            if let Some(name) = rest
+                .strip_prefix("enums/")
+                .and_then(|rest| rest.strip_suffix(".md"))
+            {
+                return Ok(format!(
+                    "{}{suffix}",
+                    join(links.base, &format!("/api/enums/#{name}"))
+                ));
+            }
+            if let Some(name) = rest
+                .strip_prefix("structs/")
+                .and_then(|rest| rest.strip_suffix(".md"))
+            {
+                return Ok(format!(
+                    "{}{suffix}",
+                    join(links.base, &format!("/api/structs/#{name}"))
+                ));
+            }
+        }
         return Err(format!(
             "{dest}: docs/api is rendered under /api/; link to /api/ instead"
         ));
@@ -294,58 +368,6 @@ fn options() -> Options {
 }
 
 /// Rewrite headings as `text {#id}` and drop the first H1.
-fn process_headings(src: &str) -> (String, Option<String>, Vec<Heading>) {
-    let mut out = String::with_capacity(src.len() + 64);
-    let mut fence = false;
-    let mut title = None;
-    let mut headings = Vec::new();
-    let mut used: HashMap<String, usize> = HashMap::new();
-
-    for line in src.lines() {
-        let trimmed = line.trim_start();
-        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
-            fence = !fence;
-            out.push_str(line);
-            out.push('\n');
-            continue;
-        }
-        if fence {
-            out.push_str(line);
-            out.push('\n');
-            continue;
-        }
-
-        let Some((level, text)) = split_heading(line) else {
-            out.push_str(line);
-            out.push('\n');
-            continue;
-        };
-        let plain = strip_inline(&text);
-        let id = unique_slug(&slugify(&plain), &mut used);
-
-        if level == 1 && title.is_none() {
-            title = Some(plain);
-            continue;
-        }
-        if (2..=3).contains(&level) {
-            headings.push(Heading {
-                level,
-                id: id.clone(),
-                title: plain,
-            });
-        }
-        let hashes = "#".repeat(level as usize);
-        out.push_str(&hashes);
-        out.push(' ');
-        out.push_str(&text);
-        out.push_str(" {#");
-        out.push_str(&id);
-        out.push_str("}\n");
-    }
-
-    (out, title, headings)
-}
-
 fn split_heading(line: &str) -> Option<(u8, String)> {
     let trimmed = line.trim_start();
     let level = trimmed.chars().take_while(|ch| *ch == '#').count();
@@ -440,42 +462,6 @@ fn strip_inline(text: &str) -> String {
     out.trim().to_owned()
 }
 
-fn slugify(text: &str) -> String {
-    let mut raw = String::new();
-    for ch in text.chars() {
-        if ch.is_alphanumeric() {
-            raw.extend(ch.to_lowercase());
-        } else if ch == '-' || ch == '_' {
-            raw.push(ch);
-        } else if ch.is_whitespace() {
-            raw.push('-');
-        }
-    }
-    let mut slug = String::new();
-    for ch in raw.chars() {
-        if ch == '-' && slug.ends_with('-') {
-            continue;
-        }
-        slug.push(ch);
-    }
-    let slug = slug.trim_matches('-').to_owned();
-    if slug.is_empty() {
-        "section".into()
-    } else {
-        slug
-    }
-}
-
-fn unique_slug(slug: &str, used: &mut HashMap<String, usize>) -> String {
-    let count = used.entry(slug.to_owned()).or_insert(0);
-    *count += 1;
-    if *count == 1 {
-        slug.to_owned()
-    } else {
-        format!("{slug}-{count}")
-    }
-}
-
 fn is_ordered_item(line: &str) -> bool {
     let digits = line.chars().take_while(|ch| ch.is_ascii_digit()).count();
     digits > 0 && line.chars().nth(digits) == Some('.') && line.chars().nth(digits + 1) == Some(' ')
@@ -498,30 +484,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn headings_get_ids_and_h1_is_removed() {
-        let (out, title, headings) = process_headings("# 标题\n\n## 安装\n\n### 细节\n");
-        assert_eq!(title.as_deref(), Some("标题"));
-        assert!(!out.contains("# 标题"));
-        assert!(out.contains("## 安装 {#安装}"));
-        assert_eq!(headings.len(), 2);
-        assert_eq!(headings[0].id, "安装");
-    }
-
-    #[test]
-    fn duplicate_headings_are_numbered() {
-        let (_, _, headings) = process_headings("## A\n## A\n");
-        assert_eq!(headings[0].id, "a");
-        assert_eq!(headings[1].id, "a-2");
-    }
-
-    #[test]
-    fn code_fences_are_not_headings() {
-        let (out, _, headings) = process_headings("```\n## not a heading\n```\n");
-        assert!(out.contains("## not a heading"));
-        assert!(headings.is_empty());
-    }
-
-    #[test]
     fn missing_docs_page_is_an_error() {
         let pages = HashMap::new();
         let ctx = LinkCtx {
@@ -531,9 +493,7 @@ mod tests {
             source: "docs/a.md",
             pages: &pages,
         };
-        let error = render("[x](missing.md)", &ctx)
-            .err()
-            .expect("link must fail");
+        let error = rewrite_markdown("[x](missing.md)", &ctx).unwrap_err();
         assert!(error.contains("docs/a.md"));
     }
 
@@ -547,8 +507,8 @@ mod tests {
             source: "docs/a.md",
             pages: &pages,
         };
-        let body = render("[x](../README.md#install)", &ctx).unwrap().body;
-        assert!(body.contains("href=\"/api-rs/docs/#install\""));
+        let body = rewrite_markdown("[x](../README.md#install)", &ctx).unwrap();
+        assert!(body.contains("](/api-rs/docs/#install)"));
     }
 
     #[test]

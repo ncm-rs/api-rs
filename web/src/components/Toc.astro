@@ -1,0 +1,26 @@
+---
+interface TocItem {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+interface Props {
+  headings: TocItem[];
+}
+
+const { headings } = Astro.props;
+---
+<aside class="toc" aria-label="本页目录">
+  <div class="toc-title">本页目录</div>
+  {
+    headings.map((heading) => (
+      <a
+        class:list={{ 'toc-link': true, [`level-${heading.depth}`]: true }}
+        href={`#${heading.slug}`}
+      >
+        {heading.text}
+      </a>
+    ))
+  }
+</aside>

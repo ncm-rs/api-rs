@@ -1,0 +1,38 @@
+---
+import { getCollection, getEntry, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { url } from '../../lib/url';
+
+const entry = await getEntry('docs', 'index');
+if (!entry) {
+  throw new Error('ncm-gen snapshot has no docs index');
+}
+const { Content, headings } = await render(entry);
+const cards = (await getCollection('docs'))
+  .filter((item) => item.id !== 'index')
+  .sort((left, right) => left.data.order - right.data.order);
+---
+<Base
+  title="文档"
+  description={entry.data.summary}
+  toc={headings}
+  section="docs"
+  crumbs={[
+    { label: '首页', href: url('/') },
+    { label: '文档' },
+  ]}
+>
+  <h1>文档</h1>
+  <div class="cards">
+    {
+      cards.map((card) => (
+        <a class="card" href={card.data.url}>
+          <h2>{card.data.title}</h2>
+          <p>{card.data.summary}</p>
+        </a>
+      ))
+    }
+  </div>
+  <hr class="rule" />
+  <article class="prose"><Content /></article>
+</Base>

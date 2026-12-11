@@ -20,8 +20,8 @@ fn run() -> Result<(), String> {
         .canonicalize()
         .map_err(|error| format!("cannot locate workspace root: {error}"))?;
 
-    if args.first().map(String::as_str) == Some("site") {
-        return site::run(&root, &args[1..]);
+    if args.first().map(String::as_str) == Some("site-data") {
+        return site::run_data(&root, &args[1..]);
     }
 
     let check = args.iter().any(|arg| arg == "--check");

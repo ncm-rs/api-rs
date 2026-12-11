@@ -1,0 +1,44 @@
+---
+import spec from 'virtual:ncm/spec';
+import Base from '../../layouts/Base.astro';
+import { url } from '../../lib/url';
+import { apiNav } from '../../lib/nav';
+
+const crumbs = [
+  { label: '首页', href: url('/') },
+  { label: '接口参考' },
+];
+---
+<Base
+  title="接口参考"
+  description="每个接口的信封、平台、鉴权、参数与返回类型。"
+  section="api"
+  nav={apiNav}
+  sidebar={true}
+  toc={[]}
+  crumbs={crumbs}
+>
+  <h1>接口参考</h1>
+  <p class="lede">每个接口的信封、平台、鉴权、参数与返回类型。</p>
+  <div class="cards">
+    {
+      spec.categories.map((category: any) => (
+        <a class="card" href={url(`/api/${category.name}/`)}>
+          <div class="card-head">
+            <h2>{category.name}</h2>
+            <span class="count">{category.apis.length}</span>
+          </div>
+          <p>{category.summary}</p>
+          <p class="ids">
+            {category.apis.map((api: any) => (
+              <code>{api.id}</code>
+            ))}
+          </p>
+        </a>
+      ))
+    }
+  </div>
+  <p class="muted">
+    机器可读版本：<a href={url('/api/openapi.json')}>openapi.json</a>（OpenAPI 3.1）。
+  </p>
+</Base>

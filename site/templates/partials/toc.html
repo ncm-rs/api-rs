@@ -1,8 +1,0 @@
-{% if page.has_toc %}
-<aside class="toc" aria-label="本页目录">
-  <div class="toc-title">本页目录</div>
-  {% for heading in page.toc %}
-    <a class="toc-link level-{{ heading.level }}" href="#{{ heading.id }}">{{ heading.title }}</a>
-  {% endfor %}
-</aside>
-{% endif %}

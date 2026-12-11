@@ -1126,7 +1126,6 @@ dependencies = [
 name = "ncm-gen"
 version = "0.1.0"
 dependencies = [
- "askama",
  "prettyplease",
  "proc-macro2",
  "pulldown-cmark",

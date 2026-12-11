@@ -1,0 +1,14 @@
+---
+import site from 'virtual:ncm/site';
+import { url } from '../lib/url';
+---
+<footer class="site-footer">
+  <div class="footer-inner">
+    <p>非官方项目，与网易无关联。上游接口随时可能变更，请自行确认合规性。</p>
+    <p>
+      <a href={site.repo}>GitHub</a> ·
+      <a href={`${site.repo}/blob/main/LICENSE`}>MIT</a> ·
+      <a href={url('/docs/contributing/')}>贡献指南</a>
+    </p>
+  </div>
+</footer>

@@ -8,7 +8,7 @@ path = "/api/v6/playlist/detail"
 envelope = "eapi"
 platforms = ["pc"]
 auth = "anonymous"
-alias = "/playlist/detail"
+http.route = "/playlist/detail"
 
 [params.playlist_id]
 wire = "id"
@@ -39,7 +39,7 @@ path = "/api/playlist/catalogue"
 envelope = "eapi"
 platforms = ["pc"]
 auth = "anonymous"
-alias = "/playlist/catlist"
+http.route = "/playlist/catlist"
 ```
 -->
 
@@ -55,7 +55,7 @@ path = "/api/playlist/hottags"
 envelope = "weapi"
 platforms = ["pc"]
 auth = "anonymous"
-alias = "/playlist/hot"
+http.route = "/playlist/hot"
 ```
 -->
 

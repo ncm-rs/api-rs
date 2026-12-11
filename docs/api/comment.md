@@ -10,7 +10,7 @@ platforms = ["android"]
 auth = "authenticated"
 anti_cheat = "v3"
 idempotent = false
-alias = "/comment/add"
+http.route = "/comment/add"
 
 [params.resource_type]
 wire = "type"

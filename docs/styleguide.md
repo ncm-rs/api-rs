@@ -61,7 +61,7 @@ HTML 注释内的 TOML fence 只放 bullet 表达不了的信息：
 | `auth` | `anonymous` / `authenticated` / `unknown`，省略为 `unknown` |
 | `anti_cheat` | `v2` / `v3`，没有就省略 |
 | `idempotent` | 写操作设 `false`。生成的调用默认 `true`，只有幂等调用会在学到不同的 NMTID 后重试一次 |
-| `alias` | 调用别名，没有就省略 |
+| `http.route` | 未来 HTTP 服务暴露的路由，没有就省略；不在站点 API 文档中展示 |
 | `[params.<name>]` | 可覆盖 `wire`、`ty`、`wire_type`、`encoding` 和 `default` |
 | `[response]` | `model` 和 `list` |
 

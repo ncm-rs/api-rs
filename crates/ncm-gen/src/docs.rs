@@ -9,7 +9,9 @@ use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
 
-use crate::ir::{Api, EnumDef, EnumVariant, Model, ModelField, Param, Response, Ty, WireType};
+use crate::ir::{
+    Api, EnumDef, EnumVariant, Http, Model, ModelField, Param, Response, Ty, WireType,
+};
 
 type Enums = BTreeMap<String, EnumDef>;
 
@@ -30,7 +32,7 @@ struct DocMeta {
     #[serde(default)]
     idempotent: Option<bool>,
     #[serde(default)]
-    alias: Option<String>,
+    http: Option<Http>,
     #[serde(default)]
     params: BTreeMap<String, ParamMeta>,
     #[serde(default)]
@@ -194,7 +196,7 @@ fn parse_section(path: &Path, category: &str, id: &str, lines: &[&str]) -> Resul
         platforms: meta.platforms,
         envelope: meta.envelope,
         auth: meta.auth,
-        alias: meta.alias,
+        http: meta.http,
         doc: Some(prose.join("\n")).filter(|text| !text.is_empty()),
         anti_cheat: meta.anti_cheat,
         idempotent: meta.idempotent,

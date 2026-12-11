@@ -72,6 +72,14 @@ impl ModelField {
     }
 }
 
+/// Metadata for the local HTTP server that will expose the API.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Http {
+    /// Route served by the local HTTP server.
+    pub route: String,
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Api {
@@ -88,8 +96,9 @@ pub struct Api {
     pub envelope: String,
     #[serde(default)]
     pub auth: Option<String>,
+    /// Omitted when the API has no dedicated HTTP route.
     #[serde(default)]
-    pub alias: Option<String>,
+    pub http: Option<Http>,
     #[serde(default)]
     pub doc: Option<String>,
 
@@ -258,6 +267,16 @@ impl Api {
 
     pub fn auth(&self) -> &str {
         self.auth.as_deref().unwrap_or("unknown")
+    }
+
+    /// Route exposed by the local HTTP server.
+    ///
+    /// Falls back to the upstream path when `http.route` is omitted.
+    pub fn route(&self) -> &str {
+        self.http
+            .as_ref()
+            .map(|http| http.route.as_str())
+            .unwrap_or(&self.path)
     }
 
     pub fn response_type(&self) -> String {

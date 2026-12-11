@@ -73,7 +73,6 @@ struct ApiData {
     auth: String,
     idempotent: bool,
     anti_cheat: Option<String>,
-    alias: Option<String>,
     doc_html: String,
     params: Vec<ParamData>,
     response: Option<ResponseData>,
@@ -395,7 +394,6 @@ fn api_data(root: &Path, config: &Config, api: &Api, base: &str) -> ApiData {
         auth: api.auth().to_owned(),
         idempotent: api.idempotent != Some(false),
         anti_cheat: api.anti_cheat.clone(),
-        alias: api.alias.clone(),
         doc_html: api
             .doc
             .as_deref()

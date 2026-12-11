@@ -8,7 +8,7 @@ path = "/api/nuser/account/get"
 envelope = "weapi"
 platforms = ["pc"]
 auth = "authenticated"
-alias = "/user/account"
+http.route = "/user/account"
 ```
 -->
 
@@ -23,7 +23,7 @@ path = "/api/user/level"
 envelope = "weapi"
 platforms = ["pc"]
 auth = "authenticated"
-alias = "/user/level"
+http.route = "/user/level"
 ```
 -->
 

@@ -9,7 +9,7 @@ envelope = "xeapi"
 platforms = ["android"]
 auth = "anonymous"
 idempotent = false
-alias = "/register/anonimous"
+http.route = "/register/anonimous"
 ```
 -->
 

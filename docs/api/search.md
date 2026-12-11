@@ -8,7 +8,7 @@ path = "/api/search/get"
 envelope = "eapi"
 platforms = ["pc"]
 auth = "anonymous"
-alias = "/search"
+http.route = "/search"
 
 [params.keyword]
 wire = "s"

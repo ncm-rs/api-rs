@@ -23,7 +23,6 @@ const authLabel =
     </div>
   </div>
   <p class="api-path"><code>{api.method} {api.path}</code></p>
-  {api.alias && <p class="muted">别名 <code>{api.alias}</code></p>}
   {api.doc_html && <div class="api-doc" set:html={api.doc_html} />}
   {
     api.params.length > 0 && (

@@ -126,7 +126,7 @@
     }
   },
   "info": {
-    "description": "Generated from docs/. Paths are the local aliases; the encrypted upstream call is described in x-ncm-upstream.",
+    "description": "Generated from docs/. Paths are the local HTTP routes; the encrypted upstream call is described in x-ncm-upstream.",
     "title": "NCM API",
     "version": "0.1.0"
   },

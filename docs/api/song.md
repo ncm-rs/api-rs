@@ -10,7 +10,7 @@ path = "/api/v3/song/detail"
 envelope = "weapi"
 platforms = ["pc"]
 auth = "anonymous"
-alias = "/song/detail"
+http.route = "/song/detail"
 
 [params.ids]
 wire = "c"
@@ -130,7 +130,7 @@ path = "/api/song/music/detail/get"
 envelope = "eapi"
 platforms = ["pc"]
 auth = "anonymous"
-alias = "/song/music/detail"
+http.route = "/song/music/detail"
 
 [params.song_id]
 wire = "songId"
@@ -151,7 +151,7 @@ path = "/api/songplay/dynamic-cover"
 envelope = "eapi"
 platforms = ["pc"]
 auth = "authenticated"
-alias = "/song/dynamic/cover"
+http.route = "/song/dynamic/cover"
 
 [params.song_id]
 wire = "songId"
@@ -172,7 +172,7 @@ path = "/api/song/play/about/block/page"
 envelope = "eapi"
 platforms = ["pc"]
 auth = "anonymous"
-alias = "/song/wiki/summary"
+http.route = "/song/wiki/summary"
 
 [params.song_id]
 wire = "songId"

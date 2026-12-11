@@ -830,7 +830,7 @@ fn encode_expr(ty: &Ty, encoding: &Encoding, wire_type: WireType) -> TokenStream
 fn openapi(spec: &Spec) -> Result<String, String> {
     let mut paths = serde_json::Map::new();
     for api in &spec.api {
-        let route = api.alias.clone().unwrap_or_else(|| api.path.clone());
+        let route = api.route().to_owned();
         let mut properties = serde_json::Map::new();
         let mut required = Vec::new();
         for (param, encoding, ty) in api.typed_params()? {
@@ -928,7 +928,7 @@ fn openapi(spec: &Spec) -> Result<String, String> {
         "info": {
             "title": "NCM API",
             "version": "0.1.0",
-            "description": "Generated from docs/. Paths are the local aliases; \
+            "description": "Generated from docs/. Paths are the local HTTP routes; \
                             the encrypted upstream call is described in x-ncm-upstream.",
         },
         "paths": paths,

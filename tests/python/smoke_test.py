@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import json
 import sys
+import urllib.request
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -100,6 +101,40 @@ async def main() -> None:
         items2 = await client.song_url(restored, ncm_ffi.SongUrlArgs(id=[1], br=None))
         assert items2[0].url == "http://cdn.example/a.mp3"
         print("session restore ->", restored.device_id())
+
+        if hasattr(ncm_ffi, "uniffi_set_default_event_loop"):
+            ncm_ffi.uniffi_set_default_event_loop(asyncio.get_running_loop())
+
+        class HostTransport(ncm_ffi.FfiTransport):
+            async def execute(self, request):
+                def send():
+                    req = urllib.request.Request(
+                        request.url,
+                        data=request.body,
+                        method=request.method,
+                        headers={h.name: h.value for h in request.headers},
+                    )
+                    with urllib.request.urlopen(req) as response:
+                        return ncm_ffi.FfiResponse(
+                            status=response.status,
+                            headers=[
+                                ncm_ffi.FfiHeader(name=name, value=value)
+                                for name, value in response.headers.items()
+                            ],
+                            body=response.read(),
+                        )
+                try:
+                    return await asyncio.to_thread(send)
+                except Exception as error:
+                    raise ncm_ffi.FfiTransportError.Failed(str(error))
+
+        host_client = ncm_ffi.NcmClient.with_base_url_and_transport("pc", base, HostTransport())
+        host_session = host_client.new_session()
+        host_items = await host_client.song_url(
+            host_session, ncm_ffi.SongUrlArgs(id=[1], br=None)
+        )
+        assert host_items[0].url == "http://cdn.example/a.mp3"
+        print("host transport ->", host_items[0].url)
 
         try:
             ncm_ffi.NcmClient("windows-phone")

@@ -19,6 +19,9 @@ ncm-core = { path = "../ncm-core" }
 ncm-api = { path = "../ncm-api" }
 ncm-flows = { path = "../ncm-flows" }
 ncm-transport-reqwest = { path = "../ncm-transport-reqwest" }
+bytes.workspace = true
+http.workspace = true
+async-trait = "0.1"
 uniffi = { workspace = true, features = ["cli", "tokio"] }
 thiserror.workspace = true
 serde_json.workspace = true

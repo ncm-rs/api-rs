@@ -11,6 +11,7 @@ use std::sync::Arc;
 
 use ncm_api::prelude::RequestBuilder;
 use ncm_api::{Client, Level, Platform};
+use ncm_core::Transport as CoreTransport;
 use ncm_transport_reqwest::ReqwestTransport;
 
 #[derive(Debug, thiserror::Error, uniffi::Error)]
@@ -197,6 +198,125 @@ impl From<ncm_api::SongUrlItem> for SongUrlItem {
 
 // endregion
 
+// region: Host transport
+
+/// One HTTP header. A list is used instead of a map because response headers
+/// such as `Set-Cookie` may repeat.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct FfiHeader {
+    pub name: String,
+    pub value: String,
+}
+
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct FfiRequest {
+    pub method: String,
+    pub url: String,
+    pub headers: Vec<FfiHeader>,
+    pub body: Vec<u8>,
+}
+
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct FfiResponse {
+    pub status: u16,
+    pub headers: Vec<FfiHeader>,
+    pub body: Vec<u8>,
+}
+
+#[derive(Debug, thiserror::Error, uniffi::Error)]
+pub enum FfiTransportError {
+    #[error("{message}")]
+    Failed { message: String },
+}
+
+/// Host-provided HTTP transport.
+///
+/// Contract: send the request as given. Do not merge cookies, follow redirects,
+/// decompress bodies, or retry; return status, headers and the raw body.
+/// Implementations must be thread-safe because one client may be used
+/// concurrently.
+#[uniffi::export(with_foreign)]
+#[async_trait::async_trait]
+pub trait FfiTransport: Send + Sync {
+    async fn execute(&self, request: FfiRequest) -> Result<FfiResponse, FfiTransportError>;
+}
+
+const MAX_RESPONSE_BYTES: usize = 64 * 1024 * 1024;
+
+struct CallbackTransport(Arc<dyn FfiTransport>);
+
+impl CoreTransport for CallbackTransport {
+    fn execute<'a>(
+        &'a self,
+        request: http::Request<bytes::Bytes>,
+    ) -> ncm_core::BoxFuture<'a, Result<http::Response<bytes::Bytes>, ncm_core::TransportError>>
+    {
+        Box::pin(async move {
+            let request = to_ffi_request(request)?;
+            let response = self
+                .0
+                .execute(request)
+                .await
+                .map_err(|error| ncm_core::TransportError::Io(error.to_string()))?;
+            to_http_response(response)
+        })
+    }
+}
+
+fn to_ffi_request(
+    request: http::Request<bytes::Bytes>,
+) -> Result<FfiRequest, ncm_core::TransportError> {
+    let (parts, body) = request.into_parts();
+    let headers = parts
+        .headers
+        .iter()
+        .map(|(name, value)| {
+            let value = value.to_str().map_err(|_| {
+                ncm_core::TransportError::Protocol(format!("header `{name}` is not valid UTF-8"))
+            })?;
+            Ok(FfiHeader {
+                name: name.as_str().to_owned(),
+                value: value.to_owned(),
+            })
+        })
+        .collect::<Result<Vec<_>, ncm_core::TransportError>>()?;
+    Ok(FfiRequest {
+        method: parts.method.as_str().to_owned(),
+        url: parts.uri.to_string(),
+        headers,
+        body: body.to_vec(),
+    })
+}
+
+fn to_http_response(
+    response: FfiResponse,
+) -> Result<http::Response<bytes::Bytes>, ncm_core::TransportError> {
+    if response.body.len() > MAX_RESPONSE_BYTES {
+        return Err(ncm_core::TransportError::ResponseTooLarge {
+            limit: MAX_RESPONSE_BYTES,
+        });
+    }
+    let status = http::StatusCode::from_u16(response.status).map_err(|_| {
+        ncm_core::TransportError::Protocol(format!("invalid HTTP status {}", response.status))
+    })?;
+    let mut headers = http::HeaderMap::new();
+    for header in response.headers {
+        let name = http::HeaderName::from_bytes(header.name.as_bytes()).map_err(|_| {
+            ncm_core::TransportError::Protocol(format!("invalid header name {:?}", header.name))
+        })?;
+        let value = http::HeaderValue::from_str(&header.value).map_err(|_| {
+            ncm_core::TransportError::Protocol(format!("invalid header value for `{name}`"))
+        })?;
+        headers.append(name, value);
+    }
+    let mut response = http::Response::builder()
+        .status(status)
+        .body(bytes::Bytes::from(response.body))
+        .map_err(|error| ncm_core::TransportError::Protocol(error.to_string()))?;
+    *response.headers_mut() = headers;
+    Ok(response)
+}
+
 // region: Client
 
 #[derive(uniffi::Object)]
@@ -213,7 +333,11 @@ pub struct NcmSession {
     store: ncm_core::SessionStore,
 }
 
-fn build(profile: &str, base_url: Option<String>) -> Result<Client, FfiError> {
+fn build(
+    profile: &str,
+    base_url: Option<String>,
+    transport: Arc<dyn CoreTransport>,
+) -> Result<Client, FfiError> {
     let platform = match profile {
         "pc" => Platform::Pc,
         "android" => Platform::Android,
@@ -227,13 +351,9 @@ fn build(profile: &str, base_url: Option<String>) -> Result<Client, FfiError> {
         }
     };
 
-    let transport = ReqwestTransport::new().map_err(|error| FfiError::Client {
-        message: format!("transport: {error}"),
-    })?;
-
     let mut builder = ncm_core::Client::builder()
         .default_platform(platform)
-        .transport(transport);
+        .transport_arc(transport);
     if let Some(base) = base_url {
         builder = builder.base_url(base);
     }
@@ -317,14 +437,49 @@ impl NcmClient {
     /// for the HTTP stack.
     #[uniffi::constructor]
     pub fn new(profile: String) -> Result<Arc<Self>, FfiError> {
-        let client = build(&profile, None)?;
+        let transport = Arc::new(ReqwestTransport::new().map_err(|error| FfiError::Client {
+            message: format!("transport: {error}"),
+        })?) as Arc<dyn CoreTransport>;
+        let client = build(&profile, None, transport)?;
         Ok(Arc::new(Self { client }))
     }
 
     /// Useful for tests and for fronting upstream with your own proxy.
     #[uniffi::constructor]
     pub fn with_base_url(profile: String, base_url: String) -> Result<Arc<Self>, FfiError> {
-        let client = build(&profile, Some(base_url))?;
+        let transport = Arc::new(ReqwestTransport::new().map_err(|error| FfiError::Client {
+            message: format!("transport: {error}"),
+        })?) as Arc<dyn CoreTransport>;
+        let client = build(&profile, Some(base_url), transport)?;
+        Ok(Arc::new(Self { client }))
+    }
+
+    /// Use a host-provided HTTP transport.
+    #[uniffi::constructor]
+    pub fn with_transport(
+        profile: String,
+        transport: Arc<dyn FfiTransport>,
+    ) -> Result<Arc<Self>, FfiError> {
+        let client = build(
+            &profile,
+            None,
+            Arc::new(CallbackTransport(transport)) as Arc<dyn CoreTransport>,
+        )?;
+        Ok(Arc::new(Self { client }))
+    }
+
+    /// Use a host-provided transport and route every profile through `base_url`.
+    #[uniffi::constructor]
+    pub fn with_base_url_and_transport(
+        profile: String,
+        base_url: String,
+        transport: Arc<dyn FfiTransport>,
+    ) -> Result<Arc<Self>, FfiError> {
+        let client = build(
+            &profile,
+            Some(base_url),
+            Arc::new(CallbackTransport(transport)) as Arc<dyn CoreTransport>,
+        )?;
         Ok(Arc::new(Self { client }))
     }
 

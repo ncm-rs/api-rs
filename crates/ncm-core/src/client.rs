@@ -14,7 +14,7 @@ use crate::session_store::SessionStore;
 use crate::transport::{DefaultTransport, Transport};
 use crate::types::{
     AntiCheat, AntiCheatProvider, CallSpec, Clock, DecodeKind, EnvelopeId, OsRngImpl, ParamsMap,
-    Platform, PlatformProfiles, Profile, Rng, SystemClock,
+    Platform, PlatformProfiles, Profile, RequestHost, Rng, SystemClock,
 };
 use crate::util::encode_form;
 
@@ -102,6 +102,11 @@ impl Client {
         self.inner.clock.now_ms()
     }
 
+    /// Fill request-scoped random fields using this client's configured source.
+    pub fn fill_random(&self, bytes: &mut [u8]) {
+        self.inner.rng.fill(bytes);
+    }
+
     /// Explicitly perform the xeapi key exchange (normally automatic).
     pub async fn ensure_xeapi(&self, session: &mut Session) -> Result<(), Error> {
         self.handle().ensure_xeapi(session).await
@@ -123,6 +128,7 @@ impl Client {
             method: http::Method::POST,
             params: ParamsMap::new(),
             envelope: None,
+            host: RequestHost::Envelope,
             headers: HeaderMap::new(),
             decode: DecodeKind::Json,
             anti_cheat: AntiCheat::None,
@@ -158,15 +164,7 @@ impl ClientBuilder {
 
     /// Point every platform profile at one origin (tests, local proxy).
     pub fn base_url(mut self, base: impl Into<String>) -> Self {
-        let base = base.into();
-        for platform in [Platform::Pc, Platform::Android, Platform::Web] {
-            let profile = self
-                .profiles
-                .get(platform)
-                .clone()
-                .with_base_url(base.clone());
-            *self.profiles.get_mut(platform) = profile;
-        }
+        self.profiles = self.profiles.with_base_url(base);
         self
     }
 
@@ -220,6 +218,7 @@ impl ClientBuilder {
 pub struct RequestSession<'a> {
     target: SessionTarget<'a>,
     snapshot: Session,
+    identity_checked_at: Option<u64>,
 }
 
 enum SessionTarget<'a> {
@@ -232,6 +231,7 @@ impl<'a> From<&'a mut Session> for RequestSession<'a> {
         Self {
             snapshot: session.clone(),
             target: SessionTarget::Exclusive(session),
+            identity_checked_at: None,
         }
     }
 }
@@ -245,7 +245,54 @@ impl<'a> From<&'a SessionStore> for RequestSession<'a> {
                 epoch: snapshot.epoch,
             },
             snapshot: snapshot.state,
+            identity_checked_at: None,
         }
+    }
+}
+
+impl RequestSession<'_> {
+    /// The device and credentials captured when this operation began.
+    pub fn snapshot(&self) -> &Session {
+        &self.snapshot
+    }
+
+    /// Borrow the latest state for another request under the original identity.
+    ///
+    /// Supply the operation's start time and the current time from the client's
+    /// clock, both in Unix milliseconds. Response cookies from earlier steps
+    /// are visible to the next request.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::SessionChanged`] if the store was replaced, the device
+    /// changed, or the effective login credentials changed or expired.
+    pub fn next(&mut self, started_at: u64, now_ms: u64) -> Result<RequestSession<'_>, Error> {
+        let (target, snapshot) = match &mut self.target {
+            SessionTarget::Exclusive(session) => {
+                let current = (**session).clone();
+                (SessionTarget::Exclusive(session), current)
+            }
+            SessionTarget::Shared { store, epoch } => {
+                let current = store.read_current(*epoch, &self.snapshot, Session::clone)?;
+                (
+                    SessionTarget::Shared {
+                        store,
+                        epoch: *epoch,
+                    },
+                    current,
+                )
+            }
+        };
+        if !snapshot.same_identity(&self.snapshot)
+            || !snapshot.same_active_identity_at(now_ms, &self.snapshot, started_at)
+        {
+            return Err(Error::SessionChanged);
+        }
+        Ok(RequestSession {
+            target,
+            snapshot,
+            identity_checked_at: Some(now_ms),
+        })
     }
 }
 
@@ -336,6 +383,7 @@ impl ClientHandle {
         let RequestSession {
             mut target,
             mut snapshot,
+            identity_checked_at,
         } = session.into();
         let spec = match prepare(&snapshot)? {
             ControlFlow::Break(value) => {
@@ -380,6 +428,11 @@ impl ClientHandle {
             };
             // Seal the headers and payload using the same cookie expiry instant.
             let sent_at = retry_at.unwrap_or_else(|| inner.clock.now_ms());
+            if identity_checked_at.is_some_and(|checked| {
+                !snapshot.same_active_identity_at(sent_at, &snapshot, checked)
+            }) {
+                return Err(Error::SessionChanged);
+            }
             let request_time = RequestTime(sent_at);
             let seal_ctx = CallContext {
                 clock: &request_time,
@@ -416,12 +469,12 @@ impl ClientHandle {
                 && retry_at.is_none()
                 && !decoded_ok(&decoded)
                 && state.same_identity(&snapshot)
-                && state.identity_at(now) == snapshot.identity_at(sent_at)
+                && state.same_active_identity_at(now, &snapshot, sent_at)
                 && state.cookie_at("NMTID", now).is_some()
                 && state.nmtid_at(now) != snapshot.nmtid_at(sent_at)
             {
                 let next_send = inner.clock.now_ms();
-                if state.identity_at(next_send) != snapshot.identity_at(sent_at) {
+                if !state.same_active_identity_at(next_send, &snapshot, sent_at) {
                     return Err(Error::SessionChanged);
                 }
                 if state.cookie_at("NMTID", next_send).is_some() {
@@ -696,8 +749,9 @@ fn decode_body(kind: DecodeKind, decoded: DecodedBody) -> Result<DecodedResponse
 #[derive(Debug, Clone)]
 pub struct DecodedResponse {
     pub status: StatusCode,
+    /// Original HTTP headers. Content-Encoding and Content-Length describe the wire body.
     pub headers: HeaderMap,
-    /// Decrypted body bytes, before interpretation.
+    /// Envelope-decoded bytes, ready for the caller to interpret.
     pub body: Bytes,
     /// Parsed JSON when `DecodeKind::Json`, otherwise `None`.
     pub json: Option<serde_json::Value>,
@@ -830,6 +884,7 @@ pub struct RawCall {
     method: http::Method,
     params: ParamsMap,
     envelope: Option<EnvelopeRef>,
+    host: RequestHost,
     headers: HeaderMap,
     decode: DecodeKind,
     anti_cheat: AntiCheat,
@@ -899,6 +954,12 @@ impl RawCall {
         self
     }
 
+    /// Select the upstream origin for this call using the configured profile.
+    pub fn host(mut self, host: RequestHost) -> Self {
+        self.host = host;
+        self
+    }
+
     pub fn spec(&self) -> CallSpec {
         CallSpec {
             label: Cow::Borrowed("raw"),
@@ -906,6 +967,7 @@ impl RawCall {
             method: self.method.clone(),
             envelope: self.envelope.clone(),
             platform: None,
+            host: self.host,
             params: self.params.clone(),
             headers: self.headers.clone(),
             decode: self.decode,

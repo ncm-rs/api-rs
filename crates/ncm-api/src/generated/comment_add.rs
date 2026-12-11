@@ -8,13 +8,11 @@ use ncm_core::{
 };
 #[derive(Debug, Clone, Default)]
 pub struct CommentAddParams {
-    /** 资源类型 0 歌曲 / 1 MV / 2 歌单 / 3 专辑 / 4 电台 / 5 视频 / 6 动态 / 7 声音
-
-    NCM 参数名: `type`*/
+    /// 资源类型 0 歌曲 / 1 MV / 2 歌单 / 3 专辑 / 4 电台 / 5 视频 / 6 动态 / 7 声音
     pub resource_type: u64,
-    /** 资源 id
+    /** 资源的无符号整数 ID。Rust 和 FFI 使用 `u64`，只能传入数字 ID。api-enhanced 的 `id` 还接受文本。
 
-    NCM 参数名: `id`*/
+    NCM 参数名: `threadId`*/
     pub resource_id: u64,
     /// 评论内容
     pub content: String,
@@ -23,18 +21,29 @@ impl RequestParams for CommentAddParams {
     #[allow(unused_mut)]
     fn encode(&self) -> Result<ParamsMap, Error> {
         let mut params = ParamsMap::new();
+        params.insert("bubbleId".to_string(), serde_json::Value::from("-1"));
+        params.insert("expressionPicId".to_string(), serde_json::Value::from("-1"));
+        params.insert("resourceType".to_string(), serde_json::Value::from("0"));
         {
-            let value = &self.resource_type;
+            let prefix = match self.resource_type {
+                0u64 => "R_SO_4_",
+                1u64 => "R_MV_5_",
+                2u64 => "A_PL_0_",
+                3u64 => "R_AL_3_",
+                4u64 => "A_DJ_1_",
+                5u64 => "R_VI_62_",
+                6u64 => "A_EV_2_",
+                7u64 => "A_DR_14_",
+                unknown => {
+                    return Err(Error::Build(format!(
+                        "unsupported {} value {}",
+                        "resource_type", unknown
+                    )));
+                }
+            };
             params.insert(
-                "type".to_string(),
-                serde_json::Value::String(value.to_string()),
-            );
-        }
-        {
-            let value = &self.resource_id;
-            params.insert(
-                "id".to_string(),
-                serde_json::Value::String(value.to_string()),
+                "threadId".to_string(),
+                serde_json::Value::String(format!("{prefix}{}", self.resource_id)),
             );
         }
         {
@@ -103,7 +112,7 @@ impl<const RESOURCE_ID_SET: bool, const CONTENT_SET: bool>
 impl<const RESOURCE_TYPE_SET: bool, const CONTENT_SET: bool>
     CommentAdd<RESOURCE_TYPE_SET, false, CONTENT_SET>
 {
-    /// 资源 id
+    /// 资源的无符号整数 ID。Rust 和 FFI 使用 `u64`，只能传入数字 ID。api-enhanced 的 `id` 还接受文本。
     pub fn resource_id(mut self, value: u64) -> CommentAdd<RESOURCE_TYPE_SET, true, CONTENT_SET> {
         self.params.resource_id = value;
         let Self {

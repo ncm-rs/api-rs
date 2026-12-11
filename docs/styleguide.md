@@ -57,14 +57,16 @@ HTML 注释内的 TOML fence 只放 bullet 表达不了的信息：
 | --- | --- |
 | `path` | 上游逻辑路径，必填 |
 | `summary` | 短标题，进入 OpenAPI `summary`；正文进入 `description` |
-| `envelope` | `weapi` / `eapi` / `xeapi` / `plain` |
-| `platforms` | `pc` / `android` / `web` 的数组 |
+| `envelope` | `weapi` / `eapi` / `xeapi` / `plain` / `ncbl` |
+| `platforms` | `pc` / `android` / `web` / `osx` 的数组 |
+| `host` | 省略时使用信封的默认主机。`clientlog` 使用经典行为日志主机，`clientlog3` 使用二进制日志上传主机，均可通过 profile 配置 |
 | `auth` | `anonymous` / `authenticated` / `unknown`，省略为 `unknown` |
 | `anti_cheat` | `v2` / `v3`，没有就省略 |
 | `idempotent` | 写操作设 `false`。生成的调用默认 `true`，只有幂等调用会在学到不同的 NMTID 后重试一次 |
 | `http.route` | 本地 HTTP 服务暴露的路由；没有时回落到上游 `path` |
 | `http.method` | 本地 HTTP 方法；没有时回落到上游 `method`。GET 与 POST 不互认 |
-| `[params.<name>]` | 可覆盖 `wire`、`ty`、`wire_type`、`encoding` 和 `default` |
+| `[params.<name>]` | 可配置 `wire`、`ty`、`wire_type`、`encoding`、`default`、`default_on_falsy` 和 `trim_nonempty` |
+| `[fixed_params]` | 每次请求都会发送的固定字段，按上游 wire 名填写整数、字符串或布尔值 |
 | `[response]` | `model` 和 `list` |
 
 参数名、类型、必选性从 bullet 读取；`[params]` 只做覆盖，所以默认情况下隐藏块很短。
@@ -72,6 +74,14 @@ HTML 注释内的 TOML fence 只放 bullet 表达不了的信息：
 `ty` 决定调用方传入的类型。`wire_type` 决定参数进入上游 JSON 信封时的类型，默认 `string`。例如，`song_id` 可接收 Rust 的 `u64` 并发送字符串 `"37"`。使用 `integer` 可发送无符号整数，也可让取值均为十进制无符号整数的枚举发送数字。布尔参数用 `boolean` 发送布尔值，`object` 或 `json` 参数用 `json` 保留传入的 JSON 值。
 
 `default` 是省略可选参数时发送的值，TOML 类型应与线上类型一致。例如搜索的 `limit` 声明 `wire_type = "integer"`、`default = 30`，歌曲的 `encode_type` 声明 `default = "flac"`。可选参数未设置且没有默认值时省略。
+
+上游使用 `value || default` 时，可在已有 `default` 的可选参数上设置 `default_on_falsy = true`。数值参数传入 `0`、字符串参数传入空串、整数 wire 枚举传入取值为 `0` 的变体，都会发送默认值。字符串 `"0"` 会按原值发送。在参数 bullet 里写明触发默认值的条件。
+
+必填字符串参数可用 `trim_nonempty = true` 对齐 JavaScript 的 `trim()` 规则。首尾空白会被去除，空串或纯空白会使 `prepare()` 返回 `Error::Build`。
+
+`[fixed_params]` 里的值保留 TOML 字面量类型，例如 `type = 1111`、`total = true` 和 `resourceType = "0"`。这些字段由端点直接写入请求，无需参数 bullet，也不会生成 setter 或 OpenAPI 输入字段。同一请求中的 wire 名必须唯一。
+
+数值 ID 需要按资源类型加前缀时，在 `[params.<id>.prefix_by]` 中把 `selector` 指向另一个必填无符号整数参数，并用 `prefixes` 按顺序列出前缀。两个参数都保留在 builder 和 OpenAPI 中。生成的请求把所选前缀和十进制 ID 拼成一个字符串，写入 ID 的 `wire` 字段。选择参数只供查表，取值从 `0` 到前缀数减一，超出范围时 `prepare()` 返回 `Error::Build`。示例见 `docs/api/comment.md`。
 
 列表默认使用 `csv`。使用 `json_array` 可以把列表编码成 JSON 数组字符串。每个元素需要包在单字段对象中时，使用 `json_object_array:<字段名>`。例如 `json_object_array:id` 会把 `[9, 4]` 编码为字符串 `[{"id":9},{"id":4}]`。元素顺序和类型都保留。
 

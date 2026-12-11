@@ -493,6 +493,36 @@
       },
       "returned": "reply"
     },
+    "search.zero": {
+      "file": "module/search.js",
+      "query": {
+        "keywords": "fixture",
+        "limit": 0
+      },
+      "request": {
+        "path": "/api/search/get",
+        "params": {
+          "s": "fixture",
+          "type": 1,
+          "limit": 30,
+          "offset": 0
+        },
+        "envelope": "eapi",
+        "antiCheat": "none",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200,
+          "result": {
+            "songs": []
+          }
+        }
+      },
+      "returned": "reply"
+    },
     "search.voice": {
       "file": "module/search.js",
       "query": {
@@ -510,7 +540,683 @@
         "envelope": "eapi",
         "antiCheat": "none",
         "cookie": null
-      }
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200,
+          "data": {
+            "resources": [
+              {
+                "id": 81
+              }
+            ],
+            "hasMore": false
+          }
+        }
+      },
+      "returned": "reply"
+    },
+    "search.voice.explicit": {
+      "file": "module/search.js",
+      "query": {
+        "keywords": "声音 + live",
+        "type": 2000,
+        "limit": 6,
+        "offset": 2,
+        "scene": "ignored"
+      },
+      "request": {
+        "path": "/api/search/voice/get",
+        "params": {
+          "keyword": "声音 + live",
+          "scene": "normal",
+          "limit": 6,
+          "offset": 2
+        },
+        "envelope": "eapi",
+        "antiCheat": "none",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200,
+          "data": {
+            "resources": [
+              {
+                "id": 81
+              }
+            ],
+            "hasMore": false
+          }
+        }
+      },
+      "returned": "reply"
+    },
+    "cloudsearch": {
+      "file": "module/cloudsearch.js",
+      "query": {
+        "keywords": "fixture"
+      },
+      "request": {
+        "path": "/api/cloudsearch/pc",
+        "params": {
+          "s": "fixture",
+          "type": 1,
+          "limit": 30,
+          "offset": 0,
+          "total": true
+        },
+        "envelope": "eapi",
+        "antiCheat": "none",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200,
+          "result": {
+            "songs": [
+              {
+                "id": 9
+              }
+            ],
+            "songCount": 1
+          }
+        }
+      },
+      "returned": "reply"
+    },
+    "cloudsearch.explicit": {
+      "file": "module/cloudsearch.js",
+      "query": {
+        "keywords": "海 + 山",
+        "type": 100,
+        "limit": 7,
+        "offset": 3,
+        "total": false
+      },
+      "request": {
+        "path": "/api/cloudsearch/pc",
+        "params": {
+          "s": "海 + 山",
+          "type": 100,
+          "limit": 7,
+          "offset": 3,
+          "total": true
+        },
+        "envelope": "eapi",
+        "antiCheat": "none",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200,
+          "result": {
+            "artists": [
+              {
+                "id": 31
+              }
+            ],
+            "artistCount": 1
+          }
+        }
+      },
+      "returned": "reply"
+    },
+    "search_default": {
+      "file": "module/search_default.js",
+      "query": {},
+      "request": {
+        "path": "/api/search/defaultkeyword/get",
+        "params": {},
+        "envelope": "eapi",
+        "antiCheat": "none",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200,
+          "data": {
+            "showKeyword": "fixture",
+            "realkeyword": "fixture"
+          }
+        }
+      },
+      "returned": "reply"
+    },
+    "search_hot": {
+      "file": "module/search_hot.js",
+      "query": {
+        "type": 1
+      },
+      "request": {
+        "path": "/api/search/hot",
+        "params": {
+          "type": 1111
+        },
+        "envelope": "eapi",
+        "antiCheat": "none",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200,
+          "result": {
+            "hots": [
+              {
+                "first": "fixture"
+              }
+            ]
+          }
+        }
+      },
+      "returned": "reply"
+    },
+    "search_hot_detail": {
+      "file": "module/search_hot_detail.js",
+      "query": {},
+      "request": {
+        "path": "/api/hotsearchlist/get",
+        "params": {},
+        "envelope": "weapi",
+        "antiCheat": "none",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200,
+          "data": [
+            {
+              "searchWord": "fixture",
+              "score": 42
+            }
+          ]
+        }
+      },
+      "returned": "reply"
+    },
+    "search_multimatch": {
+      "file": "module/search_multimatch.js",
+      "query": {},
+      "request": {
+        "path": "/api/search/suggest/multimatch",
+        "params": {
+          "type": 1,
+          "s": ""
+        },
+        "envelope": "weapi",
+        "antiCheat": "none",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200,
+          "result": {
+            "orders": [
+              "artist"
+            ],
+            "artist": [
+              {
+                "id": 31
+              }
+            ]
+          }
+        }
+      },
+      "returned": "reply"
+    },
+    "search_multimatch.explicit": {
+      "file": "module/search_multimatch.js",
+      "query": {
+        "keywords": "fixture",
+        "type": 100
+      },
+      "request": {
+        "path": "/api/search/suggest/multimatch",
+        "params": {
+          "type": 100,
+          "s": "fixture"
+        },
+        "envelope": "weapi",
+        "antiCheat": "none",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200,
+          "result": {
+            "orders": [
+              "artist"
+            ],
+            "artist": [
+              {
+                "id": 31
+              }
+            ]
+          }
+        }
+      },
+      "returned": "reply"
+    },
+    "search_multimatch.zero": {
+      "file": "module/search_multimatch.js",
+      "query": {
+        "keywords": "fixture",
+        "type": 0
+      },
+      "request": {
+        "path": "/api/search/suggest/multimatch",
+        "params": {
+          "type": 1,
+          "s": "fixture"
+        },
+        "envelope": "weapi",
+        "antiCheat": "none",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200,
+          "result": {
+            "orders": [
+              "artist"
+            ],
+            "artist": [
+              {
+                "id": 31
+              }
+            ]
+          }
+        }
+      },
+      "returned": "reply"
+    },
+    "search_lyric": {
+      "file": "module/search_lyric.js",
+      "query": {},
+      "request": {
+        "path": "/api/search/resource/lyric",
+        "params": {
+          "keyword": "",
+          "limit": 30,
+          "offset": 0
+        },
+        "envelope": "weapi",
+        "antiCheat": "none",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200,
+          "data": {
+            "resources": [
+              {
+                "songId": 9
+              }
+            ],
+            "totalCount": 1
+          }
+        }
+      },
+      "returned": "reply"
+    },
+    "search_lyric.explicit": {
+      "file": "module/search_lyric.js",
+      "query": {
+        "keyword": "歌词 & +",
+        "keywords": "ignored",
+        "limit": 7,
+        "offset": 5
+      },
+      "request": {
+        "path": "/api/search/resource/lyric",
+        "params": {
+          "keyword": "歌词 & +",
+          "limit": 7,
+          "offset": 5
+        },
+        "envelope": "weapi",
+        "antiCheat": "none",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200,
+          "data": {
+            "resources": [
+              {
+                "songId": 9
+              }
+            ],
+            "totalCount": 1
+          }
+        }
+      },
+      "returned": "reply"
+    },
+    "search_lyric.http_strings": {
+      "file": "module/search_lyric.js",
+      "query": {
+        "keywords": "fixture",
+        "limit": "0",
+        "offset": "5"
+      },
+      "request": {
+        "path": "/api/search/resource/lyric",
+        "params": {
+          "keyword": "fixture",
+          "limit": "0",
+          "offset": "5"
+        },
+        "envelope": "weapi",
+        "antiCheat": "none",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200,
+          "data": {
+            "resources": [
+              {
+                "songId": 9
+              }
+            ],
+            "totalCount": 1
+          }
+        }
+      },
+      "returned": "reply"
+    },
+    "search_song_list_page": {
+      "file": "module/search_song_list_page.js",
+      "query": {
+        "keywords": "fixture"
+      },
+      "request": {
+        "path": "/api/search/song/list/page",
+        "params": {
+          "keyword": "fixture",
+          "limit": 30,
+          "offset": 0,
+          "scene": "normal"
+        },
+        "envelope": "weapi",
+        "antiCheat": "none",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200,
+          "data": {
+            "resources": [
+              {
+                "id": 9
+              }
+            ],
+            "hasMore": false
+          }
+        }
+      },
+      "returned": "reply"
+    },
+    "search_song_list_page.explicit": {
+      "file": "module/search_song_list_page.js",
+      "query": {
+        "keyword": "fixture",
+        "keywords": "ignored",
+        "scene": "custom",
+        "limit": 3,
+        "offset": 2
+      },
+      "request": {
+        "path": "/api/search/song/list/page",
+        "params": {
+          "keyword": "fixture",
+          "limit": 3,
+          "offset": 2,
+          "scene": "custom"
+        },
+        "envelope": "weapi",
+        "antiCheat": "none",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200,
+          "data": {
+            "resources": [
+              {
+                "id": 9
+              }
+            ],
+            "hasMore": false
+          }
+        }
+      },
+      "returned": "reply"
+    },
+    "search_song_list_page.falsy": {
+      "file": "module/search_song_list_page.js",
+      "query": {
+        "keyword": "",
+        "keywords": "fallback",
+        "scene": "",
+        "limit": 0
+      },
+      "request": {
+        "path": "/api/search/song/list/page",
+        "params": {
+          "keyword": "fallback",
+          "limit": 30,
+          "offset": 0,
+          "scene": "normal"
+        },
+        "envelope": "weapi",
+        "antiCheat": "none",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200,
+          "data": {
+            "resources": [
+              {
+                "id": 9
+              }
+            ],
+            "hasMore": false
+          }
+        }
+      },
+      "returned": "reply"
+    },
+    "search_suggest": {
+      "file": "module/search_suggest.js",
+      "query": {
+        "keywords": "fixture",
+        "type": "desktop"
+      },
+      "request": {
+        "path": "/api/search/suggest/web",
+        "params": {
+          "s": "fixture"
+        },
+        "envelope": "weapi",
+        "antiCheat": "none",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200,
+          "result": {
+            "songs": [
+              {
+                "id": 9
+              }
+            ],
+            "order": [
+              "songs"
+            ]
+          }
+        }
+      },
+      "returned": "reply"
+    },
+    "search_suggest.mobile": {
+      "file": "module/search_suggest.js",
+      "query": {
+        "keywords": "移动 + 端",
+        "type": "mobile"
+      },
+      "request": {
+        "path": "/api/search/suggest/keyword",
+        "params": {
+          "s": "移动 + 端"
+        },
+        "envelope": "weapi",
+        "antiCheat": "none",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200,
+          "result": {
+            "allMatch": [
+              {
+                "keyword": "fixture"
+              }
+            ]
+          }
+        }
+      },
+      "returned": "reply"
+    },
+    "search_suggest_pc": {
+      "file": "module/search_suggest_pc.js",
+      "query": {
+        "keyword": "desktop",
+        "keywords": "ignored"
+      },
+      "request": {
+        "path": "/api/search/pc/suggest/keyword/get",
+        "params": {
+          "keyword": "desktop"
+        },
+        "envelope": "eapi",
+        "antiCheat": "none",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200,
+          "data": {
+            "suggests": [
+              {
+                "keyword": "fixture"
+              }
+            ]
+          }
+        }
+      },
+      "returned": "reply"
+    },
+    "search_suggest_pc.only_alias": {
+      "file": "module/search_suggest_pc.js",
+      "query": {
+        "keywords": "ignored"
+      },
+      "request": {
+        "path": "/api/search/pc/suggest/keyword/get",
+        "params": {
+          "keyword": ""
+        },
+        "envelope": "eapi",
+        "antiCheat": "none",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200,
+          "data": {
+            "suggests": [
+              {
+                "keyword": "fixture"
+              }
+            ]
+          }
+        }
+      },
+      "returned": "reply"
+    },
+    "search_suggest_mobile": {
+      "file": "module/search_suggest_mobile.js",
+      "query": {
+        "keyword": "",
+        "keywords": "新版建议"
+      },
+      "request": {
+        "path": "/api/search/suggest/keyword/get",
+        "params": {
+          "keyword": "新版建议"
+        },
+        "envelope": "weapi",
+        "antiCheat": "none",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200,
+          "data": {
+            "suggests": [
+              {
+                "keyword": "fixture"
+              }
+            ]
+          }
+        }
+      },
+      "returned": "reply"
     },
     "playlist_detail": {
       "file": "module/playlist_detail.js",
@@ -599,6 +1305,209 @@
       },
       "returned": "reply"
     },
+    "user_record": {
+      "file": "module/user_record.js",
+      "query": {
+        "uid": "37"
+      },
+      "request": {
+        "path": "/api/v1/play/record",
+        "params": {
+          "uid": "37",
+          "type": 0
+        },
+        "envelope": "weapi",
+        "antiCheat": "none",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200,
+          "allData": [
+            {
+              "song": {
+                "id": 9
+              },
+              "playCount": 2
+            }
+          ]
+        }
+      },
+      "returned": "reply"
+    },
+    "user_record.week": {
+      "file": "module/user_record.js",
+      "query": {
+        "uid": "37",
+        "type": 1
+      },
+      "request": {
+        "path": "/api/v1/play/record",
+        "params": {
+          "uid": "37",
+          "type": 1
+        },
+        "envelope": "weapi",
+        "antiCheat": "none",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200,
+          "weekData": [
+            {
+              "song": {
+                "id": 9
+              },
+              "playCount": 1
+            }
+          ]
+        }
+      },
+      "returned": "reply"
+    },
+    "record_recent_song": {
+      "file": "module/record_recent_song.js",
+      "query": {
+        "limit": 0
+      },
+      "request": {
+        "path": "/api/play-record/song/list",
+        "params": {
+          "limit": 100
+        },
+        "envelope": "weapi",
+        "antiCheat": "none",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200,
+          "data": {
+            "total": 0,
+            "list": []
+          }
+        }
+      },
+      "returned": "reply"
+    },
+    "record_recent_song.explicit": {
+      "file": "module/record_recent_song.js",
+      "query": {
+        "limit": 6
+      },
+      "request": {
+        "path": "/api/play-record/song/list",
+        "params": {
+          "limit": 6
+        },
+        "envelope": "weapi",
+        "antiCheat": "none",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200,
+          "data": {
+            "total": 1,
+            "list": [
+              {
+                "resourceId": "9"
+              }
+            ]
+          }
+        }
+      },
+      "returned": "reply"
+    },
+    "device_list": {
+      "file": "module/device_list.js",
+      "query": {
+        "excStatus": 1
+      },
+      "request": {
+        "path": "/api/middle/user/device/list",
+        "params": {
+          "excStatus": "9"
+        },
+        "envelope": "eapi",
+        "antiCheat": "none",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200,
+          "data": [
+            {
+              "deviceName": "fixture",
+              "deviceKey": "fixture-device"
+            }
+          ]
+        }
+      },
+      "returned": "reply"
+    },
+    "deviceinfo_center_upload": {
+      "file": "module/deviceinfo_center_upload.js",
+      "query": {
+        "deviceName": "﻿ 书房 PC   ",
+        "name": "ignored"
+      },
+      "request": {
+        "path": "/api/deviceinfo/center/upload",
+        "params": {
+          "deviceName": "书房 PC"
+        },
+        "envelope": "eapi",
+        "antiCheat": "none",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200
+        }
+      },
+      "returned": "reply"
+    },
+    "deviceinfo_center_upload.alias": {
+      "file": "module/deviceinfo_center_upload.js",
+      "query": {
+        "deviceName": "",
+        "name": " Desk "
+      },
+      "request": {
+        "path": "/api/deviceinfo/center/upload",
+        "params": {
+          "deviceName": "Desk"
+        },
+        "envelope": "eapi",
+        "antiCheat": "none",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200,
+          "data": {
+            "updated": true
+          }
+        }
+      },
+      "returned": "reply"
+    },
     "comment_add": {
       "file": "module/comment_add.js",
       "query": {
@@ -624,6 +1533,274 @@
         "cookie": [],
         "body": {
           "code": 200
+        }
+      },
+      "returned": "reply"
+    },
+    "comment_add.type0": {
+      "file": "module/comment_add.js",
+      "query": {
+        "id": "18446744073709551615",
+        "type": 0,
+        "content": "字 + &=/%",
+        "threadId": "ignored",
+        "expressionPicId": "ignored"
+      },
+      "request": {
+        "path": "/api/resource/comments/add",
+        "params": {
+          "threadId": "R_SO_4_18446744073709551615",
+          "content": "字 + &=/%",
+          "resourceType": "0",
+          "expressionPicId": "-1",
+          "bubbleId": "-1"
+        },
+        "envelope": "xeapi",
+        "antiCheat": "v3",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200
+        }
+      },
+      "returned": "reply"
+    },
+    "comment_add.type1": {
+      "file": "module/comment_add.js",
+      "query": {
+        "id": "18446744073709551615",
+        "type": 1,
+        "content": "字 + &=/%",
+        "threadId": "ignored",
+        "expressionPicId": "ignored"
+      },
+      "request": {
+        "path": "/api/resource/comments/add",
+        "params": {
+          "threadId": "R_MV_5_18446744073709551615",
+          "content": "字 + &=/%",
+          "resourceType": "0",
+          "expressionPicId": "-1",
+          "bubbleId": "-1"
+        },
+        "envelope": "xeapi",
+        "antiCheat": "v3",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200
+        }
+      },
+      "returned": "reply"
+    },
+    "comment_add.type3": {
+      "file": "module/comment_add.js",
+      "query": {
+        "id": "18446744073709551615",
+        "type": 3,
+        "content": "字 + &=/%",
+        "threadId": "ignored",
+        "expressionPicId": "ignored"
+      },
+      "request": {
+        "path": "/api/resource/comments/add",
+        "params": {
+          "threadId": "R_AL_3_18446744073709551615",
+          "content": "字 + &=/%",
+          "resourceType": "0",
+          "expressionPicId": "-1",
+          "bubbleId": "-1"
+        },
+        "envelope": "xeapi",
+        "antiCheat": "v3",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200
+        }
+      },
+      "returned": "reply"
+    },
+    "comment_add.type4": {
+      "file": "module/comment_add.js",
+      "query": {
+        "id": "18446744073709551615",
+        "type": 4,
+        "content": "字 + &=/%",
+        "threadId": "ignored",
+        "expressionPicId": "ignored"
+      },
+      "request": {
+        "path": "/api/resource/comments/add",
+        "params": {
+          "threadId": "A_DJ_1_18446744073709551615",
+          "content": "字 + &=/%",
+          "resourceType": "0",
+          "expressionPicId": "-1",
+          "bubbleId": "-1"
+        },
+        "envelope": "xeapi",
+        "antiCheat": "v3",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200
+        }
+      },
+      "returned": "reply"
+    },
+    "comment_add.type5": {
+      "file": "module/comment_add.js",
+      "query": {
+        "id": "18446744073709551615",
+        "type": 5,
+        "content": "字 + &=/%",
+        "threadId": "ignored",
+        "expressionPicId": "ignored"
+      },
+      "request": {
+        "path": "/api/resource/comments/add",
+        "params": {
+          "threadId": "R_VI_62_18446744073709551615",
+          "content": "字 + &=/%",
+          "resourceType": "0",
+          "expressionPicId": "-1",
+          "bubbleId": "-1"
+        },
+        "envelope": "xeapi",
+        "antiCheat": "v3",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200
+        }
+      },
+      "returned": "reply"
+    },
+    "comment_add.type6": {
+      "file": "module/comment_add.js",
+      "query": {
+        "id": "18446744073709551615",
+        "type": 6,
+        "content": "字 + &=/%",
+        "threadId": "ignored",
+        "expressionPicId": "ignored"
+      },
+      "request": {
+        "path": "/api/resource/comments/add",
+        "params": {
+          "threadId": "A_EV_2_18446744073709551615",
+          "content": "字 + &=/%",
+          "resourceType": "0",
+          "expressionPicId": "-1",
+          "bubbleId": "-1"
+        },
+        "envelope": "xeapi",
+        "antiCheat": "v3",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200
+        }
+      },
+      "returned": "reply"
+    },
+    "comment_add.type7": {
+      "file": "module/comment_add.js",
+      "query": {
+        "id": "18446744073709551615",
+        "type": 7,
+        "content": "字 + &=/%",
+        "threadId": "ignored",
+        "expressionPicId": "ignored"
+      },
+      "request": {
+        "path": "/api/resource/comments/add",
+        "params": {
+          "threadId": "A_DR_14_18446744073709551615",
+          "content": "字 + &=/%",
+          "resourceType": "0",
+          "expressionPicId": "-1",
+          "bubbleId": "-1"
+        },
+        "envelope": "xeapi",
+        "antiCheat": "v3",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200
+        }
+      },
+      "returned": "reply"
+    },
+    "comment_default_text": {
+      "file": "module/comment_default_text.js",
+      "query": {
+        "threadId": "A_EV_2_0017"
+      },
+      "request": {
+        "path": "/api/comment/default/text",
+        "params": {
+          "threadId": "A_EV_2_0017"
+        },
+        "envelope": "weapi",
+        "antiCheat": "none",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200,
+          "data": {
+            "text": "fixture"
+          }
+        }
+      },
+      "returned": "reply"
+    },
+    "comment_hotwall_square_info": {
+      "file": "module/comment_hotwall_square_info.js",
+      "query": {},
+      "request": {
+        "path": "/api/comment/hotwall/today/squareinfo/get",
+        "params": {},
+        "envelope": "weapi",
+        "antiCheat": "none",
+        "cookie": null
+      },
+      "reply": {
+        "status": 200,
+        "cookie": [],
+        "body": {
+          "code": 200,
+          "data": [
+            {
+              "content": "fixture",
+              "commentId": 19
+            }
+          ]
         }
       },
       "returned": "reply"
@@ -695,6 +1872,715 @@
         "cookie": [
           "fixture=one"
         ]
+      }
+    },
+    "deviceinfo_center_upload.blank": {
+      "file": "module/deviceinfo_center_upload.js",
+      "query": {
+        "deviceName": "﻿\t ",
+        "name": "ignored"
+      },
+      "request": null,
+      "rejected": {
+        "status": 400,
+        "body": {
+          "code": 400,
+          "msg": "缺少必要参数: deviceName"
+        }
+      }
+    },
+    "scrobble": {
+      "file": "module/scrobble.js",
+      "query": {
+        "id": "518066366",
+        "sourceid": "36780169",
+        "time": "291",
+        "cookie": {
+          "MUSIC_U": "fixture-user"
+        }
+      },
+      "requests": [
+        {
+          "path": "/api/feedback/weblog",
+          "params": {
+            "logs": "[{\"action\":\"startplay\",\"json\":{\"id\":\"518066366\",\"type\":\"song\",\"mainsite\":\"1\",\"mainsiteWeb\":\"1\",\"content\":\"id=36780169\"}}]"
+          },
+          "envelope": "eapi",
+          "antiCheat": "none",
+          "cookie": {
+            "os": "osx",
+            "MUSIC_U": "fixture-user"
+          },
+          "domain": "https://clientlog.music.163.com"
+        },
+        {
+          "path": "/api/feedback/weblog",
+          "params": {
+            "logs": "[{\"action\":\"play\",\"json\":{\"download\":0,\"end\":\"playend\",\"id\":\"518066366\",\"sourceId\":\"36780169\",\"time\":\"291\",\"type\":\"song\",\"wifi\":0,\"source\":\"list\",\"mainsite\":\"1\",\"mainsiteWeb\":\"1\",\"content\":\"id=36780169\"}}]"
+          },
+          "envelope": "eapi",
+          "antiCheat": "none",
+          "cookie": {
+            "os": "osx",
+            "MUSIC_U": "fixture-user"
+          },
+          "domain": "https://clientlog.music.163.com"
+        }
+      ],
+      "replies": [
+        {
+          "status": 200,
+          "cookie": [],
+          "body": {
+            "code": 200,
+            "marker": "start"
+          }
+        },
+        {
+          "status": 200,
+          "cookie": [],
+          "body": {
+            "code": 200,
+            "marker": "end"
+          }
+        }
+      ],
+      "returned": {
+        "status": 200,
+        "body": {
+          "code": 200,
+          "data": "success",
+          "details": {
+            "startplay": {
+              "code": 200,
+              "marker": "start"
+            },
+            "play": {
+              "code": 200,
+              "marker": "end"
+            }
+          }
+        }
+      }
+    },
+    "scrobble.no_time": {
+      "file": "module/scrobble.js",
+      "query": {
+        "id": "0009",
+        "sourceid": "0037",
+        "cookie": {
+          "MUSIC_U": "fixture-user",
+          "os": "pc"
+        }
+      },
+      "requests": [
+        {
+          "path": "/api/feedback/weblog",
+          "params": {
+            "logs": "[{\"action\":\"startplay\",\"json\":{\"id\":\"0009\",\"type\":\"song\",\"mainsite\":\"1\",\"mainsiteWeb\":\"1\",\"content\":\"id=0037\"}}]"
+          },
+          "envelope": "eapi",
+          "antiCheat": "none",
+          "cookie": {
+            "os": "pc",
+            "MUSIC_U": "fixture-user"
+          },
+          "domain": "https://clientlog.music.163.com"
+        },
+        {
+          "path": "/api/feedback/weblog",
+          "params": {
+            "logs": "[{\"action\":\"play\",\"json\":{\"download\":0,\"end\":\"playend\",\"id\":\"0009\",\"sourceId\":\"0037\",\"type\":\"song\",\"wifi\":0,\"source\":\"list\",\"mainsite\":\"1\",\"mainsiteWeb\":\"1\",\"content\":\"id=0037\"}}]"
+          },
+          "envelope": "eapi",
+          "antiCheat": "none",
+          "cookie": {
+            "os": "pc",
+            "MUSIC_U": "fixture-user"
+          },
+          "domain": "https://clientlog.music.163.com"
+        }
+      ],
+      "replies": [
+        {
+          "status": 200,
+          "cookie": [],
+          "body": {
+            "code": 200,
+            "marker": "start"
+          }
+        },
+        {
+          "status": 200,
+          "cookie": [],
+          "body": {
+            "code": 200,
+            "marker": "end"
+          }
+        }
+      ],
+      "returned": {
+        "status": 200,
+        "body": {
+          "code": 200,
+          "data": "success",
+          "details": {
+            "startplay": {
+              "code": 200,
+              "marker": "start"
+            },
+            "play": {
+              "code": 200,
+              "marker": "end"
+            }
+          }
+        }
+      }
+    },
+    "scrobble.rejected": {
+      "file": "module/scrobble.js",
+      "query": {
+        "id": "518066366",
+        "sourceid": "36780169",
+        "time": "291",
+        "cookie": {
+          "MUSIC_U": "fixture-user"
+        }
+      },
+      "requests": [
+        {
+          "path": "/api/feedback/weblog",
+          "params": {
+            "logs": "[{\"action\":\"startplay\",\"json\":{\"id\":\"518066366\",\"type\":\"song\",\"mainsite\":\"1\",\"mainsiteWeb\":\"1\",\"content\":\"id=36780169\"}}]"
+          },
+          "envelope": "eapi",
+          "antiCheat": "none",
+          "cookie": {
+            "os": "osx",
+            "MUSIC_U": "fixture-user"
+          },
+          "domain": "https://clientlog.music.163.com"
+        },
+        {
+          "path": "/api/feedback/weblog",
+          "params": {
+            "logs": "[{\"action\":\"play\",\"json\":{\"download\":0,\"end\":\"playend\",\"id\":\"518066366\",\"sourceId\":\"36780169\",\"time\":\"291\",\"type\":\"song\",\"wifi\":0,\"source\":\"list\",\"mainsite\":\"1\",\"mainsiteWeb\":\"1\",\"content\":\"id=36780169\"}}]"
+          },
+          "envelope": "eapi",
+          "antiCheat": "none",
+          "cookie": {
+            "os": "osx",
+            "MUSIC_U": "fixture-user"
+          },
+          "domain": "https://clientlog.music.163.com"
+        }
+      ],
+      "replies": [
+        {
+          "status": 200,
+          "cookie": [],
+          "body": {
+            "code": 200,
+            "marker": "start"
+          }
+        },
+        {
+          "status": 403,
+          "body": {
+            "code": 403,
+            "msg": "fixture denied"
+          },
+          "cookie": []
+        }
+      ],
+      "rejected": {
+        "status": 403,
+        "body": {
+          "code": 403,
+          "msg": "fixture denied"
+        },
+        "cookie": []
+      }
+    },
+    "scrobble.unauthenticated": {
+      "file": "module/scrobble.js",
+      "query": {
+        "id": "9",
+        "sourceid": "37"
+      },
+      "requests": [
+        {
+          "path": "/api/feedback/weblog",
+          "params": {
+            "logs": "[{\"action\":\"startplay\",\"json\":{\"id\":\"9\",\"type\":\"song\",\"mainsite\":\"1\",\"mainsiteWeb\":\"1\",\"content\":\"id=37\"}}]"
+          },
+          "envelope": "eapi",
+          "antiCheat": "none",
+          "cookie": "os=osx",
+          "domain": "https://clientlog.music.163.com"
+        }
+      ],
+      "replies": [
+        {
+          "status": 301,
+          "body": {
+            "code": 301,
+            "msg": "fixture login required"
+          },
+          "cookie": []
+        }
+      ],
+      "rejected": {
+        "status": 301,
+        "body": {
+          "code": 301,
+          "msg": "fixture login required"
+        },
+        "cookie": []
+      }
+    },
+    "scrobble_v1": {
+      "file": "module/scrobble_v1.js",
+      "query": {
+        "id": "9",
+        "time": "31.5",
+        "total": "30.25",
+        "sourceid": "0037",
+        "source": "playlist",
+        "bitrate": "999",
+        "level": "lossless",
+        "name": "unused",
+        "artist": "unused",
+        "vip": "true",
+        "cookie": {
+          "MUSIC_U": "fixture+token/=",
+          "NMTID": "fixture-nmtid",
+          "__csrf": "fixture-csrf",
+          "deviceId": "fixture-device",
+          "os": "android",
+          "WNMCID": "fixture-client",
+          "appver": "3.2.0",
+          "versioncode": "123456",
+          "vipType": "11",
+          "mobilename": "fixture-model"
+        }
+      },
+      "contexts": {
+        "PLV": {
+          "mode": "order",
+          "status": "front"
+        },
+        "PLD": {
+          "end": "playend",
+          "status": "front"
+        }
+      },
+      "timeMs": 1700000000123,
+      "uploads": [
+        {
+          "stage": "PLV",
+          "hostRecord": "1700000000\u0001_plv\u0001{\"bitrate\":999,\"bitrate_level\":\"lossless\",\"channel\":\"netease\",\"id\":\"9\",\"mode\":\"order\",\"resource_time\":30.25,\"source\":\"playlist\",\"sourceId\":\"0037\",\"sourcetype\":\"track\",\"status\":\"front\",\"type\":\"song\",\"vipType\":\"11\"}",
+          "hostSize": 641,
+          "hostSha256": "d603c7bd5fb87c1fdf03fd5480c99259930e72e69f6f7775b29017417b7da2a3",
+          "method": "POST",
+          "url": "https://clientlog3.music.163.com/api/clientlog/encrypt/upload?multiupload=true",
+          "headers": {
+            "Content-Type": "multipart/form-data; boundary=11111111111141119111111111111111",
+            "Referer": "https://music.163.com/di",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Safari/537.36 Chrome/91.0.4472.164 NeteaseMusicDesktop/3.2.0",
+            "Accept-Encoding": "gzip,deflate",
+            "Accept-Language": "zh-CN,zh;q=0.8",
+            "Cookie": "JSESSIONID-WYYY=; MUSIC_U=fixture+token/=; NMTID=fixture-nmtid; WEVNSM=1.0.0; WNMCID=fixture-client; __csrf=fixture-csrf; __remember_me=true; _iuqxldmzr_=33; _ntes_nnid=,; _ntes_nuid=; appver=3.2.0.123456; channel=netease; clientSign=; deviceId=fixture-device; mode=fixture-model; ntes_kaola_ad=1; os=pc; osver=Microsoft-Windows-10-Professional-build-19045-64bit"
+          },
+          "fileName": "op_32500_0_1073741824",
+          "size": 970,
+          "sha256": "16d21d08db17130c4c740e138a86eb27fcbcca80ae94cfdc3f7f0c00a13c528b",
+          "response": {
+            "code": 200,
+            "data": {
+              "successfiles": [
+                "op_32500_0_1073741824"
+              ]
+            }
+          }
+        },
+        {
+          "stage": "PLD",
+          "hostRecord": "1700000000\u0001_pld\u0001{\"bitrate\":999,\"bitrate_level\":\"lossless\",\"channel\":\"netease\",\"end\":\"playend\",\"id\":\"9\",\"realtime\":30.25,\"resource_time\":30.25,\"source\":\"playlist\",\"sourceId\":\"0037\",\"sourcetype\":\"track\",\"status\":\"front\",\"time\":30.25,\"type\":\"song\",\"vipType\":\"11\"}",
+          "hostSize": 650,
+          "hostSha256": "8715cdc71e6bd0316cd8f461d56dceca3ae76ffca13583abc2e221d0d4b8ef5f",
+          "method": "POST",
+          "url": "https://clientlog3.music.163.com/api/clientlog/encrypt/upload?multiupload=true",
+          "headers": {
+            "Content-Type": "multipart/form-data; boundary=11111111111141119111111111111111",
+            "Referer": "https://music.163.com/di",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Safari/537.36 Chrome/91.0.4472.164 NeteaseMusicDesktop/3.2.0",
+            "Accept-Encoding": "gzip,deflate",
+            "Accept-Language": "zh-CN,zh;q=0.8",
+            "Cookie": "JSESSIONID-WYYY=; MUSIC_U=fixture+token/=; NMTID=fixture-nmtid; WEVNSM=1.0.0; WNMCID=fixture-client; __csrf=fixture-csrf; __remember_me=true; _iuqxldmzr_=33; _ntes_nnid=,; _ntes_nuid=; appver=3.2.0.123456; channel=netease; clientSign=; deviceId=fixture-device; mode=fixture-model; ntes_kaola_ad=1; os=pc; osver=Microsoft-Windows-10-Professional-build-19045-64bit"
+          },
+          "fileName": "op_32500_0_1073741824",
+          "size": 960,
+          "sha256": "9a48eb81c5dad50bd477bf6ed9e588261fd871da9fcc9bd5e359a8e37922dbe7",
+          "response": {
+            "code": 200,
+            "data": {
+              "successfiles": [
+                "op_32500_0_1073741824"
+              ]
+            }
+          }
+        }
+      ],
+      "returned": {
+        "status": 200,
+        "body": {
+          "code": 200,
+          "data": "scrobble_v1 上报成功",
+          "details": {
+            "plv": {
+              "fileName": "op_32500_0_1073741824",
+              "payloadSize": 970
+            },
+            "pld": {
+              "fileName": "op_32500_0_1073741824",
+              "payloadSize": 960
+            }
+          }
+        }
+      }
+    },
+    "scrobble_v1.defaults": {
+      "file": "module/scrobble_v1.js",
+      "query": {
+        "id": "37",
+        "time": "12",
+        "cookie": {
+          "MUSIC_U": "fixture-user",
+          "sDeviceId": "fixture-alt"
+        }
+      },
+      "contexts": {},
+      "timeMs": 1700000000123,
+      "uploads": [
+        {
+          "stage": "PLV",
+          "hostRecord": "1700000000\u0001_plv\u0001{\"bitrate\":320,\"bitrate_level\":\"exhigh\",\"channel\":\"netease\",\"id\":\"37\",\"resource_time\":12,\"source\":\"list\",\"sourceId\":\"37\",\"sourcetype\":\"track\",\"type\":\"song\"}",
+          "hostSize": 573,
+          "hostSha256": "616326e464f0e6dbee6118ef9561f1a0dc89f96b3bc0d426f2a545c969911625",
+          "method": "POST",
+          "url": "https://clientlog3.music.163.com/api/clientlog/encrypt/upload?multiupload=true",
+          "headers": {
+            "Content-Type": "multipart/form-data; boundary=11111111111141119111111111111111",
+            "Referer": "https://music.163.com/di",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Safari/537.36 Chrome/91.0.4472.164 NeteaseMusicDesktop/3.1.35",
+            "Accept-Encoding": "gzip,deflate",
+            "Accept-Language": "zh-CN,zh;q=0.8",
+            "Cookie": "JSESSIONID-WYYY=; MUSIC_U=fixture-user; NMTID=; WEVNSM=1.0.0; WNMCID=111111.1700000000123.01.0; __csrf=; __remember_me=true; _iuqxldmzr_=33; _ntes_nnid=,; _ntes_nuid=; appver=3.1.35.205293; channel=netease; clientSign=; deviceId=fixture-alt; mode=; ntes_kaola_ad=1; os=pc; osver=Microsoft-Windows-10-Professional-build-19045-64bit"
+          },
+          "fileName": "op_32500_0_1073741824",
+          "size": 925,
+          "sha256": "2665d0e8dfa84899305351e59825e37e367b312ce2249498234b761e84a0e4c9",
+          "response": {
+            "code": 200,
+            "data": {
+              "successfiles": [
+                "op_32500_0_1073741824"
+              ],
+              "rate": 0
+            }
+          }
+        },
+        {
+          "stage": "PLD",
+          "hostRecord": "1700000000\u0001_pld\u0001{\"bitrate\":320,\"bitrate_level\":\"exhigh\",\"channel\":\"netease\",\"id\":\"37\",\"realtime\":12,\"resource_time\":12,\"source\":\"list\",\"sourceId\":\"37\",\"sourcetype\":\"track\",\"time\":12,\"type\":\"song\"}",
+          "hostSize": 579,
+          "hostSha256": "61a58bb6350d112fb4ac03af4498cf5c8ecc3010e16a7b6c4190730f1125223c",
+          "method": "POST",
+          "url": "https://clientlog3.music.163.com/api/clientlog/encrypt/upload?multiupload=true",
+          "headers": {
+            "Content-Type": "multipart/form-data; boundary=11111111111141119111111111111111",
+            "Referer": "https://music.163.com/di",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Safari/537.36 Chrome/91.0.4472.164 NeteaseMusicDesktop/3.1.35",
+            "Accept-Encoding": "gzip,deflate",
+            "Accept-Language": "zh-CN,zh;q=0.8",
+            "Cookie": "JSESSIONID-WYYY=; MUSIC_U=fixture-user; NMTID=; WEVNSM=1.0.0; WNMCID=111111.1700000000123.01.0; __csrf=; __remember_me=true; _iuqxldmzr_=33; _ntes_nnid=,; _ntes_nuid=; appver=3.1.35.205293; channel=netease; clientSign=; deviceId=fixture-alt; mode=; ntes_kaola_ad=1; os=pc; osver=Microsoft-Windows-10-Professional-build-19045-64bit"
+          },
+          "fileName": "op_32500_0_1073741824",
+          "size": 916,
+          "sha256": "eeecc46083a35cacb881091332955c255a20f468d321ab2d7b2b3d40be352afe",
+          "response": {
+            "code": 200,
+            "data": {
+              "successfiles": [
+                "op_32500_0_1073741824"
+              ],
+              "rate": 0
+            }
+          }
+        }
+      ],
+      "returned": {
+        "status": 200,
+        "body": {
+          "code": 200,
+          "data": "scrobble_v1 上报成功",
+          "details": {
+            "plv": {
+              "fileName": "op_32500_0_1073741824",
+              "payloadSize": 925
+            },
+            "pld": {
+              "fileName": "op_32500_0_1073741824",
+              "payloadSize": 916
+            }
+          }
+        }
+      }
+    },
+    "scrobble_v1.no_auth": {
+      "file": "module/scrobble_v1.js",
+      "query": {
+        "id": "9",
+        "time": "10",
+        "cookie": {
+          "MUSIC_A": "fixture-anonymous"
+        }
+      },
+      "contexts": {},
+      "timeMs": 1700000000123,
+      "uploads": [],
+      "returned": {
+        "status": 401,
+        "body": {
+          "code": 401,
+          "msg": "缺少 MUSIC_U 鉴权令牌"
+        }
+      }
+    },
+    "scrobble_v1.invalid": {
+      "file": "module/scrobble_v1.js",
+      "query": {
+        "id": "9",
+        "time": "0",
+        "cookie": {
+          "MUSIC_U": "fixture-user"
+        }
+      },
+      "contexts": {},
+      "timeMs": 1700000000123,
+      "uploads": [],
+      "returned": {
+        "status": 400,
+        "body": {
+          "code": 400,
+          "msg": "缺少有效的 time (播放时长)"
+        }
+      }
+    },
+    "scrobble_v1.plv_rejected": {
+      "file": "module/scrobble_v1.js",
+      "query": {
+        "id": "9",
+        "time": "31.5",
+        "total": "30.25",
+        "sourceid": "0037",
+        "source": "playlist",
+        "bitrate": "999",
+        "level": "lossless",
+        "name": "unused",
+        "artist": "unused",
+        "vip": "true",
+        "cookie": {
+          "MUSIC_U": "fixture+token/=",
+          "NMTID": "fixture-nmtid",
+          "__csrf": "fixture-csrf",
+          "deviceId": "fixture-device",
+          "os": "android",
+          "WNMCID": "fixture-client",
+          "appver": "3.2.0",
+          "versioncode": "123456",
+          "vipType": "11",
+          "mobilename": "fixture-model"
+        }
+      },
+      "contexts": {
+        "PLV": {
+          "mode": "order",
+          "status": "front"
+        },
+        "PLD": {
+          "end": "playend",
+          "status": "front"
+        }
+      },
+      "timeMs": 1700000000123,
+      "uploads": [
+        {
+          "stage": "PLV",
+          "hostRecord": "1700000000\u0001_plv\u0001{\"bitrate\":999,\"bitrate_level\":\"lossless\",\"channel\":\"netease\",\"id\":\"9\",\"mode\":\"order\",\"resource_time\":30.25,\"source\":\"playlist\",\"sourceId\":\"0037\",\"sourcetype\":\"track\",\"status\":\"front\",\"type\":\"song\",\"vipType\":\"11\"}",
+          "hostSize": 641,
+          "hostSha256": "d603c7bd5fb87c1fdf03fd5480c99259930e72e69f6f7775b29017417b7da2a3",
+          "method": "POST",
+          "url": "https://clientlog3.music.163.com/api/clientlog/encrypt/upload?multiupload=true",
+          "headers": {
+            "Content-Type": "multipart/form-data; boundary=11111111111141119111111111111111",
+            "Referer": "https://music.163.com/di",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Safari/537.36 Chrome/91.0.4472.164 NeteaseMusicDesktop/3.2.0",
+            "Accept-Encoding": "gzip,deflate",
+            "Accept-Language": "zh-CN,zh;q=0.8",
+            "Cookie": "JSESSIONID-WYYY=; MUSIC_U=fixture+token/=; NMTID=fixture-nmtid; WEVNSM=1.0.0; WNMCID=fixture-client; __csrf=fixture-csrf; __remember_me=true; _iuqxldmzr_=33; _ntes_nnid=,; _ntes_nuid=; appver=3.2.0.123456; channel=netease; clientSign=; deviceId=fixture-device; mode=fixture-model; ntes_kaola_ad=1; os=pc; osver=Microsoft-Windows-10-Professional-build-19045-64bit"
+          },
+          "fileName": "op_32500_0_1073741824",
+          "size": 970,
+          "sha256": "16d21d08db17130c4c740e138a86eb27fcbcca80ae94cfdc3f7f0c00a13c528b",
+          "response": {
+            "code": 200,
+            "data": {
+              "successfiles": [
+                "another-file"
+              ],
+              "rate": 0
+            }
+          }
+        }
+      ],
+      "returned": {
+        "status": 200,
+        "body": {
+          "code": 200,
+          "msg": "PLV 上报失败 (rate=0)",
+          "details": {
+            "code": 200,
+            "data": {
+              "successfiles": [
+                "another-file"
+              ],
+              "rate": 0
+            }
+          }
+        }
+      }
+    },
+    "scrobble_v1.pld_rejected": {
+      "file": "module/scrobble_v1.js",
+      "query": {
+        "id": "9",
+        "time": "31.5",
+        "total": "30.25",
+        "sourceid": "0037",
+        "source": "playlist",
+        "bitrate": "999",
+        "level": "lossless",
+        "name": "unused",
+        "artist": "unused",
+        "vip": "true",
+        "cookie": {
+          "MUSIC_U": "fixture+token/=",
+          "NMTID": "fixture-nmtid",
+          "__csrf": "fixture-csrf",
+          "deviceId": "fixture-device",
+          "os": "android",
+          "WNMCID": "fixture-client",
+          "appver": "3.2.0",
+          "versioncode": "123456",
+          "vipType": "11",
+          "mobilename": "fixture-model"
+        }
+      },
+      "contexts": {
+        "PLV": {
+          "mode": "order",
+          "status": "front"
+        },
+        "PLD": {
+          "end": "playend",
+          "status": "front"
+        }
+      },
+      "timeMs": 1700000000123,
+      "uploads": [
+        {
+          "stage": "PLV",
+          "hostRecord": "1700000000\u0001_plv\u0001{\"bitrate\":999,\"bitrate_level\":\"lossless\",\"channel\":\"netease\",\"id\":\"9\",\"mode\":\"order\",\"resource_time\":30.25,\"source\":\"playlist\",\"sourceId\":\"0037\",\"sourcetype\":\"track\",\"status\":\"front\",\"type\":\"song\",\"vipType\":\"11\"}",
+          "hostSize": 641,
+          "hostSha256": "d603c7bd5fb87c1fdf03fd5480c99259930e72e69f6f7775b29017417b7da2a3",
+          "method": "POST",
+          "url": "https://clientlog3.music.163.com/api/clientlog/encrypt/upload?multiupload=true",
+          "headers": {
+            "Content-Type": "multipart/form-data; boundary=11111111111141119111111111111111",
+            "Referer": "https://music.163.com/di",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Safari/537.36 Chrome/91.0.4472.164 NeteaseMusicDesktop/3.2.0",
+            "Accept-Encoding": "gzip,deflate",
+            "Accept-Language": "zh-CN,zh;q=0.8",
+            "Cookie": "JSESSIONID-WYYY=; MUSIC_U=fixture+token/=; NMTID=fixture-nmtid; WEVNSM=1.0.0; WNMCID=fixture-client; __csrf=fixture-csrf; __remember_me=true; _iuqxldmzr_=33; _ntes_nnid=,; _ntes_nuid=; appver=3.2.0.123456; channel=netease; clientSign=; deviceId=fixture-device; mode=fixture-model; ntes_kaola_ad=1; os=pc; osver=Microsoft-Windows-10-Professional-build-19045-64bit"
+          },
+          "fileName": "op_32500_0_1073741824",
+          "size": 970,
+          "sha256": "16d21d08db17130c4c740e138a86eb27fcbcca80ae94cfdc3f7f0c00a13c528b",
+          "response": {
+            "code": 200,
+            "data": {
+              "successfiles": [
+                "op_32500_0_1073741824"
+              ]
+            }
+          }
+        },
+        {
+          "stage": "PLD",
+          "hostRecord": "1700000000\u0001_pld\u0001{\"bitrate\":999,\"bitrate_level\":\"lossless\",\"channel\":\"netease\",\"end\":\"playend\",\"id\":\"9\",\"realtime\":30.25,\"resource_time\":30.25,\"source\":\"playlist\",\"sourceId\":\"0037\",\"sourcetype\":\"track\",\"status\":\"front\",\"time\":30.25,\"type\":\"song\",\"vipType\":\"11\"}",
+          "hostSize": 650,
+          "hostSha256": "8715cdc71e6bd0316cd8f461d56dceca3ae76ffca13583abc2e221d0d4b8ef5f",
+          "method": "POST",
+          "url": "https://clientlog3.music.163.com/api/clientlog/encrypt/upload?multiupload=true",
+          "headers": {
+            "Content-Type": "multipart/form-data; boundary=11111111111141119111111111111111",
+            "Referer": "https://music.163.com/di",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Safari/537.36 Chrome/91.0.4472.164 NeteaseMusicDesktop/3.2.0",
+            "Accept-Encoding": "gzip,deflate",
+            "Accept-Language": "zh-CN,zh;q=0.8",
+            "Cookie": "JSESSIONID-WYYY=; MUSIC_U=fixture+token/=; NMTID=fixture-nmtid; WEVNSM=1.0.0; WNMCID=fixture-client; __csrf=fixture-csrf; __remember_me=true; _iuqxldmzr_=33; _ntes_nnid=,; _ntes_nuid=; appver=3.2.0.123456; channel=netease; clientSign=; deviceId=fixture-device; mode=fixture-model; ntes_kaola_ad=1; os=pc; osver=Microsoft-Windows-10-Professional-build-19045-64bit"
+          },
+          "fileName": "op_32500_0_1073741824",
+          "size": 960,
+          "sha256": "9a48eb81c5dad50bd477bf6ed9e588261fd871da9fcc9bd5e359a8e37922dbe7",
+          "response": {
+            "code": 200,
+            "data": {
+              "successfiles": [
+                "another-file"
+              ],
+              "rate": 0
+            }
+          }
+        }
+      ],
+      "returned": {
+        "status": 200,
+        "body": {
+          "code": 200,
+          "msg": "PLV 成功但 PLD 失败",
+          "details": {
+            "plv": {
+              "code": 200,
+              "data": {
+                "successfiles": [
+                  "op_32500_0_1073741824"
+                ]
+              }
+            },
+            "pld": {
+              "code": 200,
+              "data": {
+                "successfiles": [
+                  "another-file"
+                ],
+                "rate": 0
+              }
+            }
+          }
+        }
       }
     }
   }

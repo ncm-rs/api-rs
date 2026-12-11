@@ -10,7 +10,8 @@ use std::path::{Path, PathBuf};
 use serde::Deserialize;
 
 use crate::ir::{
-    Api, EnumDef, EnumVariant, Http, Model, ModelField, Param, Response, Ty, WireType,
+    Api, EnumDef, EnumVariant, Host, Http, Model, ModelField, Param, PrefixBy, Response, Ty,
+    WireType,
 };
 
 type Enums = BTreeMap<String, EnumDef>;
@@ -21,6 +22,8 @@ struct DocMeta {
     path: String,
     envelope: String,
     platforms: Vec<String>,
+    #[serde(default)]
+    host: Option<Host>,
     #[serde(default)]
     method: Option<String>,
     #[serde(default)]
@@ -38,6 +41,8 @@ struct DocMeta {
     #[serde(default)]
     params: BTreeMap<String, ParamMeta>,
     #[serde(default)]
+    fixed_params: BTreeMap<String, serde_json::Value>,
+    #[serde(default)]
     response: Option<ResponseMeta>,
 }
 
@@ -49,11 +54,17 @@ struct ParamMeta {
     #[serde(default)]
     wire_type: WireType,
     #[serde(default)]
+    prefix_by: Option<PrefixBy>,
+    #[serde(default)]
     ty: Option<String>,
     #[serde(default)]
     encoding: Option<String>,
     #[serde(default)]
     default: Option<serde_json::Value>,
+    #[serde(default)]
+    default_on_falsy: bool,
+    #[serde(default)]
+    trim_nonempty: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -202,10 +213,13 @@ fn parse_section(path: &Path, category: &str, id: &str, lines: &[&str]) -> Resul
             name: bullet.name.clone(),
             wire: over.and_then(|over| over.wire.clone()),
             wire_type: over.map(|over| over.wire_type).unwrap_or_default(),
+            prefix_by: over.and_then(|over| over.prefix_by.clone()),
             ty,
             encoding: over.and_then(|over| over.encoding.clone()),
             required: !bullet.optional,
             default: over.and_then(|over| over.default.clone()),
+            default_on_falsy: over.is_some_and(|over| over.default_on_falsy),
+            trim_nonempty: over.is_some_and(|over| over.trim_nonempty),
             doc: Some(bullet.doc.clone()).filter(|doc| !doc.is_empty()),
         });
     }
@@ -225,6 +239,7 @@ fn parse_section(path: &Path, category: &str, id: &str, lines: &[&str]) -> Resul
         kind: Some(meta.kind.unwrap_or_else(|| "json".into())),
         category: Some(category.to_owned()),
         platforms: meta.platforms,
+        host: meta.host,
         envelope: meta.envelope,
         auth: meta.auth,
         http: meta.http,
@@ -233,6 +248,7 @@ fn parse_section(path: &Path, category: &str, id: &str, lines: &[&str]) -> Resul
         anti_cheat: meta.anti_cheat,
         idempotent: meta.idempotent,
         param: params,
+        fixed_params: meta.fixed_params,
         response,
         examples,
         details_html: if details_blocks.is_empty() {
@@ -482,6 +498,38 @@ fn parse_returns(rest: &str) -> Result<Option<Response>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fixed_wire_constants_and_falsy_defaults_are_read_from_the_section() {
+        let section = r#"<!--
+```TOML ncm
+path = "/api/search/example"
+envelope = "eapi"
+platforms = ["pc"]
+[fixed_params]
+type = 1111
+total = true
+resourceType = "0"
+[params.limit]
+wire_type = "integer"
+default = 30
+default_on_falsy = true
+```
+-->
+* `limit` `number` (optional) - 页大小
+* `query` `string` - 关键词"#;
+        let lines: Vec<_> = section.lines().collect();
+        let api =
+            parse_section(Path::new("search.md"), "search", "search.example", &lines).unwrap();
+        assert_eq!(
+            serde_json::json!(api.fixed_params),
+            serde_json::json!({"type": 1111, "total": true, "resourceType": "0"})
+        );
+        assert_eq!(api.param.len(), 2);
+        assert_eq!(api.param[0].default, Some(serde_json::json!(30)));
+        assert!(api.param[0].default_on_falsy);
+        assert!(!api.param[1].default_on_falsy);
+    }
 
     #[test]
     fn unknown_meta_field_is_rejected() {

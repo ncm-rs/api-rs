@@ -51,3 +51,44 @@ fn secret_key_is_sixteen_base62_chars() {
     assert_eq!(key.len(), 16);
     assert!(key.iter().all(|b| b.is_ascii_alphanumeric()));
 }
+
+#[cfg(feature = "ncbl")]
+#[test]
+fn ncbl_packets_match_api_enhanced_with_zstd() {
+    use serde::Deserialize;
+    use sha2::{Digest, Sha256};
+
+    #[derive(Deserialize)]
+    struct Vectors {
+        key_hex: String,
+        uuid_hex: String,
+        base_seq: u16,
+        meta: String,
+        body: String,
+        packet_hex: String,
+        hash_blocks: u32,
+        multi_packet_sha256: String,
+    }
+
+    let vectors: Vectors = serde_json::from_str(include_str!("ncbl.json")).unwrap();
+    let mut key = [0; 32];
+    let mut uuid = [0; 16];
+    hex::decode_to_slice(vectors.key_hex, &mut key).unwrap();
+    hex::decode_to_slice(vectors.uuid_hex, &mut uuid).unwrap();
+    let seal = |body: &[u8]| {
+        ncm_crypto::ncbl::seal(vectors.meta.as_bytes(), body, key, uuid, vectors.base_seq).unwrap()
+    };
+    let packet = seal(vectors.body.as_bytes());
+    assert_eq!(hex::encode(packet), vectors.packet_hex);
+
+    let body: Vec<_> = (0..vectors.hash_blocks)
+        .flat_map(|index| Sha256::digest(index.to_le_bytes()))
+        .collect();
+    let multi = seal(&body);
+    assert_eq!(&multi[58..62], &65_535u32.to_le_bytes());
+    assert_eq!(&multi[62..66], &65_537u32.to_le_bytes());
+    assert_eq!(
+        hex::encode(Sha256::digest(multi)),
+        vectors.multi_packet_sha256
+    );
+}

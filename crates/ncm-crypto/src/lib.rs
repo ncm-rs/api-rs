@@ -7,6 +7,7 @@
 //! * [`weapi`] — double AES-128-CBC + RSA with *no* padding
 //! * [`eapi`] — MD5 digest + AES-128-ECB
 //! * [`xeapi`] — AES-256-ECB + AES-128-ECB + X25519/HMAC/AES-GCM
+//! * `ncbl` (feature) — sealed, compressed client log uploads
 
 use aes::cipher::{BlockDecryptMut, BlockEncryptMut, KeyInit, KeyIvInit};
 use aes::{Aes128, Aes256};
@@ -17,6 +18,8 @@ use std::io::Read;
 
 pub mod anonymous;
 pub mod eapi;
+#[cfg(feature = "ncbl")]
+pub mod ncbl;
 pub mod weapi;
 pub mod xeapi;
 
@@ -77,6 +80,12 @@ pub enum CryptoError {
     Json(String),
     #[error("plaintext too large for RSA modulus")]
     MessageTooLarge,
+    #[cfg(feature = "ncbl")]
+    #[error("NCBL {0} exceeds the wire length limit")]
+    NcblTooLarge(&'static str),
+    #[cfg(feature = "ncbl")]
+    #[error("NCBL zstd compression failed: {0}")]
+    NcblCompression(#[source] std::io::Error),
 }
 
 const MAX_DECODED_RESPONSE_BYTES: usize = 128 * 1024 * 1024;

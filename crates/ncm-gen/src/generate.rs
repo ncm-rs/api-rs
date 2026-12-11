@@ -147,7 +147,13 @@ fn api_crate(root: &Path, spec: &Spec) -> Result<Vec<GeneratedFile>, String> {
     let categories: BTreeSet<&str> = apis.iter().map(|api| api.category()).collect();
     let feature_lines = categories
         .iter()
-        .map(|category| format!("api-{category} = []"))
+        .map(|category| {
+            let uses_ncbl = apis
+                .iter()
+                .any(|api| api.category() == *category && api.envelope == "ncbl");
+            let dependencies = if uses_ncbl { "\"ncm-core/ncbl\"" } else { "" };
+            format!("api-{category} = [{dependencies}]")
+        })
         .collect::<Vec<_>>()
         .join("\n");
     let default_features = std::iter::once("\"reqwest-transport\"".to_owned())
@@ -185,7 +191,9 @@ reqwest-transport = ["ncm-core/reqwest-transport"]
 [dev-dependencies]
 tokio = {{ version = "1", features = ["macros", "rt-multi-thread"] }}
 bytes = "1"
-ncm-crypto = {{ path = "../ncm-crypto" }}
+base64.workspace = true
+form_urlencoded = "1"
+ncm-crypto = {{ path = "../ncm-crypto", default-features = false }}
 
 [[example]]
 name = "real_search"
@@ -407,6 +415,14 @@ fn api_tokens(api: &Api) -> Result<TokenStream, String> {
         other => return Err(format!("{}: unsupported kind {other:?}", api.id)),
     };
     let idempotent = api.idempotent.unwrap_or(true);
+    let host = api.host.map(|host| match host {
+        crate::ir::Host::ClientLog => quote! {
+            const HOST: ncm_core::RequestHost = ncm_core::RequestHost::ClientLog;
+        },
+        crate::ir::Host::ClientLog3 => quote! {
+            const HOST: ncm_core::RequestHost = ncm_core::RequestHost::ClientLog3;
+        },
+    });
     let anti_cheat: syn::Expr = match api.anti_cheat.as_deref() {
         None | Some("none") => syn::parse_str("AntiCheat::None").unwrap(),
         Some("v2") => syn::parse_str("AntiCheat::V2").unwrap(),
@@ -441,8 +457,13 @@ fn api_tokens(api: &Api) -> Result<TokenStream, String> {
 
     let encode_stmts = params
         .iter()
+        .filter(|(param, _, _)| api.prefix_selector_max(&param.name).is_none())
         .map(|(param, encoding, ty)| encode_stmt(param, encoding, ty))
         .collect::<Vec<_>>();
+    let fixed_params = api.fixed_params.iter().map(|(name, value)| {
+        let value = wire_literal(value);
+        quote! { params.insert(#name.to_string(), #value); }
+    });
 
     let required: Vec<(&crate::ir::Param, &Ty)> = params
         .iter()
@@ -564,6 +585,7 @@ fn api_tokens(api: &Api) -> Result<TokenStream, String> {
             #[allow(unused_mut)]
             fn encode(&self) -> Result<ParamsMap, Error> {
                 let mut params = ParamsMap::new();
+                #(#fixed_params)*
                 #(#encode_stmts)*
                 Ok(params)
             }
@@ -611,6 +633,7 @@ fn api_tokens(api: &Api) -> Result<TokenStream, String> {
             const METHOD: http::Method = #method;
             const ENVELOPE: EnvelopeId = #envelope;
             const PLATFORM: Platform = #platform;
+            #host
             const DECODE: DecodeKind = #decode;
             const ANTI_CHEAT: AntiCheat = #anti_cheat;
             const IDEMPOTENT: bool = #idempotent;
@@ -740,6 +763,7 @@ fn envelope_expr(name: &str) -> Result<syn::Expr, String> {
         "weapi" => "Weapi",
         "eapi" => "Eapi",
         "xeapi" => "Xeapi",
+        "ncbl" => "Ncbl",
         other => return Err(format!("unknown envelope {other:?}")),
     };
     syn::parse_str(&format!("EnvelopeId::{variant}"))
@@ -751,6 +775,7 @@ fn platform_expr(name: &str) -> Result<syn::Expr, String> {
         "pc" => "Pc",
         "android" => "Android",
         "web" => "Web",
+        "osx" => "Osx",
         other => return Err(format!("unknown platform {other:?}")),
     };
     syn::parse_str(&format!("Platform::{variant}"))
@@ -760,6 +785,38 @@ fn platform_expr(name: &str) -> Result<syn::Expr, String> {
 fn encode_stmt(param: &crate::ir::Param, encoding: &Encoding, ty: &Ty) -> TokenStream {
     let field = format_ident!("{}", to_snake(&param.name));
     let wire_name = param.wire_name();
+    if param.trim_nonempty {
+        let message = format!("{} must contain a non-whitespace character", param.name);
+        // ECMAScript trim includes the byte-order mark and preserves U+0085 NEXT LINE.
+        return quote! {
+            {
+                let trimmed = self.#field.trim_matches(|ch: char| {
+                    ch == '\u{feff}' || (ch != '\u{0085}' && ch.is_whitespace())
+                });
+                if trimmed.is_empty() {
+                    return Err(Error::Build(#message.to_owned()));
+                }
+                params.insert(#wire_name.to_string(), serde_json::Value::from(trimmed));
+            }
+        };
+    }
+    if let Some(rule) = &param.prefix_by {
+        let selector_name = &rule.selector;
+        let selector = format_ident!("{}", to_snake(selector_name));
+        let cases = rule.prefixes.iter().enumerate().map(|(index, prefix)| {
+            let index = index as u64;
+            quote! { #index => #prefix, }
+        });
+        return quote! {
+            {
+                let prefix = match self.#selector {
+                    #(#cases)*
+                    unknown => return Err(Error::Build(format!("unsupported {} value {}", #selector_name, unknown))),
+                };
+                params.insert(#wire_name.to_string(), serde_json::Value::String(format!("{prefix}{}", self.#field)));
+            }
+        };
+    }
     let expr = encode_expr(ty, encoding, param.wire_type);
     if param.required {
         quote! {
@@ -769,13 +826,22 @@ fn encode_stmt(param: &crate::ir::Param, encoding: &Encoding, ty: &Ty) -> TokenS
             }
         }
     } else if let Some(default) = &param.default {
-        let default = default_value(default);
+        let default = wire_literal(default);
+        let (present, fallback) = match (param.default_on_falsy, ty) {
+            (true, Ty::U64) => (quote!(Some(value) if *value != 0), quote!(_)),
+            (true, Ty::String) => (quote!(Some(value) if !value.is_empty()), quote!(_)),
+            (true, Ty::Enum(_)) => (
+                quote!(Some(value) if value.as_str().trim() != "0"),
+                quote!(_),
+            ),
+            _ => (quote!(Some(value)), quote!(None)),
+        };
         quote! {
             match &self.#field {
-                Some(value) => {
+                #present => {
                     params.insert(#wire_name.to_string(), #expr);
                 }
-                None => {
+                #fallback => {
                     params.insert(#wire_name.to_string(), #default);
                 }
             }
@@ -1172,6 +1238,17 @@ fn http_routes_tokens(spec: &Spec) -> Result<TokenStream, String> {
                         None => quote! { None },
                     };
                     let required = param.required;
+                    let default_on_falsy = param.default_on_falsy;
+                    let trim_nonempty = param.trim_nonempty;
+                    let is_prefix_selector = api.prefix_selector_max(&param.name).is_some();
+                    let (prefix_selector, prefixes) = match &param.prefix_by {
+                        Some(rule) => {
+                            let selector = &rule.selector;
+                            let values = &rule.prefixes;
+                            (quote! { Some(#selector) }, quote! { &[#(#values),*] })
+                        }
+                        None => (quote! { None }, quote! { &[] }),
+                    };
                     Ok(quote! {
                         HttpParam {
                             name: #name,
@@ -1183,6 +1260,11 @@ fn http_routes_tokens(spec: &Spec) -> Result<TokenStream, String> {
                             object_key: #object_key,
                             required: #required,
                             default: #default,
+                            default_on_falsy: #default_on_falsy,
+                            trim_nonempty: #trim_nonempty,
+                            is_prefix_selector: #is_prefix_selector,
+                            prefix_selector: #prefix_selector,
+                            prefixes: #prefixes,
                         }
                     })
                 })
@@ -1195,9 +1277,22 @@ fn http_routes_tokens(spec: &Spec) -> Result<TokenStream, String> {
             let upstream_method = api.method();
             let envelope = &api.envelope;
             let platform = api.platforms.first().map(String::as_str).unwrap_or("pc");
+            let host = match api.host {
+                None => "envelope",
+                Some(crate::ir::Host::ClientLog) => "clientlog",
+                Some(crate::ir::Host::ClientLog3) => "clientlog3",
+            };
             let decode = api.kind();
             let anti_cheat = api.anti_cheat.as_deref().unwrap_or("none");
             let idempotent = api.idempotent.unwrap_or(true);
+            let fixed_params = api
+                .fixed_params
+                .iter()
+                .map(|(name, value)| {
+                    let json = serde_json::to_string(value).unwrap();
+                    quote! { (#name, #json) }
+                })
+                .collect::<Vec<_>>();
             Ok(quote! {
                 HttpRoute {
                     id: #id,
@@ -1207,9 +1302,11 @@ fn http_routes_tokens(spec: &Spec) -> Result<TokenStream, String> {
                     upstream_method: #upstream_method,
                     envelope: #envelope,
                     platform: #platform,
+                    host: #host,
                     decode: #decode,
                     anti_cheat: #anti_cheat,
                     idempotent: #idempotent,
+                    fixed_params: &[#(#fixed_params),*],
                     params: &[#(#params),*],
                 }
             })
@@ -1233,6 +1330,12 @@ fn http_routes_tokens(spec: &Spec) -> Result<TokenStream, String> {
             pub required: bool,
             /// Default input value encoded as JSON.
             pub default: Option<&'static str>,
+            pub default_on_falsy: bool,
+            pub trim_nonempty: bool,
+            /// True when this input selects a prefix for another parameter and has no wire field.
+            pub is_prefix_selector: bool,
+            pub prefix_selector: Option<&'static str>,
+            pub prefixes: &'static [&'static str],
         }
 
         /// One HTTP route exposed by the local server.
@@ -1244,9 +1347,12 @@ fn http_routes_tokens(spec: &Spec) -> Result<TokenStream, String> {
             pub upstream_method: &'static str,
             pub envelope: &'static str,
             pub platform: &'static str,
+            pub host: &'static str,
             pub decode: &'static str,
             pub anti_cheat: &'static str,
             pub idempotent: bool,
+            /// Fixed wire fields encoded as `(wire_name, json_value)`.
+            pub fixed_params: &'static [(&'static str, &'static str)],
             pub params: &'static [HttpParam],
         }
 
@@ -1254,8 +1360,10 @@ fn http_routes_tokens(spec: &Spec) -> Result<TokenStream, String> {
     })
 }
 
-fn default_value(value: &Value) -> TokenStream {
+fn wire_literal(value: &Value) -> TokenStream {
     if let Some(number) = value.as_u64() {
+        quote! { serde_json::Value::from(#number) }
+    } else if let Some(number) = value.as_i64() {
         quote! { serde_json::Value::from(#number) }
     } else if let Value::Bool(boolean) = value {
         quote! { serde_json::Value::from(#boolean) }
@@ -1310,6 +1418,14 @@ fn openapi(spec: &Spec) -> Result<String, String> {
         let mut parameters = Vec::new();
         for (param, encoding, ty) in api.typed_params()? {
             let mut schema = schema_for(&ty, spec)?;
+            if let Some(maximum) = api.prefix_selector_max(&param.name) {
+                schema["maximum"] = json!(maximum);
+            }
+            if param.trim_nonempty {
+                schema["pattern"] = json!(
+                    r"[^\u0009-\u000d\u0020\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
+                );
+            }
             if let Some(default) = param.input_default(&ty, &encoding)? {
                 schema["default"] = default;
             }
@@ -1474,9 +1590,11 @@ fn openapi(spec: &Spec) -> Result<String, String> {
             });
         }
 
-        let mut path_item = serde_json::Map::new();
-        path_item.insert(method.to_ascii_lowercase(), operation);
-        paths.insert(route, Value::Object(path_item));
+        if let Some(host) = api.host {
+            operation["x-ncm-upstream"]["host"] = json!(host);
+        }
+        let path_item = paths.entry(route).or_insert_with(|| json!({}));
+        path_item[method.to_ascii_lowercase()] = operation;
     }
 
     let mut schemas = serde_json::Map::new();
@@ -1574,6 +1692,79 @@ mod tests {
             .iter()
             .find(|parameter| parameter["name"] == name)
             .unwrap()
+    }
+
+    #[test]
+    fn openapi_requires_a_nonblank_device_display_name() {
+        let document = openapi_document();
+        let body = &document["paths"]["/deviceinfo/center/upload"]["post"]["requestBody"];
+        let schema = &body["content"]["application/json"]["schema"];
+        assert_eq!(body["required"], true);
+        assert_eq!(schema["required"], json!(["device_name"]));
+        let name = &schema["properties"]["device_name"];
+        assert_eq!(name["type"], "string");
+        assert_eq!(name["x-ncm-name"], "deviceName");
+        assert_eq!(
+            name["pattern"],
+            r"[^\u0009-\u000d\u0020\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
+        );
+    }
+
+    #[test]
+    fn openapi_limits_comment_resource_types_to_the_supported_prefixes() {
+        let document = openapi_document();
+        let schema = &document["paths"]["/comment/add"]["post"]["requestBody"]["content"]["application/json"]
+            ["schema"];
+        assert_eq!(
+            schema["required"],
+            json!(["resource_type", "resource_id", "content"])
+        );
+        assert_eq!(
+            schema["properties"]["resource_type"],
+            json!({"type": "integer", "minimum": 0, "maximum": 7})
+        );
+        assert_eq!(
+            schema["properties"]["resource_id"]["x-ncm-name"],
+            "threadId"
+        );
+        assert_eq!(schema["properties"].as_object().unwrap().len(), 3);
+    }
+
+    #[test]
+    fn openapi_keeps_fixed_wire_fields_out_of_the_public_request() {
+        let api: Api = toml::from_str(
+            r#"
+id = "search.example"
+path = "/api/search/example"
+platforms = ["pc"]
+envelope = "eapi"
+[fixed_params]
+type = 1111
+total = true
+resourceType = "0"
+[[param]]
+name = "scene"
+ty = "string"
+default = "normal"
+default_on_falsy = true
+"#,
+        )
+        .unwrap();
+        let spec = Spec {
+            api: vec![api],
+            enums: Default::default(),
+            model: vec![],
+        };
+        spec.validate().unwrap();
+        let document: Value = serde_json::from_str(&openapi(&spec).unwrap()).unwrap();
+        let body = &document["paths"]["/api/search/example"]["post"]["requestBody"];
+        assert_eq!(body["required"], false);
+        assert_eq!(
+            body["content"]["application/json"]["schema"]["properties"],
+            json!({
+                "scene": {"type": "string", "default": "normal"}
+            })
+        );
     }
 
     #[test]

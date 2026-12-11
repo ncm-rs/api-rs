@@ -40,6 +40,112 @@ impl From<ncm_core::Error> for FfiError {
     }
 }
 
+/// JSON response bodies for both accepted stages of a playback report.
+#[derive(Debug, uniffi::Record)]
+pub struct ScrobbleReceipt {
+    pub startplay: String,
+    pub play: String,
+}
+
+/// Observations for one completed playback, with optional per-event JSON objects.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct ScrobbleV1Args {
+    pub song_id: u64,
+    pub played_seconds: f64,
+    #[uniffi(default = None)]
+    pub total_seconds: Option<f64>,
+    #[uniffi(default = None)]
+    pub source_id: Option<String>,
+    #[uniffi(default = None)]
+    pub source: Option<String>,
+    #[uniffi(default = None)]
+    pub bitrate: Option<u32>,
+    #[uniffi(default = None)]
+    pub level: Option<String>,
+    #[uniffi(default = None)]
+    pub plv_context: Option<String>,
+    #[uniffi(default = None)]
+    pub pld_context: Option<String>,
+}
+
+impl TryFrom<ScrobbleV1Args> for ncm_flows::playback::ScrobbleV1Args {
+    type Error = FfiScrobbleError;
+
+    fn try_from(args: ScrobbleV1Args) -> Result<Self, Self::Error> {
+        let context = |field: &str, value: Option<String>| {
+            value
+                .map(|text| serde_json::from_str(&text))
+                .transpose()
+                .map_err(|_| FfiScrobbleError::Failed {
+                    stage: "PLV".into(),
+                    message: format!("{field} must be a JSON object"),
+                    first_response: None,
+                    first_file_name: None,
+                    response: None,
+                })
+        };
+        Ok(Self {
+            song_id: args.song_id,
+            played_seconds: args.played_seconds,
+            total_seconds: args.total_seconds,
+            source_id: args.source_id,
+            source: args.source,
+            bitrate: args.bitrate,
+            level: args.level,
+            plv_context: context("plv_context", args.plv_context)?,
+            pld_context: context("pld_context", args.pld_context)?,
+        })
+    }
+}
+
+/// The acknowledged upload file name and its complete upstream JSON response.
+#[derive(Debug, uniffi::Record)]
+pub struct ScrobbleUploadReceipt {
+    pub file_name: String,
+    pub response: String,
+}
+
+impl From<ncm_flows::playback::ScrobbleUploadReceipt> for ScrobbleUploadReceipt {
+    fn from(receipt: ncm_flows::playback::ScrobbleUploadReceipt) -> Self {
+        Self {
+            file_name: receipt.file_name,
+            response: json_string(receipt.response),
+        }
+    }
+}
+
+/// The receipts for a completed desktop playback's start and end uploads.
+#[derive(Debug, uniffi::Record)]
+pub struct ScrobbleV1Receipt {
+    pub plv: ScrobbleUploadReceipt,
+    pub pld: ScrobbleUploadReceipt,
+}
+
+/// A playback stage failed. A sent event may have reached the server.
+#[derive(Debug, thiserror::Error, uniffi::Error)]
+pub enum FfiScrobbleError {
+    #[error("scrobble {stage}: {message}")]
+    Failed {
+        stage: String,
+        message: String,
+        first_response: Option<String>,
+        first_file_name: Option<String>,
+        response: Option<String>,
+    },
+}
+
+impl From<ncm_flows::playback::ScrobbleError> for FfiScrobbleError {
+    fn from(error: ncm_flows::playback::ScrobbleError) -> Self {
+        Self::Failed {
+            stage: error.stage.to_owned(),
+            message: error.source.to_string(),
+            first_response: error.first_response.map(|body| json_string(*body)),
+            first_file_name: error.first_file_name,
+            response: error.response.map(|body| json_string(*body)),
+        }
+    }
+}
+
 // region: Host transport
 
 /// One HTTP header. A list is used instead of a map because response headers
@@ -193,18 +299,11 @@ fn build(
     base_url: Option<String>,
     transport: Arc<dyn CoreTransport>,
 ) -> Result<Client, FfiError> {
-    let platform = match profile {
-        "pc" => Platform::Pc,
-        "android" => Platform::Android,
-        "web" => Platform::Web,
-        other => {
-            return Err(FfiError::Unsupported {
-                message: format!(
-                    "unknown profile {other:?}; expected \"pc\", \"android\" or \"web\""
-                ),
-            });
-        }
-    };
+    let platform = Platform::parse(profile).ok_or_else(|| FfiError::Unsupported {
+        message: format!(
+            "unknown profile {profile:?}; expected \"pc\", \"android\", \"web\" or \"osx\""
+        ),
+    })?;
 
     let mut builder = ncm_core::Client::builder()
         .default_platform(platform)
@@ -349,6 +448,46 @@ impl NcmClient {
     pub async fn register_anonymous(&self, session: Arc<NcmSession>) -> Result<(), FfiError> {
         ncm_flows::identity::register_anonymous_store(&self.client, &session.store).await?;
         Ok(())
+    }
+
+    /// Report an actual playback and return both upstream JSON bodies.
+    ///
+    /// The optional time is elapsed seconds in HTTP query text form. A failure
+    /// exposes the stage and any accepted first response. Replaying can duplicate events.
+    #[uniffi::method(default(time = None))]
+    pub async fn scrobble(
+        &self,
+        session: Arc<NcmSession>,
+        song_id: String,
+        source_id: String,
+        time: Option<String>,
+    ) -> Result<ScrobbleReceipt, FfiScrobbleError> {
+        let receipt = ncm_flows::playback::scrobble(
+            &self.client,
+            &session.store,
+            &song_id,
+            &source_id,
+            time.as_deref(),
+        )
+        .await?;
+        Ok(ScrobbleReceipt {
+            startplay: json_string(receipt.startplay),
+            play: json_string(receipt.play),
+        })
+    }
+
+    /// Report an observed desktop playback using two acknowledged NCBL uploads.
+    pub async fn scrobble_v1(
+        &self,
+        session: Arc<NcmSession>,
+        args: ScrobbleV1Args,
+    ) -> Result<ScrobbleV1Receipt, FfiScrobbleError> {
+        let args = args.try_into()?;
+        let receipt = ncm_flows::playback::scrobble_v1(&self.client, &session.store, &args).await?;
+        Ok(ScrobbleV1Receipt {
+            plv: receipt.plv.into(),
+            pld: receipt.pld.into(),
+        })
     }
 
     /// Register only when `session` has no identity yet.

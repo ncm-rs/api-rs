@@ -11,12 +11,15 @@ default = ["reqwest-transport"]
 reqwest-transport = ["ncm-api/reqwest-transport"]
 
 [dependencies]
-ncm-api = { path = "../ncm-api", default-features = false, features = ["api-register", "api-song"] }
+ncm-api = { path = "../ncm-api", default-features = false, features = ["api-playback", "api-register", "api-song"] }
 ncm-core = { path = "../ncm-core", default-features = false }
-ncm-crypto = { path = "../ncm-crypto" }
+ncm-crypto = { path = "../ncm-crypto", default-features = false }
+serde.workspace = true
 serde_json.workspace = true
+thiserror.workspace = true
 
 [dev-dependencies]
+sha2 = "0.10"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync"] }
 http.workspace = true
 bytes = "1"

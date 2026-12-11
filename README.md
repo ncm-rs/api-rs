@@ -6,7 +6,7 @@
 - **`weapi` / `eapi` / `xeapi`** 信封，包含 xeapi 的 X25519 握手
 - **可替换 transport**，默认由 `reqwest` + rustls 收发 HTTP 字节
 - **身份与会话**：匿名注册、cookie/device 持久化、NMTID 处理
-- **业务流程**由 `ncm-flows` 编排，包括匿名身份写回与下载地址提取
+- **业务流程**由 `ncm-flows` 编排，包括听歌打卡、匿名身份写回与下载地址提取
 - **实验性 UniFFI 绑定**与生成的 OpenAPI
 
 > **非官方，且尚不稳定。** 本项目与网易无关联，使用的是无公开承诺的私有接口，
@@ -14,11 +14,11 @@
 
 ## 状态
 
-Pre-1.0。目前实现了 15 个单请求接口，其中 eapi、xeapi、匿名注册与下载地址已对真实上游验证；公开的 Rust API 仍可能在 minor 版本中变化。工作区的最低支持版本为 Rust 1.88。接口列表、参数和返回类型见 [API 参考](docs/api/)。
+Pre-1.0。目前实现了 35 个单请求接口，其中 eapi、xeapi、匿名注册与下载地址已对真实上游验证；公开的 Rust API 仍可能在 minor 版本中变化。工作区的最低支持版本为 Rust 1.88。接口列表、参数和返回类型见 [API 参考](docs/api/)。
 
 | 领域 | 状态 |
 | --- | --- |
-| 信封 | `weapi`、`eapi`、`xeapi`、明文 `api` |
+| 信封 | `weapi`、`eapi`、`xeapi`、明文 `api`、桌面日志上传 `ncbl` |
 | xeapi 握手 | `/api/bsr/sk/get` 已实现并验证 |
 | Transport | 默认使用 `reqwest` + rustls，重定向、cookie、解压与重试由协议层处理 |
 | 身份 | 匿名注册、`MUSIC_A` / `MUSIC_U`、`NMTID` |
@@ -90,7 +90,7 @@ let mut session = ncm_core::Session::from_json(&saved)?;
 ## 继续阅读
 
 - [架构与项目结构](docs/architecture.md)
-- [进阶用法：自定义 transport、调用未注册接口](docs/advanced.md)
+- [进阶用法：听歌打卡、自定义 transport、调用未注册接口](docs/advanced.md)
 - [FFI（实验性）](docs/ffi.md)
 - [HTTP 服务](docs/http.md)
 - [路线图](docs/roadmap.md)

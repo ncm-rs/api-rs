@@ -14,9 +14,11 @@ serde.workspace = true
 serde_json.workspace = true
 
 [features]
-default = ["reqwest-transport", "api-comment", "api-playlist", "api-register", "api-search", "api-song", "api-user"]
+default = ["reqwest-transport", "api-comment", "api-device", "api-playback", "api-playlist", "api-register", "api-search", "api-song", "api-user"]
 reqwest-transport = ["ncm-core/reqwest-transport"]
 api-comment = []
+api-device = []
+api-playback = ["ncm-core/ncbl"]
 api-playlist = []
 api-register = []
 api-search = []
@@ -26,7 +28,9 @@ api-user = []
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 bytes = "1"
-ncm-crypto = { path = "../ncm-crypto" }
+base64.workspace = true
+form_urlencoded = "1"
+ncm-crypto = { path = "../ncm-crypto", default-features = false }
 
 [[example]]
 name = "real_search"

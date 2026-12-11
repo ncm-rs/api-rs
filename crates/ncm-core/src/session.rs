@@ -37,13 +37,38 @@ pub struct XeapiState {
 impl Session {
     pub(crate) fn same_identity(&self, other: &Self) -> bool {
         self.device_id == other.device_id
+            && self.device_ids_at(None) == other.device_ids_at(None)
             && IDENTITY_COOKIES
-                .iter()
-                .all(|name| self.cookies.get(*name) == other.cookies.get(*name))
+                .into_iter()
+                .all(|name| self.cookies.get(name) == other.cookies.get(name))
     }
 
-    pub(crate) fn identity_at(&self, now_ms: u64) -> [Option<&str>; 2] {
+    fn identity_at(&self, now_ms: u64) -> [Option<&str>; 2] {
         IDENTITY_COOKIES.map(|name| self.cookie_at(name, now_ms))
+    }
+
+    pub(crate) fn same_active_identity_at(&self, now: u64, origin: &Self, then: u64) -> bool {
+        self.identity_at(now) == origin.identity_at(then)
+            && self.device_ids_at(Some(now)) == origin.device_ids_at(Some(then))
+    }
+
+    // Desktop EAPI accepts deviceId. Desktop upload also accepts sDeviceId.
+    fn device_ids_at(&self, now: Option<u64>) -> [&str; 2] {
+        let read = |name: &str| match now {
+            Some(now) => self.cookie_at(name, now),
+            None => self
+                .cookies
+                .get(name)
+                .map(String::as_str)
+                .filter(|s| !s.is_empty()),
+        };
+        let primary = read("deviceId");
+        [
+            primary.unwrap_or(&self.device_id),
+            primary
+                .or_else(|| read("sDeviceId"))
+                .unwrap_or(&self.device_id),
+        ]
     }
 
     /// Merge the changes between `base` and `updated` into `self`.
@@ -217,7 +242,8 @@ impl Session {
             .filter(|value| !value.is_empty())
     }
 
-    pub(crate) fn nmtid_at(&self, now_ms: u64) -> Option<&str> {
+    /// The effective NMTID at the given time in Unix milliseconds.
+    pub fn nmtid_at(&self, now_ms: u64) -> Option<&str> {
         if self.is_expired("NMTID", now_ms) {
             return None;
         }
@@ -227,7 +253,8 @@ impl Session {
             .or_else(|| self.cookie_at("NMTID", now_ms))
     }
 
-    pub(crate) fn csrf_at(&self, now_ms: u64) -> Option<&str> {
+    /// The effective CSRF token at the given time in Unix milliseconds.
+    pub fn csrf_at(&self, now_ms: u64) -> Option<&str> {
         if self.is_expired("__csrf", now_ms) {
             return None;
         }
@@ -422,6 +449,20 @@ fn decode_session_key(raw: &str) -> Option<[u8; 16]> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn echoing_the_same_device_id_keeps_the_original_identity() {
+        let origin = Session::new("device");
+        let mut current = origin.clone();
+        for name in ["sDeviceId", "deviceId"] {
+            current.set_cookie(name, "device");
+            assert!(current.same_identity(&origin));
+            assert!(current.same_active_identity_at(2, &origin, 1));
+        }
+        current.set_cookie("deviceId", "other");
+        assert!(!current.same_identity(&origin));
+        assert!(!current.same_active_identity_at(2, &origin, 1));
+    }
 
     #[test]
     fn csrf_renewal_commits_the_cookie_token_and_deadline_together() {

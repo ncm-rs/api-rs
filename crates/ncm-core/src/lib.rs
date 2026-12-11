@@ -30,7 +30,7 @@ pub use session_store::{SessionSnapshot, SessionStore};
 pub use transport::{BoxFuture, MockTransport, TcpTransport, Transport, TransportError};
 pub use types::{
     AntiCheat, AntiCheatProvider, CallSpec, Clock, DecodeKind, EnvelopeId, ParamsMap, Platform,
-    PlatformProfiles, Profile, RequestParams, Rng,
+    PlatformProfiles, Profile, RequestHost, RequestParams, Rng,
 };
 
 /// Convenience alias for boxed futures used at the public boundary.

@@ -34,6 +34,9 @@ pub enum EnvelopeId {
     Weapi,
     Eapi,
     Xeapi,
+    #[cfg(feature = "ncbl")]
+    /// One NCBL binary file in a multipart client log upload.
+    Ncbl,
 }
 
 impl EnvelopeId {
@@ -43,6 +46,8 @@ impl EnvelopeId {
             EnvelopeId::Weapi => "weapi",
             EnvelopeId::Eapi => "eapi",
             EnvelopeId::Xeapi => "xeapi",
+            #[cfg(feature = "ncbl")]
+            EnvelopeId::Ncbl => "ncbl",
         }
     }
 }
@@ -54,6 +59,7 @@ pub enum Platform {
     Pc,
     Android,
     Web,
+    Osx,
 }
 
 impl Platform {
@@ -62,6 +68,7 @@ impl Platform {
             Platform::Pc => "pc",
             Platform::Android => "android",
             Platform::Web => "web",
+            Platform::Osx => "osx",
         }
     }
 
@@ -70,6 +77,7 @@ impl Platform {
             "pc" => Some(Platform::Pc),
             "android" => Some(Platform::Android),
             "web" => Some(Platform::Web),
+            "osx" => Some(Platform::Osx),
             _ => None,
         }
     }
@@ -134,6 +142,25 @@ impl AntiCheat {
     }
 }
 
+/// Select the destination independently of the envelope and client fingerprint.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum RequestHost {
+    #[default]
+    Envelope,
+    ClientLog,
+    ClientLog3,
+}
+
+impl RequestHost {
+    pub fn resolve(self, profile: &Profile, envelope: EnvelopeId) -> &str {
+        match self {
+            Self::Envelope => profile.host(envelope),
+            Self::ClientLog => &profile.clientlog_host,
+            Self::ClientLog3 => &profile.clientlog3_host,
+        }
+    }
+}
+
 /// Everything the type-erased pipeline needs to send one call.
 ///
 /// Typed builders fill this from associated constants; raw calls own their
@@ -150,6 +177,7 @@ pub struct CallSpec {
     pub envelope: Option<EnvelopeRef>,
     /// `None` means "use the client's default platform" (raw calls).
     pub platform: Option<Platform>,
+    pub host: RequestHost,
     pub params: ParamsMap,
     pub headers: HeaderMap,
     pub decode: DecodeKind,
@@ -173,7 +201,13 @@ pub struct Profile {
     pub eapi_host: String,
     pub xeapi_host: String,
     pub plain_host: String,
+    pub clientlog_host: String,
+    pub clientlog3_host: String,
 }
+
+pub(crate) const OSX_EAPI_USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
+const CLIENTLOG_HOST: &str = "https://clientlog.music.163.com";
+const CLIENTLOG3_HOST: &str = "https://clientlog3.music.163.com";
 
 impl Profile {
     pub fn pc() -> Self {
@@ -190,6 +224,8 @@ impl Profile {
             eapi_host: "https://interfacepc.music.163.com".into(),
             xeapi_host: "https://interface3.music.163.com".into(),
             plain_host: "https://interface.music.163.com".into(),
+            clientlog_host: CLIENTLOG_HOST.into(),
+            clientlog3_host: CLIENTLOG3_HOST.into(),
         }
     }
 
@@ -207,6 +243,8 @@ impl Profile {
             eapi_host: "https://interfacepc.music.163.com".into(),
             xeapi_host: "https://interface3.music.163.com".into(),
             plain_host: "https://interface.music.163.com".into(),
+            clientlog_host: CLIENTLOG_HOST.into(),
+            clientlog3_host: CLIENTLOG3_HOST.into(),
         }
     }
 
@@ -225,6 +263,21 @@ impl Profile {
             eapi_host: "https://interfacepc.music.163.com".into(),
             xeapi_host: "https://interface3.music.163.com".into(),
             plain_host: "https://interface.music.163.com".into(),
+            clientlog_host: CLIENTLOG_HOST.into(),
+            clientlog3_host: CLIENTLOG3_HOST.into(),
+        }
+    }
+
+    pub fn osx() -> Self {
+        Self {
+            name: "osx",
+            platform: Platform::Osx,
+            os: "osx",
+            osver: "15.5",
+            appver: "3.1.10.5100",
+            channel: "netease",
+            user_agent: OSX_EAPI_USER_AGENT,
+            ..Self::pc()
         }
     }
 
@@ -233,6 +286,7 @@ impl Profile {
             Platform::Pc => Self::pc(),
             Platform::Android => Self::android(),
             Platform::Web => Self::web(),
+            Platform::Osx => Self::osx(),
         }
     }
 
@@ -244,7 +298,9 @@ impl Profile {
         self.weapi_host = base.clone();
         self.eapi_host = base.clone();
         self.xeapi_host = base.clone();
-        self.plain_host = base;
+        self.plain_host = base.clone();
+        self.clientlog_host = base.clone();
+        self.clientlog3_host = base;
         self
     }
 
@@ -254,6 +310,8 @@ impl Profile {
             EnvelopeId::Weapi => &self.weapi_host,
             EnvelopeId::Eapi => &self.eapi_host,
             EnvelopeId::Xeapi => &self.xeapi_host,
+            #[cfg(feature = "ncbl")]
+            EnvelopeId::Ncbl => &self.clientlog3_host,
         }
     }
 }
@@ -265,6 +323,7 @@ pub struct PlatformProfiles {
     pc: Profile,
     android: Profile,
     web: Profile,
+    osx: Profile,
 }
 
 impl Default for PlatformProfiles {
@@ -273,6 +332,7 @@ impl Default for PlatformProfiles {
             pc: Profile::pc(),
             android: Profile::android(),
             web: Profile::web(),
+            osx: Profile::osx(),
         }
     }
 }
@@ -283,6 +343,7 @@ impl PlatformProfiles {
             Platform::Pc => &self.pc,
             Platform::Android => &self.android,
             Platform::Web => &self.web,
+            Platform::Osx => &self.osx,
         }
     }
 
@@ -291,6 +352,7 @@ impl PlatformProfiles {
             Platform::Pc => &mut self.pc,
             Platform::Android => &mut self.android,
             Platform::Web => &mut self.web,
+            Platform::Osx => &mut self.osx,
         }
     }
 
@@ -301,7 +363,12 @@ impl PlatformProfiles {
 
     pub fn with_base_url(mut self, base: impl Into<String>) -> Self {
         let base = base.into();
-        for platform in [Platform::Pc, Platform::Android, Platform::Web] {
+        for platform in [
+            Platform::Pc,
+            Platform::Android,
+            Platform::Web,
+            Platform::Osx,
+        ] {
             let profile = self.get_mut(platform);
             *profile = profile.clone().with_base_url(base.clone());
         }

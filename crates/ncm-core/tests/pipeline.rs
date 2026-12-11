@@ -68,6 +68,7 @@ fn spec(path: &str, envelope: EnvelopeId, params: &[(&str, &str)]) -> CallSpec {
         method: http::Method::POST,
         envelope: Some(EnvelopeRef::Id(envelope)),
         platform: None,
+        host: ncm_core::RequestHost::Envelope,
         params: params
             .iter()
             .map(|(k, v)| ((*k).to_string(), (*v).into()))
@@ -147,7 +148,176 @@ const WIRE_FORM: &str = concat!(
     "&literal=%5Btrue%5D&nothing=null&object=%7B%22n%22%3A2%2C%22x%22%3A%22a%20b%22%7D",
     "&text=%20%2B%26%3D%E9%9B%AA",
 );
+
+#[tokio::test]
+async fn osx_eapi_uses_imported_login_fields_and_respects_an_explicit_user_agent() {
+    use http::header;
+    use ncm_core::{Platform, Profile, RequestHost};
+
+    const MAC_UA: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
+    const IPHONE_UA: &str = "NeteaseMusic 9.0.90/5038 (iPhone; iOS 16.2; zh_CN)";
+    for (session_os, custom_ua, expected_os, expected_ua) in [
+        (None, None, "osx", MAC_UA),
+        (Some("android"), None, "android", IPHONE_UA),
+        (
+            Some("android"),
+            Some("host-supplied-ua"),
+            "android",
+            "host-supplied-ua",
+        ),
+    ] {
+        let mut profile = Profile::osx();
+        profile.clientlog_host = "https://classic.invalid".into();
+        if let Some(ua) = custom_ua {
+            profile.user_agent = ua;
+        }
+        let mut session = session();
+        session.set_cookie("MUSIC_U", "token+1=/");
+        session.set_cookie("deviceId", "login+device");
+        session.set_cookie("appver", "login-version");
+        if let Some(os) = session_os {
+            session.set_cookie("os", os);
+        }
+        let (captured, transport) = capture();
+        let client = Client::builder()
+            .profile(profile)
+            .transport(transport)
+            .build();
+        let mut call = spec("/api/feedback/weblog", EnvelopeId::Eapi, &[("logs", "[]")]);
+        call.platform = Some(Platform::Osx);
+        call.host = RequestHost::ClientLog;
+        call.idempotent = false;
+        client.handle().send(&mut session, call).await.unwrap();
+        let captured = captured.lock().unwrap();
+        let req = &captured[0];
+        assert_eq!(req.uri, "https://classic.invalid/eapi/feedback/weblog");
+        assert_eq!(req.headers[header::USER_AGENT], expected_ua);
+        let cookie = req.headers[header::COOKIE].to_str().unwrap();
+        assert!(cookie.split("; ").any(|v| v == "MUSIC_U=token%2B1%3D%2F"));
+        assert!(cookie.split("; ").any(|v| v == "deviceId=login%2Bdevice"));
+        let payload = eapi_payload(&req.body);
+        assert_eq!(payload["header"]["os"], expected_os);
+        assert_eq!(payload["header"]["appver"], "login-version");
+        assert_eq!(payload["header"]["deviceId"], "login+device");
+        assert_eq!(payload["header"]["MUSIC_U"], "token+1=/");
+    }
+}
+
 const WIRE_SESSION_KEY: [u8; 16] = [8; 16];
+
+#[cfg(feature = "ncbl")]
+#[tokio::test]
+async fn ncbl_multipart_uses_the_upload_origin_and_unmodified_session_cookie() {
+    use http::header;
+    use ncm_core::{Profile, RequestHost};
+
+    const PATH: &str = "/api/clientlog/encrypt/upload?multiupload=true";
+    const META: &str = r#"{"version":"3.1.35"}"#;
+    const RECORD: &str = "event\u{1}中文\n";
+    const COOKIE: &str = "MUSIC_U=token+1=/; WEVNSM=1.0.0; os=pc";
+    const BOUNDARY: &str = "00000000000040008000000000000000";
+    let payload =
+        ncm_crypto::ncbl::seal(META.as_bytes(), RECORD.as_bytes(), [0; 32], [0; 16], 0).unwrap();
+    let mut expected = format!(
+        "--{BOUNDARY}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"op_12345_0_17\"\r\nContent-Type: multipart/form-data\r\n\r\n"
+    ).into_bytes();
+    expected.extend_from_slice(&payload);
+    expected.extend_from_slice(format!("\r\n--{BOUNDARY}--\r\n").as_bytes());
+    let mut profile = Profile::pc();
+    profile.clientlog3_host = "https://fixture.invalid/logs/".into();
+    assert_eq!(profile.eapi_host, Profile::pc().eapi_host);
+    assert_eq!(profile.clientlog_host, Profile::pc().clientlog_host);
+    for (profile, base_url, host, expected_origin) in [
+        (
+            Profile::pc(),
+            None,
+            RequestHost::ClientLog3,
+            "https://clientlog3.music.163.com",
+        ),
+        (
+            profile.clone(),
+            None,
+            RequestHost::Envelope,
+            "https://fixture.invalid/logs",
+        ),
+        (
+            profile,
+            Some("http://127.0.0.1:9/"),
+            RequestHost::ClientLog3,
+            "http://127.0.0.1:9",
+        ),
+    ] {
+        let (captured, transport) = capture();
+        let mut builder = Client::builder()
+            .profile(profile)
+            .transport(transport)
+            .rng(ZeroRng);
+        if let Some(base_url) = base_url {
+            builder = builder.base_url(base_url);
+        }
+        let client = builder.build();
+        let mut session = session();
+        session.set_cookie("extra", "must-stay-in-session");
+        client
+            .raw(PATH)
+            .envelope(EnvelopeId::Ncbl)
+            .host(host)
+            .param("meta", META)
+            .param("record", RECORD)
+            .param("file_name", "op_12345_0_17")
+            .param("cookie", COOKIE)
+            .param("app_version", "3.1.35")
+            .execute_raw(&mut session)
+            .await
+            .unwrap();
+        let captured = captured.lock().unwrap();
+        assert_eq!(captured.len(), 1);
+        let req = &captured[0];
+        assert_eq!(req.method, "POST");
+        assert_eq!(req.uri, format!("{expected_origin}{PATH}"));
+        assert_eq!(req.headers[header::COOKIE], COOKIE);
+        assert!(req.headers[header::COOKIE].is_sensitive());
+        assert_eq!(
+            req.headers[header::USER_AGENT],
+            "Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Safari/537.36 Chrome/91.0.4472.164 NeteaseMusicDesktop/3.1.35"
+        );
+        assert_eq!(req.headers[header::REFERER], "https://music.163.com/di");
+        assert_eq!(req.headers[header::ACCEPT_ENCODING], "gzip,deflate");
+        assert_eq!(req.headers[header::ACCEPT_LANGUAGE], "zh-CN,zh;q=0.8");
+        assert_eq!(
+            req.headers[header::CONTENT_TYPE],
+            format!("multipart/form-data; boundary={BOUNDARY}")
+        );
+        assert_eq!(
+            req.headers[header::CONTENT_LENGTH],
+            req.body.len().to_string()
+        );
+        assert_eq!(req.body.as_ref(), expected);
+    }
+}
+
+#[cfg(feature = "ncbl")]
+#[tokio::test]
+async fn ncbl_rejects_invalid_filenames_before_dispatch() {
+    let client = client(MockTransport::new(|_| {
+        panic!("invalid multipart filename reached transport")
+    }));
+    let mut session = session();
+    for name in ["", "two\"names", "bad\r\nname", "trailing\\"] {
+        let error = client
+            .raw("/api/clientlog/encrypt/upload?multiupload=true")
+            .envelope(EnvelopeId::Ncbl)
+            .param("meta", "{}")
+            .param("record", "log")
+            .param("file_name", name)
+            .param("cookie", "MUSIC_U=test")
+            .param("app_version", "3.1.35")
+            .execute_raw(&mut session)
+            .await
+            .unwrap_err();
+        assert!(matches!(error, Error::Build(_)));
+    }
+}
 
 fn assert_wire_params(envelope: EnvelopeId, body: &[u8], expected: &Value) {
     use base64::Engine;
@@ -204,11 +374,13 @@ fn assert_wire_params(envelope: EnvelopeId, body: &[u8], expected: &Value) {
             let payload: Value = serde_json::from_slice(&plain).unwrap();
             assert_eq!(payload["content"], WIRE_FORM);
         }
+        #[cfg(feature = "ncbl")]
+        EnvelopeId::Ncbl => unreachable!("NCBL uploads carry a binary multipart file"),
     }
 }
 
 #[tokio::test]
-async fn call_spec_and_raw_params_preserve_wire_types_for_each_envelope() {
+async fn call_spec_and_raw_params_preserve_wire_types_for_form_envelopes() {
     let expected = json!({
         "array": [7, 2, 7], "big": u64::MAX, "flag": false, "int": -17,
         "literal": "[true]", "nothing": null, "object": {"n": 2, "x": "a b"}, "text": " +&=雪",
@@ -1113,4 +1285,33 @@ async fn identity_expiring_before_the_retry_prevents_a_second_send() {
         .await;
     assert!(matches!(result, Err(Error::SessionChanged)));
     assert_eq!(attempts.load(Ordering::Relaxed), 1);
+}
+
+#[tokio::test]
+async fn credentials_expiring_after_a_flow_step_is_prepared_prevent_dispatch() {
+    let transport = MockTransport::new(|_| panic!("expired credentials reached the transport"));
+    let client = Client::builder()
+        .transport(transport)
+        .clock(FixedClock(1_002))
+        .build();
+    let mut state = Session::from_json(
+        r#"{"device_id":"device","cookies":{"MUSIC_U":"account"},"cookie_expires_at":{"MUSIC_U":1002}}"#,
+    ).unwrap();
+    let mut origin = ncm_core::RequestSession::from(&mut state);
+    let step = origin.next(1_000, 1_001).unwrap();
+    let result = client
+        .handle()
+        .send_with_session(
+            step,
+            |_| {
+                Ok(std::ops::ControlFlow::Continue(spec(
+                    "/api/example",
+                    EnvelopeId::Eapi,
+                    &[],
+                )))
+            },
+            |_, _, _| Ok(()),
+        )
+        .await;
+    assert!(matches!(result, Err(Error::SessionChanged)));
 }

@@ -17,7 +17,7 @@ pub(crate) use self::reqwest::ReqwestTransport as DefaultTransport;
 #[cfg(not(feature = "reqwest-transport"))]
 pub(crate) use TcpTransport as DefaultTransport;
 
-const MAX_RESPONSE_BYTES: usize = 64 * 1024 * 1024;
+pub(crate) const MAX_RESPONSE_BYTES: usize = 64 * 1024 * 1024;
 const MAX_RESPONSE_HEAD_BYTES: usize = 64 * 1024;
 
 pub type BoxFuture<'a, T> = Pin<Box<dyn std::future::Future<Output = T> + Send + 'a>>;

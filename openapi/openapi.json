@@ -27,6 +27,13 @@
         ],
         "type": "string"
       },
+      "ListeningPeriod": {
+        "enum": [
+          "0",
+          "1"
+        ],
+        "type": "string"
+      },
       "SearchType": {
         "enum": [
           "1",
@@ -785,6 +792,184 @@
         }
       }
     },
+    "/cloudsearch": {
+      "get": {
+        "description": "云搜索使用 `SearchType` 中的资源类别，默认查询单曲。单曲列表位于业务载荷的 `songs` 字段，其他类别使用各自的结果字段。",
+        "operationId": "search_cloud",
+        "parameters": [
+          {
+            "description": "搜索关键词。",
+            "in": "query",
+            "name": "keyword",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "x-ncm-name": "s"
+            }
+          },
+          {
+            "description": "搜索类型，默认 `1`（单曲）。",
+            "in": "query",
+            "name": "search_type",
+            "required": false,
+            "schema": {
+              "default": "1",
+              "enum": [
+                "1",
+                "10",
+                "100",
+                "1000",
+                "1002",
+                "1004",
+                "1006",
+                "1009",
+                "1014",
+                "1018"
+              ],
+              "type": "string",
+              "x-ncm-name": "type"
+            }
+          },
+          {
+            "description": "每页结果数，省略或传入 `0` 时使用 `30`。",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 18446744073709551615,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "跳过的结果数，默认 `0`。",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 18446744073709551615,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Invalid local parameters",
+                    "value": {
+                      "code": 400,
+                      "msg": "missing required parameter \"keyword\""
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Method not allowed",
+                    "value": {
+                      "code": 405,
+                      "msg": "method not allowed"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "该路由不支持此 HTTP 方法"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Upstream error",
+                    "value": {
+                      "code": 502,
+                      "msg": "upstream returned no JSON"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "上游传输失败，或响应不是合法 JSON"
+          }
+        },
+        "summary": "云搜索",
+        "tags": [
+          "search"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "anonymous",
+          "envelope": "eapi",
+          "kind": "json",
+          "method": "POST",
+          "path": "/api/cloudsearch/pc",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
     "/comment/add": {
       "post": {
         "description": "发送评论需要登录态和易盾 v3 token。`code = 200` 表示发送成功。响应只含 `{\"code\":200}` 时，Rust 的 `into_optional_result()` 返回 `Ok(None)`，FFI 返回 JSON 文本 `null`。\n有业务数据时，优先返回 `data`，其次返回 `result`。两者都省略时，顶层业务字段作为一个对象返回。业务码为 `301` 时需要重新登录。",
@@ -796,14 +981,13 @@
             "name": "resource_type",
             "required": true,
             "schema": {
-              "maximum": 18446744073709551615,
+              "maximum": 7,
               "minimum": 0,
-              "type": "integer",
-              "x-ncm-name": "type"
+              "type": "integer"
             }
           },
           {
-            "description": "资源 id",
+            "description": "资源的无符号整数 ID。Rust 和 FFI 使用 `u64`，只能传入数字 ID。api-enhanced 的 `id` 还接受文本。",
             "in": "query",
             "name": "resource_id",
             "required": true,
@@ -811,7 +995,7 @@
               "maximum": 18446744073709551615,
               "minimum": 0,
               "type": "integer",
-              "x-ncm-name": "id"
+              "x-ncm-name": "threadId"
             }
           },
           {
@@ -836,13 +1020,12 @@
                     "maximum": 18446744073709551615,
                     "minimum": 0,
                     "type": "integer",
-                    "x-ncm-name": "id"
+                    "x-ncm-name": "threadId"
                   },
                   "resource_type": {
-                    "maximum": 18446744073709551615,
+                    "maximum": 7,
                     "minimum": 0,
-                    "type": "integer",
-                    "x-ncm-name": "type"
+                    "type": "integer"
                   }
                 },
                 "required": [
@@ -863,13 +1046,12 @@
                     "maximum": 18446744073709551615,
                     "minimum": 0,
                     "type": "integer",
-                    "x-ncm-name": "id"
+                    "x-ncm-name": "threadId"
                   },
                   "resource_type": {
-                    "maximum": 18446744073709551615,
+                    "maximum": 7,
                     "minimum": 0,
-                    "type": "integer",
-                    "x-ncm-name": "type"
+                    "type": "integer"
                   }
                 },
                 "required": [
@@ -994,6 +1176,936 @@
           "path": "/api/resource/comments/add",
           "platforms": [
             "android"
+          ]
+        }
+      }
+    },
+    "/comment/default/text": {
+      "get": {
+        "description": "获取指定评论区输入框的默认提示文案。",
+        "operationId": "comment_default_text",
+        "parameters": [
+          {
+            "description": "完整的评论区 ID，例如 `A_EV_2_6559519868_32953014`。",
+            "in": "query",
+            "name": "thread_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "x-ncm-name": "threadId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Invalid local parameters",
+                    "value": {
+                      "code": 400,
+                      "msg": "missing required parameter \"thread_id\""
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Method not allowed",
+                    "value": {
+                      "code": 405,
+                      "msg": "method not allowed"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "该路由不支持此 HTTP 方法"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Upstream error",
+                    "value": {
+                      "code": 502,
+                      "msg": "upstream returned no JSON"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "上游传输失败，或响应不是合法 JSON"
+          }
+        },
+        "summary": "获取评论框默认提示文案",
+        "tags": [
+          "comment"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "unknown",
+          "envelope": "weapi",
+          "kind": "json",
+          "method": "POST",
+          "path": "/api/comment/default/text",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
+    "/comment/hotwall/square/info": {
+      "get": {
+        "description": "获取当天热评墙广场的配置信息。",
+        "operationId": "comment_hotwall_square_info",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Invalid local parameters",
+                    "value": {
+                      "code": 400,
+                      "msg": "unknown parameter \"unknown\""
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Method not allowed",
+                    "value": {
+                      "code": 405,
+                      "msg": "method not allowed"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "该路由不支持此 HTTP 方法"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Upstream error",
+                    "value": {
+                      "code": 502,
+                      "msg": "upstream returned no JSON"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "上游传输失败，或响应不是合法 JSON"
+          }
+        },
+        "summary": "获取热评墙广场配置",
+        "tags": [
+          "comment"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "unknown",
+          "envelope": "weapi",
+          "kind": "json",
+          "method": "POST",
+          "path": "/api/comment/hotwall/today/squareinfo/get",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
+    "/device/list": {
+      "get": {
+        "description": "查询当前登录账号的设备列表。",
+        "operationId": "device_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Invalid local parameters",
+                    "value": {
+                      "code": 400,
+                      "msg": "unknown parameter \"unknown\""
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Method not allowed",
+                    "value": {
+                      "code": 405,
+                      "msg": "method not allowed"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "该路由不支持此 HTTP 方法"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Upstream error",
+                    "value": {
+                      "code": 502,
+                      "msg": "upstream returned no JSON"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "上游传输失败，或响应不是合法 JSON"
+          }
+        },
+        "summary": "获取登录设备列表",
+        "tags": [
+          "device"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "authenticated",
+          "envelope": "eapi",
+          "kind": "json",
+          "method": "POST",
+          "path": "/api/middle/user/device/list",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
+    "/deviceinfo/center/upload": {
+      "post": {
+        "description": "更新当前设备在登录账号设备列表中的显示名称。首尾空白按 JavaScript 的 `trim()` 规则去除。去除后为空时，请求在本地返回 `Error::Build`，FFI 对应 `FfiError.Client`。\n成功响应仅含 `{\"code\":200}` 时，Rust 的 `into_optional_result()` 返回 `Ok(None)`，FFI 返回 JSON 文本 `null`。",
+        "operationId": "device_info_center_upload",
+        "parameters": [
+          {
+            "description": "调用方为当前设备指定的显示名称，对应 api-enhanced 的 `deviceName` 或其别名 `name`。",
+            "in": "query",
+            "name": "device_name",
+            "required": true,
+            "schema": {
+              "pattern": "[^\\u0009-\\u000d\\u0020\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]",
+              "type": "string",
+              "x-ncm-name": "deviceName"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "device_name": {
+                    "pattern": "[^\\u0009-\\u000d\\u0020\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]",
+                    "type": "string",
+                    "x-ncm-name": "deviceName"
+                  }
+                },
+                "required": [
+                  "device_name"
+                ],
+                "type": "object"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "properties": {
+                  "device_name": {
+                    "pattern": "[^\\u0009-\\u000d\\u0020\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]",
+                    "type": "string",
+                    "x-ncm-name": "deviceName"
+                  }
+                },
+                "required": [
+                  "device_name"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Invalid local parameters",
+                    "value": {
+                      "code": 400,
+                      "msg": "missing required parameter \"device_name\""
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Method not allowed",
+                    "value": {
+                      "code": 405,
+                      "msg": "method not allowed"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "该路由不支持此 HTTP 方法"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Upstream error",
+                    "value": {
+                      "code": 502,
+                      "msg": "upstream returned no JSON"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "上游传输失败，或响应不是合法 JSON"
+          }
+        },
+        "summary": "更新当前设备显示名称",
+        "tags": [
+          "device"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "authenticated",
+          "envelope": "eapi",
+          "kind": "json",
+          "method": "POST",
+          "path": "/api/deviceinfo/center/upload",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
+    "/playback/upload": {
+      "post": {
+        "description": "上传一份 NCBL v3 日志。听歌打卡使用 `ncm_flows::playback::scrobble_v1`，由 flow 从登录会话派生元数据，依次提交 PLV 和 PLD，并核对每个文件的 `successfiles` 回执。",
+        "operationId": "playback_upload",
+        "parameters": [
+          {
+            "description": "桌面会话的 NCBL 元数据 JSON。",
+            "in": "query",
+            "name": "meta",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "一条由时间、动作和事件 JSON 组成的桌面日志。",
+            "in": "query",
+            "name": "record",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "本次上传的文件名，供调用方核对回执。",
+            "in": "query",
+            "name": "file_name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "与元数据对应的登录会话 Cookie。",
+            "in": "query",
+            "name": "cookie",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "该桌面会话使用的客户端版本。",
+            "in": "query",
+            "name": "app_version",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "app_version": {
+                    "type": "string"
+                  },
+                  "cookie": {
+                    "type": "string"
+                  },
+                  "file_name": {
+                    "type": "string"
+                  },
+                  "meta": {
+                    "type": "string"
+                  },
+                  "record": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "meta",
+                  "record",
+                  "file_name",
+                  "cookie",
+                  "app_version"
+                ],
+                "type": "object"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "properties": {
+                  "app_version": {
+                    "type": "string"
+                  },
+                  "cookie": {
+                    "type": "string"
+                  },
+                  "file_name": {
+                    "type": "string"
+                  },
+                  "meta": {
+                    "type": "string"
+                  },
+                  "record": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "meta",
+                  "record",
+                  "file_name",
+                  "cookie",
+                  "app_version"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Invalid local parameters",
+                    "value": {
+                      "code": 400,
+                      "msg": "missing required parameter \"meta\""
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Method not allowed",
+                    "value": {
+                      "code": 405,
+                      "msg": "method not allowed"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "该路由不支持此 HTTP 方法"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Upstream error",
+                    "value": {
+                      "code": 502,
+                      "msg": "upstream returned no JSON"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "上游传输失败，或响应不是合法 JSON"
+          }
+        },
+        "summary": "上传 NCBL 桌面播放日志",
+        "tags": [
+          "playback"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "authenticated",
+          "envelope": "ncbl",
+          "host": "clientlog3",
+          "kind": "json",
+          "method": "POST",
+          "path": "/api/clientlog/encrypt/upload?multiupload=true",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
+    "/playback/weblog": {
+      "post": {
+        "description": "向客户端日志服务提交一次播放事件请求。两步听歌打卡使用 `ncm_flows::playback::scrobble`，由调用方传入实际播放的歌曲、来源和播放时长（秒）。上游通用 `/weblog` 模块默认使用另一套信封和域名。",
+        "operationId": "playback_weblog",
+        "parameters": [
+          {
+            "description": "已序列化的播放事件 JSON 数组。",
+            "in": "query",
+            "name": "logs",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "logs": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "logs"
+                ],
+                "type": "object"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "properties": {
+                  "logs": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "logs"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Invalid local parameters",
+                    "value": {
+                      "code": 400,
+                      "msg": "missing required parameter \"logs\""
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Method not allowed",
+                    "value": {
+                      "code": 405,
+                      "msg": "method not allowed"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "该路由不支持此 HTTP 方法"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Upstream error",
+                    "value": {
+                      "code": 502,
+                      "msg": "upstream returned no JSON"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "上游传输失败，或响应不是合法 JSON"
+          }
+        },
+        "summary": "上报经典播放事件日志",
+        "tags": [
+          "playback"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "authenticated",
+          "envelope": "eapi",
+          "host": "clientlog",
+          "kind": "json",
+          "method": "POST",
+          "path": "/api/feedback/weblog",
+          "platforms": [
+            "osx"
           ]
         }
       }
@@ -1397,6 +2509,139 @@
         }
       }
     },
+    "/record/recent/song": {
+      "get": {
+        "description": "查询当前登录账户的最近播放歌曲。",
+        "operationId": "playback_recent_songs",
+        "parameters": [
+          {
+            "description": "返回的最近播放条数，省略或传入数值 `0` 时使用 `100`。",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 18446744073709551615,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Invalid local parameters",
+                    "value": {
+                      "code": 400,
+                      "msg": "unknown parameter \"unknown\""
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Method not allowed",
+                    "value": {
+                      "code": 405,
+                      "msg": "method not allowed"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "该路由不支持此 HTTP 方法"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Upstream error",
+                    "value": {
+                      "code": 502,
+                      "msg": "upstream returned no JSON"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "上游传输失败，或响应不是合法 JSON"
+          }
+        },
+        "summary": "获取最近播放歌曲",
+        "tags": [
+          "playback"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "authenticated",
+          "envelope": "weapi",
+          "kind": "json",
+          "method": "POST",
+          "path": "/api/play-record/song/list",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
     "/register/anonimous": {
       "post": {
         "description": "发送匿名注册请求。响应体的 `token` 对应 `MUSIC_A`。需要自动派生用户名并保存身份时，使用 `ncm_flows::identity::register_anonymous`。新会话会先完成 xeapi 握手，再发送注册请求。",
@@ -1560,7 +2805,7 @@
     },
     "/search": {
       "get": {
-        "description": "搜索单曲/专辑/歌手/歌单等。",
+        "description": "按资源类型搜索单曲、专辑、歌手、歌单、用户、MV、歌词、电台、视频或综合结果。声音搜索使用 `search.voice()`。",
         "operationId": "search_get",
         "parameters": [
           {
@@ -1574,7 +2819,7 @@
             }
           },
           {
-            "description": "搜索类型",
+            "description": "搜索资源类型，单曲传 `SearchType::Song`。",
             "in": "query",
             "name": "search_type",
             "required": true,
@@ -1596,7 +2841,7 @@
             }
           },
           {
-            "description": "每页结果数，默认 `30`。",
+            "description": "每页结果数，省略或传入 `0` 时使用 `30`。",
             "in": "query",
             "name": "limit",
             "required": false,
@@ -1922,6 +3167,1511 @@
           "kind": "json",
           "method": "POST",
           "path": "/api/search/get",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
+    "/search/default": {
+      "get": {
+        "description": "获取搜索框的默认关键词。",
+        "operationId": "search_default",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Invalid local parameters",
+                    "value": {
+                      "code": 400,
+                      "msg": "unknown parameter \"unknown\""
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Method not allowed",
+                    "value": {
+                      "code": 405,
+                      "msg": "method not allowed"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "该路由不支持此 HTTP 方法"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Upstream error",
+                    "value": {
+                      "code": 502,
+                      "msg": "upstream returned no JSON"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "上游传输失败，或响应不是合法 JSON"
+          }
+        },
+        "summary": "获取默认搜索关键词",
+        "tags": [
+          "search"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "anonymous",
+          "envelope": "eapi",
+          "kind": "json",
+          "method": "POST",
+          "path": "/api/search/defaultkeyword/get",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
+    "/search/hot": {
+      "get": {
+        "description": "获取热门搜索关键词的简表。",
+        "operationId": "search_hot",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Invalid local parameters",
+                    "value": {
+                      "code": 400,
+                      "msg": "unknown parameter \"unknown\""
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Method not allowed",
+                    "value": {
+                      "code": 405,
+                      "msg": "method not allowed"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "该路由不支持此 HTTP 方法"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Upstream error",
+                    "value": {
+                      "code": 502,
+                      "msg": "upstream returned no JSON"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "上游传输失败，或响应不是合法 JSON"
+          }
+        },
+        "summary": "获取热门搜索简表",
+        "tags": [
+          "search"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "anonymous",
+          "envelope": "eapi",
+          "kind": "json",
+          "method": "POST",
+          "path": "/api/search/hot",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
+    "/search/hot/detail": {
+      "get": {
+        "description": "获取热搜榜及各关键词的热度信息。",
+        "operationId": "search_hot_detail",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Invalid local parameters",
+                    "value": {
+                      "code": 400,
+                      "msg": "unknown parameter \"unknown\""
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Method not allowed",
+                    "value": {
+                      "code": 405,
+                      "msg": "method not allowed"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "该路由不支持此 HTTP 方法"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Upstream error",
+                    "value": {
+                      "code": 502,
+                      "msg": "upstream returned no JSON"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "上游传输失败，或响应不是合法 JSON"
+          }
+        },
+        "summary": "获取热搜榜详情",
+        "tags": [
+          "search"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "anonymous",
+          "envelope": "weapi",
+          "kind": "json",
+          "method": "POST",
+          "path": "/api/hotsearchlist/get",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
+    "/search/lyric": {
+      "get": {
+        "description": "按歌词片段搜索歌曲。`resources` 中包含匹配的歌词行和歌曲信息。",
+        "operationId": "search_lyric",
+        "parameters": [
+          {
+            "description": "要匹配的歌词片段，默认空字符串。",
+            "in": "query",
+            "name": "keyword",
+            "required": false,
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "description": "每页结果数，省略或传入 `0` 时使用 `30`。",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 18446744073709551615,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "跳过的结果数，默认 `0`。",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 18446744073709551615,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Invalid local parameters",
+                    "value": {
+                      "code": 400,
+                      "msg": "unknown parameter \"unknown\""
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Method not allowed",
+                    "value": {
+                      "code": 405,
+                      "msg": "method not allowed"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "该路由不支持此 HTTP 方法"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Upstream error",
+                    "value": {
+                      "code": 502,
+                      "msg": "upstream returned no JSON"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "上游传输失败，或响应不是合法 JSON"
+          }
+        },
+        "summary": "按歌词搜索歌曲",
+        "tags": [
+          "search"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "anonymous",
+          "envelope": "weapi",
+          "kind": "json",
+          "method": "POST",
+          "path": "/api/search/resource/lyric",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
+    "/search/multimatch": {
+      "get": {
+        "description": "获取与关键词匹配的多种资源。",
+        "operationId": "search_multimatch",
+        "parameters": [
+          {
+            "description": "搜索关键词，默认空字符串。",
+            "in": "query",
+            "name": "keyword",
+            "required": false,
+            "schema": {
+              "default": "",
+              "type": "string",
+              "x-ncm-name": "s"
+            }
+          },
+          {
+            "description": "搜索类型，省略或传入 `0` 时使用 `1`。",
+            "in": "query",
+            "name": "search_type",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 18446744073709551615,
+              "minimum": 0,
+              "type": "integer",
+              "x-ncm-name": "type"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Invalid local parameters",
+                    "value": {
+                      "code": 400,
+                      "msg": "unknown parameter \"unknown\""
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Method not allowed",
+                    "value": {
+                      "code": 405,
+                      "msg": "method not allowed"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "该路由不支持此 HTTP 方法"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Upstream error",
+                    "value": {
+                      "code": 502,
+                      "msg": "upstream returned no JSON"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "上游传输失败，或响应不是合法 JSON"
+          }
+        },
+        "summary": "搜索多重匹配",
+        "tags": [
+          "search"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "anonymous",
+          "envelope": "weapi",
+          "kind": "json",
+          "method": "POST",
+          "path": "/api/search/suggest/multimatch",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
+    "/search/song/list/page": {
+      "get": {
+        "description": "分页搜索单曲。`resources` 数组包含歌曲信息和高亮词 `hlWords`，`hasMore` 表示是否还有下一页。",
+        "operationId": "search_song_list_page",
+        "parameters": [
+          {
+            "description": "搜索关键词，默认空字符串。",
+            "in": "query",
+            "name": "keyword",
+            "required": false,
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          },
+          {
+            "description": "每页结果数，省略或传入 `0` 时使用 `30`。",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 18446744073709551615,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "跳过的结果数，默认 `0`。",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 18446744073709551615,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "搜索场景，省略或传入空字符串时使用 `normal`。",
+            "in": "query",
+            "name": "scene",
+            "required": false,
+            "schema": {
+              "default": "normal",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Invalid local parameters",
+                    "value": {
+                      "code": 400,
+                      "msg": "unknown parameter \"unknown\""
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Method not allowed",
+                    "value": {
+                      "code": 405,
+                      "msg": "method not allowed"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "该路由不支持此 HTTP 方法"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Upstream error",
+                    "value": {
+                      "code": 502,
+                      "msg": "upstream returned no JSON"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "上游传输失败，或响应不是合法 JSON"
+          }
+        },
+        "summary": "分页搜索单曲",
+        "tags": [
+          "search"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "anonymous",
+          "envelope": "weapi",
+          "kind": "json",
+          "method": "POST",
+          "path": "/api/search/song/list/page",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
+    "/search/suggest": {
+      "get": {
+        "description": "获取旧版搜索建议，可包含单曲、歌手和歌单。对应 api-enhanced 的 `/search/suggest` 默认分支。",
+        "operationId": "search_suggest",
+        "parameters": [
+          {
+            "description": "搜索框中已输入的内容，默认空字符串。",
+            "in": "query",
+            "name": "keyword",
+            "required": false,
+            "schema": {
+              "default": "",
+              "type": "string",
+              "x-ncm-name": "s"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Invalid local parameters",
+                    "value": {
+                      "code": 400,
+                      "msg": "unknown parameter \"unknown\""
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Method not allowed",
+                    "value": {
+                      "code": 405,
+                      "msg": "method not allowed"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "该路由不支持此 HTTP 方法"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Upstream error",
+                    "value": {
+                      "code": 502,
+                      "msg": "upstream returned no JSON"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "上游传输失败，或响应不是合法 JSON"
+          }
+        },
+        "summary": "获取旧版搜索建议",
+        "tags": [
+          "search"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "anonymous",
+          "envelope": "weapi",
+          "kind": "json",
+          "method": "POST",
+          "path": "/api/search/suggest/web",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
+    "/search/suggest/legacy/mobile": {
+      "get": {
+        "description": "获取旧版移动端搜索建议，对应 api-enhanced 的 `/search/suggest?type=mobile`。本项目的本地路由为 `/search/suggest/legacy/mobile`。",
+        "operationId": "search_suggest_legacy_mobile",
+        "parameters": [
+          {
+            "description": "搜索框中已输入的内容，默认空字符串。",
+            "in": "query",
+            "name": "keyword",
+            "required": false,
+            "schema": {
+              "default": "",
+              "type": "string",
+              "x-ncm-name": "s"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Invalid local parameters",
+                    "value": {
+                      "code": 400,
+                      "msg": "unknown parameter \"unknown\""
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Method not allowed",
+                    "value": {
+                      "code": 405,
+                      "msg": "method not allowed"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "该路由不支持此 HTTP 方法"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Upstream error",
+                    "value": {
+                      "code": 502,
+                      "msg": "upstream returned no JSON"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "上游传输失败，或响应不是合法 JSON"
+          }
+        },
+        "summary": "获取旧版移动端搜索建议",
+        "tags": [
+          "search"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "anonymous",
+          "envelope": "weapi",
+          "kind": "json",
+          "method": "POST",
+          "path": "/api/search/suggest/keyword",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
+    "/search/suggest/mobile": {
+      "get": {
+        "description": "获取移动端搜索框的联想结果，可包含歌曲卡片、联想词和高亮位置。",
+        "operationId": "search_suggest_mobile",
+        "parameters": [
+          {
+            "description": "搜索框中已输入的内容，默认空字符串。",
+            "in": "query",
+            "name": "keyword",
+            "required": false,
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Invalid local parameters",
+                    "value": {
+                      "code": 400,
+                      "msg": "unknown parameter \"unknown\""
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Method not allowed",
+                    "value": {
+                      "code": 405,
+                      "msg": "method not allowed"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "该路由不支持此 HTTP 方法"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Upstream error",
+                    "value": {
+                      "code": 502,
+                      "msg": "upstream returned no JSON"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "上游传输失败，或响应不是合法 JSON"
+          }
+        },
+        "summary": "获取移动端搜索建议",
+        "tags": [
+          "search"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "anonymous",
+          "envelope": "weapi",
+          "kind": "json",
+          "method": "POST",
+          "path": "/api/search/suggest/keyword/get",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
+    "/search/suggest/pc": {
+      "get": {
+        "description": "获取桌面端搜索框的关键词建议。",
+        "operationId": "search_suggest_pc",
+        "parameters": [
+          {
+            "description": "搜索框中已输入的内容，默认空字符串。",
+            "in": "query",
+            "name": "keyword",
+            "required": false,
+            "schema": {
+              "default": "",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Invalid local parameters",
+                    "value": {
+                      "code": 400,
+                      "msg": "unknown parameter \"unknown\""
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Method not allowed",
+                    "value": {
+                      "code": 405,
+                      "msg": "method not allowed"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "该路由不支持此 HTTP 方法"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Upstream error",
+                    "value": {
+                      "code": 502,
+                      "msg": "upstream returned no JSON"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "上游传输失败，或响应不是合法 JSON"
+          }
+        },
+        "summary": "获取桌面端搜索建议",
+        "tags": [
+          "search"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "anonymous",
+          "envelope": "eapi",
+          "kind": "json",
+          "method": "POST",
+          "path": "/api/search/pc/suggest/keyword/get",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
+    "/search/voice": {
+      "get": {
+        "description": "搜索声音，对应 api-enhanced 的 `/search?type=2000`。本项目通过独立入口 `search.voice()` 与本地路由 `/search/voice` 提供该查询。",
+        "operationId": "search_voice",
+        "parameters": [
+          {
+            "description": "声音搜索关键词。",
+            "in": "query",
+            "name": "keyword",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "每页结果数，省略或传入 `0` 时使用 `30`。",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 18446744073709551615,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "跳过的结果数，默认 `0`。",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 18446744073709551615,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Invalid local parameters",
+                    "value": {
+                      "code": 400,
+                      "msg": "missing required parameter \"keyword\""
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Method not allowed",
+                    "value": {
+                      "code": 405,
+                      "msg": "method not allowed"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "该路由不支持此 HTTP 方法"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Upstream error",
+                    "value": {
+                      "code": 502,
+                      "msg": "upstream returned no JSON"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "上游传输失败，或响应不是合法 JSON"
+          }
+        },
+        "summary": "搜索声音",
+        "tags": [
+          "search"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "anonymous",
+          "envelope": "eapi",
+          "kind": "json",
+          "method": "POST",
+          "path": "/api/search/voice/get",
           "platforms": [
             "pc"
           ]
@@ -2697,6 +5447,154 @@
           "kind": "json",
           "method": "POST",
           "path": "/api/user/level",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
+    "/user/record": {
+      "get": {
+        "description": "查询用户的听歌排行。全部时间的记录位于 `allData`，最近一周的记录位于 `weekData`。",
+        "operationId": "user_record",
+        "parameters": [
+          {
+            "description": "要查询的用户 ID。",
+            "in": "query",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "maximum": 18446744073709551615,
+              "minimum": 0,
+              "type": "integer",
+              "x-ncm-name": "uid"
+            }
+          },
+          {
+            "description": "统计范围，默认 `0`（全部时间），`1` 为最近一周。",
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "default": "0",
+              "enum": [
+                "0",
+                "1"
+              ],
+              "type": "string",
+              "x-ncm-name": "type"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Invalid local parameters",
+                    "value": {
+                      "code": 400,
+                      "msg": "missing required parameter \"user_id\""
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Method not allowed",
+                    "value": {
+                      "code": 405,
+                      "msg": "method not allowed"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "该路由不支持此 HTTP 方法"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Upstream error",
+                    "value": {
+                      "code": 502,
+                      "msg": "upstream returned no JSON"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "上游传输失败，或响应不是合法 JSON"
+          }
+        },
+        "summary": "获取用户听歌排行",
+        "tags": [
+          "user"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "authenticated",
+          "envelope": "weapi",
+          "kind": "json",
+          "method": "POST",
+          "path": "/api/v1/play/record",
           "platforms": [
             "pc"
           ]

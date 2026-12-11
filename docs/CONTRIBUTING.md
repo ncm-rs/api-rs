@@ -40,7 +40,9 @@ builder 的 `execute` 保留上游业务码，调用方按所需结果选择下�
 
 首次使用内置 xeapi 信封时，core 先完成握手，再发送业务请求。收到响应后，core 在共享会话锁内校验身份、合并 `Set-Cookie`，然后把当前会话交给完成回调。flow 根据本次注册响应选择并保存 `MUSIC_A`。共享会话被替换或身份已切换时，core 返回 `Error::SessionChanged`。此前已经发出的写操作可能已在上游完成。
 
-`ncm-api` 默认开启全部 `api-*` 和 `reqwest-transport`。`ncm-flows` 只依赖所用的 `api-register` 和 `api-song`，其默认 feature 单独开启 HTTPS transport。需要由宿主提供 transport 时，对直接依赖的 `ncm-core`、`ncm-api`、`ncm-flows` 关闭默认 feature，按需开启 API 分类，使用 `Client::builder().transport(...)` 配置 core。Cargo 会合并同一依赖的 features。
+`ncm-api` 默认开启全部 `api-*` 和 `reqwest-transport`。`ncm-flows` 依赖打卡、注册和下载流程用到的 `api-playback`、`api-register` 和 `api-song`，其默认 feature 单独开启 HTTPS transport。需要由宿主提供 transport 时，对直接依赖的 `ncm-core`、`ncm-api`、`ncm-flows` 关闭默认 feature，按需开启 API 分类，使用 `Client::builder().transport(...)` 配置 core。Cargo 会合并同一依赖的 features。
+
+使用 `ncbl` 信封的 API 分类会自动启用 `ncm-core/ncbl` 并传递到 `ncm-crypto/ncbl`，当前为 `api-playback`。该 feature 引入 ChaCha20 和原生 zstd；在 `ncm-api` 关闭默认 feature 后，单独启用 `api-search` 或 `api-song` 可以省去这两个依赖。直接使用 `ncm-core` 或 `ncm-crypto` 时，`ncbl` 默认开启。
 
 ## 修改约定
 
@@ -72,6 +74,8 @@ git diff --check
 与 api-enhanced 的差分测试使用仓库内的固定样本。修改兼容行为时，运行
 `cargo test --locked -p ncm-api --test api_enhanced`。需要重录样本时，向
 `node tests/record_api_enhanced.mjs <上游仓库路径>` 提供含脚本指定提交的本地克隆。
+NCBL 上传的样本使用 Node 内置的 `zlib.zstdCompressSync`。单帧和多帧加密向量可由同一克隆执行
+`node tests/record_ncbl.mjs <上游仓库路径>` 重录。录制使用固定的测试凭证、时钟和随机输入。
 
 真实上游示例（需要网络；`460 cheating` 表示出口 IP 被上游风控）：
 

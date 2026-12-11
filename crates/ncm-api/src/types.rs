@@ -105,6 +105,34 @@ impl Level {
         }
     }
 }
+/// 听歌排行的统计范围。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ListeningPeriod {
+    /// 全部时间
+    AllTime,
+    /// 最近一周
+    Week,
+}
+impl Default for ListeningPeriod {
+    fn default() -> Self {
+        Self::AllTime
+    }
+}
+impl ListeningPeriod {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::AllTime => "0",
+            Self::Week => "1",
+        }
+    }
+    pub fn from_wire(value: &str) -> Option<Self> {
+        match value {
+            "0" => Some(Self::AllTime),
+            "1" => Some(Self::Week),
+            _ => None,
+        }
+    }
+}
 /// 搜索类型。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SearchType {

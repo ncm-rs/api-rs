@@ -12,11 +12,11 @@ pub struct SearchGetParams {
 
     NCM 参数名: `s`*/
     pub keyword: String,
-    /** 搜索类型
+    /** 搜索资源类型，单曲传 `SearchType::Song`。
 
     NCM 参数名: `type`*/
     pub search_type: SearchType,
-    /// 每页结果数，默认 `30`。
+    /// 每页结果数，省略或传入 `0` 时使用 `30`。
     pub limit: Option<u64>,
     /// 跳过的结果数，默认 `0`。
     pub offset: Option<u64>,
@@ -37,10 +37,10 @@ impl RequestParams for SearchGetParams {
             );
         }
         match &self.limit {
-            Some(value) => {
+            Some(value) if *value != 0 => {
                 params.insert("limit".to_string(), serde_json::Value::from(*value));
             }
-            None => {
+            _ => {
                 params.insert("limit".to_string(), serde_json::Value::from(30u64));
             }
         }
@@ -55,7 +55,7 @@ impl RequestParams for SearchGetParams {
         Ok(params)
     }
 }
-/// 搜索单曲/专辑/歌手/歌单等。
+/// 按资源类型搜索单曲、专辑、歌手、歌单、用户、MV、歌词、电台、视频或综合结果。声音搜索使用 `search.voice()`。
 #[derive(Clone)]
 pub struct SearchGet<const KEYWORD_SET: bool = false, const SEARCH_TYPE_SET: bool = false> {
     client: ClientHandle,
@@ -80,7 +80,7 @@ impl<const KEYWORD_SET: bool, const SEARCH_TYPE_SET: bool> SearchGet<KEYWORD_SET
     pub fn params(&self) -> &SearchGetParams {
         &self.params
     }
-    /// 每页结果数，默认 `30`。 （可选）
+    /// 每页结果数，省略或传入 `0` 时使用 `30`。 （可选）
     pub fn limit(mut self, value: u64) -> Self {
         self.params.limit = Some(value);
         self
@@ -110,7 +110,7 @@ impl<const SEARCH_TYPE_SET: bool> SearchGet<false, SEARCH_TYPE_SET> {
     }
 }
 impl<const KEYWORD_SET: bool> SearchGet<KEYWORD_SET, false> {
-    /// 搜索类型
+    /// 搜索资源类型，单曲传 `SearchType::Song`。
     pub fn search_type(mut self, value: SearchType) -> SearchGet<KEYWORD_SET, true> {
         self.params.search_type = value;
         let Self {

@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use bytes::Bytes;
@@ -6,8 +7,13 @@ use ncm_crypto::{XeapiSealInput, eapi_seal, weapi_seal_with_key, xeapi_seal};
 
 use crate::error::Error;
 use crate::session::Session;
-use crate::types::{CallSpec, Clock, EnvelopeId, Profile, Rng};
-use crate::util::{encode_form, urlencode};
+use crate::types::{CallSpec, Clock, EnvelopeId, OSX_EAPI_USER_AGENT, Platform, Profile, Rng};
+use crate::util::{encode_form, encode_uri_component, urlencode};
+
+#[cfg(feature = "ncbl")]
+mod ncbl;
+#[cfg(feature = "ncbl")]
+pub use ncbl::NcblEnvelope;
 
 /// Everything an envelope may read while sealing or opening one request.
 pub struct CallContext<'a> {
@@ -22,6 +28,7 @@ pub struct CallContext<'a> {
 #[derive(Debug, Clone)]
 pub struct DecodedBody {
     pub status: http::StatusCode,
+    /// Original HTTP headers, including the encoding and length of the wire body.
     pub headers: HeaderMap,
     pub body: Bytes,
 }
@@ -63,6 +70,8 @@ pub fn builtin(id: EnvelopeId) -> Arc<dyn Envelope> {
         EnvelopeId::Weapi => Arc::new(WeapiEnvelope),
         EnvelopeId::Eapi => Arc::new(EapiEnvelope),
         EnvelopeId::Xeapi => Arc::new(XeapiEnvelope),
+        #[cfg(feature = "ncbl")]
+        EnvelopeId::Ncbl => Arc::new(NcblEnvelope),
     }
 }
 
@@ -77,6 +86,7 @@ pub fn resolve(spec: &CallSpec, profile: &Profile) -> Arc<dyn Envelope> {
 // region: Shared helpers
 
 fn endpoint(host: &str, prefix: &str, path: &str) -> String {
+    let host = host.trim_end_matches('/');
     let suffix = path
         .strip_prefix("/api/")
         .or_else(|| path.strip_prefix('/'))
@@ -180,7 +190,7 @@ impl Envelope for PlainEnvelope {
             http::header::CONTENT_TYPE,
             HeaderValue::from_static("application/x-www-form-urlencoded;charset=utf-8"),
         );
-        let url = format!("{}{}", ctx.profile.plain_host, spec.path);
+        let url = endpoint(spec.host.resolve(ctx.profile, self.id()), "", &spec.path);
         request(spec.method.clone(), url, headers, encode_form(&spec.params))
     }
 
@@ -237,7 +247,11 @@ impl Envelope for WeapiEnvelope {
             http::header::REFERER,
             HeaderValue::from_static("https://music.163.com"),
         );
-        let url = endpoint(&ctx.profile.weapi_host, "weapi", &spec.path);
+        let url = endpoint(
+            spec.host.resolve(ctx.profile, self.id()),
+            "weapi",
+            &spec.path,
+        );
         request(spec.method.clone(), url, headers, body)
     }
 
@@ -258,35 +272,78 @@ impl Envelope for WeapiEnvelope {
 pub struct EapiEnvelope;
 
 impl EapiEnvelope {
-    fn header_json(&self, ctx: &CallContext<'_>) -> serde_json::Value {
+    fn header_fields(&self, ctx: &CallContext<'_>) -> BTreeMap<&'static str, String> {
         let session = ctx.session;
         let now = ctx.clock.now_ms();
-        let request_id = format!("{now}_{:04}", now % 10_000);
-        let mut header = serde_json::Map::new();
-        header.insert("osver".into(), ctx.profile.osver.into());
-        header.insert("deviceId".into(), session.device_id.clone().into());
-        header.insert("os".into(), ctx.profile.os.into());
-        header.insert("appver".into(), ctx.profile.appver.into());
-        header.insert("versioncode".into(), "140".into());
-        header.insert("mobilename".into(), "".into());
-        header.insert("buildver".into(), (now / 1000).to_string().into());
-        header.insert("resolution".into(), "1920x1080".into());
-        header.insert(
-            "__csrf".into(),
-            session.csrf_at(now).unwrap_or_default().into(),
-        );
-        header.insert("channel".into(), ctx.profile.channel.into());
-        header.insert("requestId".into(), request_id.into());
+        let profile = ctx.profile;
+        // An imported session represents a cookie object. The macOS client supplies
+        // defaults only for fields missing from that object.
+        let imported = |key: &str| {
+            if profile.platform == Platform::Osx {
+                session.cookie_at(key, now)
+            } else {
+                None
+            }
+        };
+        let os = imported("os").unwrap_or(profile.os);
+        let (osver, appver, channel) = if os == profile.os {
+            (profile.osver, profile.appver, profile.channel)
+        } else {
+            match os {
+                "android" => ("14", "8.20.20.231215173437", "xiaomi"),
+                "linux" => ("Deepin 20.9", "1.2.1.0428", "netease"),
+                "iphone" => ("16.2", "9.0.90", "distribution"),
+                "osx" => ("15.5", "3.1.10.5100", "netease"),
+                _ => (
+                    "Microsoft-Windows-10-Professional-build-19045-64bit",
+                    "3.1.17.204416",
+                    "netease",
+                ),
+            }
+        };
+        let mut header = BTreeMap::from([
+            ("osver", imported("osver").unwrap_or(osver).to_owned()),
+            (
+                "deviceId",
+                imported("deviceId")
+                    .unwrap_or(&session.device_id)
+                    .to_owned(),
+            ),
+            ("os", os.to_owned()),
+            ("appver", imported("appver").unwrap_or(appver).to_owned()),
+            (
+                "versioncode",
+                imported("versioncode").unwrap_or("140").to_owned(),
+            ),
+            (
+                "mobilename",
+                imported("mobilename").unwrap_or("").to_owned(),
+            ),
+            (
+                "buildver",
+                imported("buildver").map_or_else(|| (now / 1000).to_string(), str::to_owned),
+            ),
+            (
+                "resolution",
+                imported("resolution").unwrap_or("1920x1080").to_owned(),
+            ),
+            (
+                "__csrf",
+                session.csrf_at(now).unwrap_or_default().to_owned(),
+            ),
+            ("channel", imported("channel").unwrap_or(channel).to_owned()),
+            ("requestId", format!("{now}_{:04}", now % 10_000)),
+        ]);
         if let Some(v) = session.cookie_at("MUSIC_U", now) {
-            header.insert("MUSIC_U".into(), v.into());
+            header.insert("MUSIC_U", v.into());
         }
         if let Some(v) = session.cookie_at("MUSIC_A", now) {
-            header.insert("MUSIC_A".into(), v.into());
+            header.insert("MUSIC_A", v.into());
         }
         if let Some(v) = session.nmtid_at(now) {
-            header.insert("NMTID".into(), v.into());
+            header.insert("NMTID", v.into());
         }
-        serde_json::Value::Object(header)
+        header
     }
 }
 
@@ -296,8 +353,34 @@ impl Envelope for EapiEnvelope {
     }
 
     fn seal(&self, spec: &CallSpec, ctx: &CallContext<'_>) -> Result<Request<Bytes>, Error> {
+        let header = self.header_fields(ctx);
+        let mut headers = if ctx.profile.platform == Platform::Osx {
+            let mut headers = HeaderMap::new();
+            let cookie = header
+                .iter()
+                .map(|(name, value)| format!("{name}={}", encode_uri_component(value)))
+                .collect::<Vec<_>>()
+                .join("; ");
+            let user_agent =
+                if header["os"] != "osx" && ctx.profile.user_agent == OSX_EAPI_USER_AGENT {
+                    "NeteaseMusic 9.0.90/5038 (iPhone; iOS 16.2; zh_CN)"
+                } else {
+                    ctx.profile.user_agent
+                };
+            headers.insert(
+                http::header::COOKIE,
+                HeaderValue::from_str(&cookie).map_err(http::Error::from)?,
+            );
+            headers.insert(
+                http::header::USER_AGENT,
+                HeaderValue::from_str(user_agent).map_err(http::Error::from)?,
+            );
+            headers
+        } else {
+            base_headers(ctx)
+        };
         let mut data = serde_json::Map::new();
-        data.insert("header".into(), self.header_json(ctx));
+        data.insert("header".into(), serde_json::to_value(header)?);
         data.extend(
             spec.params
                 .iter()
@@ -306,12 +389,15 @@ impl Envelope for EapiEnvelope {
         let json = serde_json::to_string(&data)?;
         let params = eapi_seal(&spec.path, &json)?;
 
-        let mut headers = base_headers(ctx);
         headers.insert(
             http::header::CONTENT_TYPE,
             HeaderValue::from_static("application/x-www-form-urlencoded;charset=utf-8"),
         );
-        let url = endpoint(&ctx.profile.eapi_host, "eapi", &spec.path);
+        let url = endpoint(
+            spec.host.resolve(ctx.profile, self.id()),
+            "eapi",
+            &spec.path,
+        );
         request(
             spec.method.clone(),
             url,
@@ -417,7 +503,11 @@ impl Envelope for XeapiEnvelope {
             );
         }
 
-        let url = endpoint(&ctx.profile.xeapi_host, "xeapi", &spec.path);
+        let url = endpoint(
+            spec.host.resolve(ctx.profile, self.id()),
+            "xeapi",
+            &spec.path,
+        );
         request(spec.method.clone(), url, headers, body)
     }
 

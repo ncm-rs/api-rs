@@ -97,6 +97,8 @@ pub struct Api {
     pub category: Option<String>,
     #[serde(default)]
     pub platforms: Vec<String>,
+    #[serde(default)]
+    pub host: Option<Host>,
     pub envelope: String,
     #[serde(default)]
     pub auth: Option<String>,
@@ -116,6 +118,8 @@ pub struct Api {
     #[serde(default)]
     pub param: Vec<Param>,
     #[serde(default)]
+    pub fixed_params: BTreeMap<String, Value>,
+    #[serde(default)]
     pub response: Option<Response>,
     /// Examples extracted from `<details>` blocks whose summary mentions
     /// `Example` or `示例`.
@@ -132,6 +136,13 @@ pub struct Example {
     pub value: Value,
 }
 
+#[derive(Debug, Clone, Copy, serde::Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Host {
+    ClientLog,
+    ClientLog3,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Param {
@@ -142,6 +153,8 @@ pub struct Param {
     pub wire: Option<String>,
     #[serde(default)]
     pub wire_type: WireType,
+    #[serde(default)]
+    pub prefix_by: Option<PrefixBy>,
     pub ty: String,
     /// Wire encoding, including the item key for `json_object_array:<key>`.
     #[serde(default)]
@@ -152,7 +165,48 @@ pub struct Param {
     #[serde(default)]
     pub default: Option<Value>,
     #[serde(default)]
+    pub default_on_falsy: bool,
+    #[serde(default)]
+    pub trim_nonempty: bool,
+    #[serde(default)]
     pub doc: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PrefixBy {
+    pub selector: String,
+    pub prefixes: Vec<String>,
+}
+
+impl PrefixBy {
+    fn validate(&self, api: &Api, target: &Param, ty: &Ty) -> Result<(), String> {
+        if !target.required || *ty != Ty::U64 || target.wire_type != WireType::String {
+            return Err("prefix_by requires a required u64 ID encoded as a string".into());
+        }
+        if self.prefixes.is_empty() {
+            return Err("prefix_by requires a nonempty prefix table".into());
+        }
+        let selector = api
+            .param
+            .iter()
+            .find(|param| param.name == self.selector)
+            .ok_or_else(|| format!("unknown prefix_by selector {:?}", self.selector))?;
+        if !selector.required || Ty::parse(&selector.ty)? != Ty::U64 || selector.prefix_by.is_some()
+        {
+            return Err(format!(
+                "prefix_by selector {:?} must be a separate required u64 input",
+                self.selector
+            ));
+        }
+        if selector.wire.is_some() || selector.wire_type != WireType::String {
+            return Err(format!(
+                "prefix_by selector {:?} has no wire field",
+                self.selector
+            ));
+        }
+        Ok(())
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
@@ -236,6 +290,26 @@ impl Param {
         if self.required && self.default.is_some() {
             return Err("only optional parameters can have a default".into());
         }
+        if self.trim_nonempty
+            && !(self.required
+                && *ty == Ty::String
+                && *encoding == Encoding::Scalar
+                && self.wire_type == WireType::String)
+        {
+            return Err("trim_nonempty requires a required string scalar on the wire".into());
+        }
+        if self.default_on_falsy {
+            if self.default.is_none() {
+                return Err("default_on_falsy requires a default".into());
+            }
+            if !matches!(ty, Ty::U64 | Ty::String)
+                && !matches!((ty, self.wire_type), (Ty::Enum(_), WireType::Integer))
+            {
+                return Err(
+                    "default_on_falsy requires a number, string or integer-wire enum".into(),
+                );
+            }
+        }
         let default = self.input_default(ty, encoding)?;
         if let Some(def) = def {
             for variant in &def.variants {
@@ -262,6 +336,17 @@ impl Param {
 }
 
 impl Api {
+    /// Largest selector value accepted by every prefix table that reads this input.
+    pub fn prefix_selector_max(&self, name: &str) -> Option<usize> {
+        self.param
+            .iter()
+            .filter_map(|param| param.prefix_by.as_ref())
+            .filter(|rule| rule.selector == name)
+            .map(|rule| rule.prefixes.len())
+            .min()?
+            .checked_sub(1)
+    }
+
     pub fn category(&self) -> &str {
         self.category
             .as_deref()
@@ -516,12 +601,29 @@ impl Spec {
                 return Err(format!("{}: platforms must not be empty", api.id));
             }
             for platform in &api.platforms {
-                if !["pc", "android", "web"].contains(&platform.as_str()) {
+                if !["pc", "android", "web", "osx"].contains(&platform.as_str()) {
                     return Err(format!("{}: unknown platform {platform}", api.id));
                 }
             }
             let mut seen = std::collections::BTreeSet::new();
+            let mut wire_names = std::collections::BTreeSet::new();
+            for (name, value) in &api.fixed_params {
+                if name.trim().is_empty() {
+                    return Err(format!("{}: empty fixed parameter name", api.id));
+                }
+                if !(value.is_i64() || value.is_u64() || value.is_string() || value.is_boolean()) {
+                    return Err(format!(
+                        "{}: fixed parameter {name} must be an integer, string or boolean",
+                        api.id
+                    ));
+                }
+                wire_names.insert(name.clone());
+            }
             for (param, encoding, ty) in api.typed_params()? {
+                if let Some(rule) = &param.prefix_by {
+                    rule.validate(api, &param, &ty)
+                        .map_err(|error| format!("{}: param {}: {error}", api.id, param.name))?;
+                }
                 let def = match &ty {
                     Ty::Enum(name) => Some(
                         self.enums
@@ -544,6 +646,15 @@ impl Spec {
                     return Err(format!(
                         "{}: duplicate param name after snake_case: {rust_name}",
                         api.id
+                    ));
+                }
+                if api.prefix_selector_max(&param.name).is_none()
+                    && !wire_names.insert(param.wire_name().to_owned())
+                {
+                    return Err(format!(
+                        "{}: duplicate wire parameter {:?}",
+                        api.id,
+                        param.wire_name()
                     ));
                 }
             }
@@ -662,6 +773,143 @@ pub fn to_pascal(input: &str) -> String {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn prefixed_ids_require_a_valid_selector_and_a_nonempty_table() {
+        let mut api: Api = toml::from_str(
+            r#"
+id = "comment.add"
+path = "/api/resource/comments/add"
+envelope = "xeapi"
+platforms = ["android"]
+[[param]]
+name = "kind"
+ty = "u64"
+required = true
+[[param]]
+name = "id"
+ty = "u64"
+required = true
+[param.prefix_by]
+selector = "kind"
+prefixes = ["first_", "second_"]
+"#,
+        )
+        .unwrap();
+        let target = api.param[1].clone();
+        let mut rule = target.prefix_by.clone().unwrap();
+        rule.validate(&api, &target, &Ty::U64).unwrap();
+        assert_eq!(api.prefix_selector_max("kind"), Some(1));
+        assert!(rule.validate(&api, &target, &Ty::String).is_err());
+        api.param[0].required = false;
+        assert!(rule.validate(&api, &target, &Ty::U64).is_err());
+        api.param[0].required = true;
+        api.param[0].ty = "string".into();
+        assert!(rule.validate(&api, &target, &Ty::U64).is_err());
+        api.param[0].ty = "u64".into();
+        for invalid in ["missing", "id"] {
+            rule.selector = invalid.into();
+            assert!(rule.validate(&api, &target, &Ty::U64).is_err());
+        }
+        rule.selector = "kind".into();
+        rule.prefixes.clear();
+        assert!(rule.validate(&api, &target, &Ty::U64).is_err());
+    }
+
+    #[test]
+    fn fixed_wire_parameters_require_unique_names_and_scalar_values() {
+        let api = toml::from_str(
+            r#"
+id = "search.example"
+path = "/api/search/example"
+envelope = "eapi"
+platforms = ["pc"]
+[fixed_params]
+type = -1
+[[param]]
+name = "search_type"
+ty = "u64"
+wire = "type"
+"#,
+        )
+        .unwrap();
+        let mut spec = Spec {
+            api: vec![api],
+            enums: BTreeMap::new(),
+            model: vec![],
+        };
+        assert_eq!(
+            spec.validate().unwrap_err(),
+            "search.example: duplicate wire parameter \"type\""
+        );
+        spec.api[0].param[0].wire = None;
+        spec.validate().unwrap();
+        for invalid in [json!([]), json!({"id": 1}), json!(1.5), Value::Null] {
+            spec.api[0].fixed_params.insert("type".to_owned(), invalid);
+            assert!(
+                spec.validate()
+                    .unwrap_err()
+                    .contains("fixed parameter type must be an integer, string or boolean")
+            );
+        }
+        spec.api[0].fixed_params.clear();
+        spec.api[0].fixed_params.insert(String::new(), json!(true));
+        assert_eq!(
+            spec.validate().unwrap_err(),
+            "search.example: empty fixed parameter name"
+        );
+    }
+
+    #[test]
+    fn trimming_requires_a_required_string_parameter_encoded_as_a_scalar() {
+        for (ty, wire, required, valid) in [
+            ("string", "string", true, true),
+            ("string", "string", false, false),
+            ("u64", "string", true, false),
+            ("string_list", "string", true, false),
+            ("string", "integer", true, false),
+        ] {
+            let input = format!(
+                "name = 'p'\nty = '{ty}'\nwire_type = '{wire}'\nrequired = {required}\ntrim_nonempty = true"
+            );
+            let param: Param = toml::from_str(&input).unwrap();
+            let ty = Ty::parse(&param.ty).unwrap();
+            let encoding = Encoding::parse(None, &ty).unwrap();
+            assert_eq!(
+                param.validate_wire(&ty, &encoding, None).is_ok(),
+                valid,
+                "{input}"
+            );
+        }
+    }
+
+    #[test]
+    fn falsy_defaults_require_an_optional_number_string_or_integer_wire_enum() {
+        for (ty, wire, default, valid) in [
+            ("u64", "integer", "default = 2", true),
+            ("u64", "string", "default = '2'", true),
+            ("string", "string", "default = 'normal'", true),
+            ("enum:Kind", "integer", "default = 1", true),
+            ("u64", "integer", "", false),
+            ("u64", "integer", "required = true\ndefault = 2", false),
+            ("bool", "boolean", "default = true", false),
+            ("enum:Kind", "string", "default = '1'", false),
+            ("json", "json", "default = 0", false),
+            ("string_list", "string", "default = 'a,b'", false),
+        ] {
+            let input = format!(
+                "name = 'p'\nty = '{ty}'\nwire_type = '{wire}'\ndefault_on_falsy = true\n{default}"
+            );
+            let param: Param = toml::from_str(&input).unwrap();
+            let ty = Ty::parse(&param.ty).unwrap();
+            let encoding = Encoding::parse(None, &ty).unwrap();
+            assert_eq!(
+                param.validate_wire(&ty, &encoding, None).is_ok(),
+                valid,
+                "{input}"
+            );
+        }
+    }
 
     #[test]
     fn native_wire_types_require_matching_setter_types_and_defaults() {

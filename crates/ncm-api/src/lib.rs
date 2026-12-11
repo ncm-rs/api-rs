@@ -46,6 +46,46 @@ impl Client {
     pub fn comment_add(&self) -> generated::comment_add::CommentAdd {
         generated::comment_add::CommentAdd::new(self.handle())
     }
+    /// 获取指定评论区输入框的默认提示文案。
+    #[cfg(feature = "api-comment")]
+    pub fn comment_default_text(&self) -> generated::comment_default_text::CommentDefaultText {
+        generated::comment_default_text::CommentDefaultText::new(self.handle())
+    }
+    /// 获取当天热评墙广场的配置信息。
+    #[cfg(feature = "api-comment")]
+    pub fn comment_hotwall_square_info(
+        &self,
+    ) -> generated::comment_hotwall_square_info::CommentHotwallSquareInfo {
+        generated::comment_hotwall_square_info::CommentHotwallSquareInfo::new(self.handle())
+    }
+    /// 查询当前登录账号的设备列表。
+    #[cfg(feature = "api-device")]
+    pub fn device_list(&self) -> generated::device_list::DeviceList {
+        generated::device_list::DeviceList::new(self.handle())
+    }
+    /** 更新当前设备在登录账号设备列表中的显示名称。首尾空白按 JavaScript 的 `trim()` 规则去除。去除后为空时，请求在本地返回 `Error::Build`，FFI 对应 `FfiError.Client`。
+    成功响应仅含 `{"code":200}` 时，Rust 的 `into_optional_result()` 返回 `Ok(None)`，FFI 返回 JSON 文本 `null`。*/
+    #[cfg(feature = "api-device")]
+    pub fn device_info_center_upload(
+        &self,
+    ) -> generated::device_info_center_upload::DeviceInfoCenterUpload {
+        generated::device_info_center_upload::DeviceInfoCenterUpload::new(self.handle())
+    }
+    /// 向客户端日志服务提交一次播放事件请求。两步听歌打卡使用 `ncm_flows::playback::scrobble`，由调用方传入实际播放的歌曲、来源和播放时长（秒）。上游通用 `/weblog` 模块默认使用另一套信封和域名。
+    #[cfg(feature = "api-playback")]
+    pub fn playback_weblog(&self) -> generated::playback_weblog::PlaybackWeblog {
+        generated::playback_weblog::PlaybackWeblog::new(self.handle())
+    }
+    /// 查询当前登录账户的最近播放歌曲。
+    #[cfg(feature = "api-playback")]
+    pub fn playback_recent_songs(&self) -> generated::playback_recent_songs::PlaybackRecentSongs {
+        generated::playback_recent_songs::PlaybackRecentSongs::new(self.handle())
+    }
+    /// 上传一份 NCBL v3 日志。听歌打卡使用 `ncm_flows::playback::scrobble_v1`，由 flow 从登录会话派生元数据，依次提交 PLV 和 PLD，并核对每个文件的 `successfiles` 回执。
+    #[cfg(feature = "api-playback")]
+    pub fn playback_upload(&self) -> generated::playback_upload::PlaybackUpload {
+        generated::playback_upload::PlaybackUpload::new(self.handle())
+    }
     /// 歌单详情；要拿全部歌曲需再调 song/detail。
     #[cfg(feature = "api-playlist")]
     pub fn playlist_detail(&self) -> generated::playlist_detail::PlaylistDetail {
@@ -66,10 +106,72 @@ impl Client {
     pub fn register_anonimous(&self) -> generated::register_anonimous::RegisterAnonimous {
         generated::register_anonimous::RegisterAnonimous::new(self.handle())
     }
-    /// 搜索单曲/专辑/歌手/歌单等。
+    /// 按资源类型搜索单曲、专辑、歌手、歌单、用户、MV、歌词、电台、视频或综合结果。声音搜索使用 `search.voice()`。
     #[cfg(feature = "api-search")]
     pub fn search_get(&self) -> generated::search_get::SearchGet {
         generated::search_get::SearchGet::new(self.handle())
+    }
+    /// 云搜索使用 `SearchType` 中的资源类别，默认查询单曲。单曲列表位于业务载荷的 `songs` 字段，其他类别使用各自的结果字段。
+    #[cfg(feature = "api-search")]
+    pub fn search_cloud(&self) -> generated::search_cloud::SearchCloud {
+        generated::search_cloud::SearchCloud::new(self.handle())
+    }
+    /// 搜索声音，对应 api-enhanced 的 `/search?type=2000`。本项目通过独立入口 `search.voice()` 与本地路由 `/search/voice` 提供该查询。
+    #[cfg(feature = "api-search")]
+    pub fn search_voice(&self) -> generated::search_voice::SearchVoice {
+        generated::search_voice::SearchVoice::new(self.handle())
+    }
+    /// 获取搜索框的默认关键词。
+    #[cfg(feature = "api-search")]
+    pub fn search_default(&self) -> generated::search_default::SearchDefault {
+        generated::search_default::SearchDefault::new(self.handle())
+    }
+    /// 获取热门搜索关键词的简表。
+    #[cfg(feature = "api-search")]
+    pub fn search_hot(&self) -> generated::search_hot::SearchHot {
+        generated::search_hot::SearchHot::new(self.handle())
+    }
+    /// 获取热搜榜及各关键词的热度信息。
+    #[cfg(feature = "api-search")]
+    pub fn search_hot_detail(&self) -> generated::search_hot_detail::SearchHotDetail {
+        generated::search_hot_detail::SearchHotDetail::new(self.handle())
+    }
+    /// 获取与关键词匹配的多种资源。
+    #[cfg(feature = "api-search")]
+    pub fn search_multimatch(&self) -> generated::search_multimatch::SearchMultimatch {
+        generated::search_multimatch::SearchMultimatch::new(self.handle())
+    }
+    /// 按歌词片段搜索歌曲。`resources` 中包含匹配的歌词行和歌曲信息。
+    #[cfg(feature = "api-search")]
+    pub fn search_lyric(&self) -> generated::search_lyric::SearchLyric {
+        generated::search_lyric::SearchLyric::new(self.handle())
+    }
+    /// 分页搜索单曲。`resources` 数组包含歌曲信息和高亮词 `hlWords`，`hasMore` 表示是否还有下一页。
+    #[cfg(feature = "api-search")]
+    pub fn search_song_list_page(&self) -> generated::search_song_list_page::SearchSongListPage {
+        generated::search_song_list_page::SearchSongListPage::new(self.handle())
+    }
+    /// 获取旧版搜索建议，可包含单曲、歌手和歌单。对应 api-enhanced 的 `/search/suggest` 默认分支。
+    #[cfg(feature = "api-search")]
+    pub fn search_suggest(&self) -> generated::search_suggest::SearchSuggest {
+        generated::search_suggest::SearchSuggest::new(self.handle())
+    }
+    /// 获取旧版移动端搜索建议，对应 api-enhanced 的 `/search/suggest?type=mobile`。本项目的本地路由为 `/search/suggest/legacy/mobile`。
+    #[cfg(feature = "api-search")]
+    pub fn search_suggest_legacy_mobile(
+        &self,
+    ) -> generated::search_suggest_legacy_mobile::SearchSuggestLegacyMobile {
+        generated::search_suggest_legacy_mobile::SearchSuggestLegacyMobile::new(self.handle())
+    }
+    /// 获取桌面端搜索框的关键词建议。
+    #[cfg(feature = "api-search")]
+    pub fn search_suggest_pc(&self) -> generated::search_suggest_pc::SearchSuggestPc {
+        generated::search_suggest_pc::SearchSuggestPc::new(self.handle())
+    }
+    /// 获取移动端搜索框的联想结果，可包含歌曲卡片、联想词和高亮位置。
+    #[cfg(feature = "api-search")]
+    pub fn search_suggest_mobile(&self) -> generated::search_suggest_mobile::SearchSuggestMobile {
+        generated::search_suggest_mobile::SearchSuggestMobile::new(self.handle())
     }
     /// 按 id 批量查询歌曲详情。返回对象保留同级的 `songs` 和 `privileges` 字段，分别包含歌曲详情和播放权限。
     #[cfg(feature = "api-song")]
@@ -115,6 +217,11 @@ impl Client {
     #[cfg(feature = "api-user")]
     pub fn user_level(&self) -> generated::user_level::UserLevel {
         generated::user_level::UserLevel::new(self.handle())
+    }
+    /// 查询用户的听歌排行。全部时间的记录位于 `allData`，最近一周的记录位于 `weekData`。
+    #[cfg(feature = "api-user")]
+    pub fn user_record(&self) -> generated::user_record::UserRecord {
+        generated::user_record::UserRecord::new(self.handle())
     }
 }
 impl Default for Client {

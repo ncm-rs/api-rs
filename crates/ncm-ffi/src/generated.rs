@@ -55,6 +55,20 @@ impl From<FfiLevel> for ncm_api::Level {
         }
     }
 }
+/// 听歌排行的统计范围。
+#[derive(Debug, Clone, Copy, uniffi::Enum)]
+pub enum FfiListeningPeriod {
+    AllTime,
+    Week,
+}
+impl From<FfiListeningPeriod> for ncm_api::ListeningPeriod {
+    fn from(value: FfiListeningPeriod) -> Self {
+        match value {
+            FfiListeningPeriod::AllTime => ncm_api::ListeningPeriod::AllTime,
+            FfiListeningPeriod::Week => ncm_api::ListeningPeriod::Week,
+        }
+    }
+}
 /// 搜索类型。
 #[derive(Debug, Clone, Copy, uniffi::Enum)]
 pub enum FfiSearchType {
@@ -123,12 +137,45 @@ impl From<ncm_api::SongUrlItem> for SongUrlItem {
 pub struct CommentAddArgs {
     /// 资源类型 0 歌曲 / 1 MV / 2 歌单 / 3 专辑 / 4 电台 / 5 视频 / 6 动态 / 7 声音
     pub resource_type: u64,
-    /// 资源 id
+    /// 资源的无符号整数 ID。Rust 和 FFI 使用 `u64`，只能传入数字 ID。api-enhanced 的 `id` 还接受文本。
     pub resource_id: u64,
     /// 评论内容
     pub content: String,
     /// 易盾 token; supplied by the host.
     pub anti_cheat_token: Option<String>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct CommentDefaultTextArgs {
+    /// 完整的评论区 ID，例如 `A_EV_2_6559519868_32953014`。
+    pub thread_id: String,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DeviceInfoCenterUploadArgs {
+    /// 调用方为当前设备指定的显示名称，对应 api-enhanced 的 `deviceName` 或其别名 `name`。
+    pub device_name: String,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PlaybackWeblogArgs {
+    /// 已序列化的播放事件 JSON 数组。
+    pub logs: String,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PlaybackRecentSongsArgs {
+    /// 返回的最近播放条数，省略或传入数值 `0` 时使用 `100`。
+    pub limit: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PlaybackUploadArgs {
+    /// 桌面会话的 NCBL 元数据 JSON。
+    pub meta: String,
+    /// 一条由时间、动作和事件 JSON 组成的桌面日志。
+    pub record: String,
+    /// 本次上传的文件名，供调用方核对回执。
+    pub file_name: String,
+    /// 与元数据对应的登录会话 Cookie。
+    pub cookie: String,
+    /// 该桌面会话使用的客户端版本。
+    pub app_version: String,
 }
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct PlaylistDetailArgs {
@@ -148,12 +195,79 @@ pub struct RegisterAnonimousArgs {
 pub struct SearchGetArgs {
     /// 关键词
     pub keyword: String,
-    /// 搜索类型
+    /// 搜索资源类型，单曲传 `SearchType::Song`。
     pub search_type: FfiSearchType,
-    /// 每页结果数，默认 `30`。
+    /// 每页结果数，省略或传入 `0` 时使用 `30`。
     pub limit: Option<u64>,
     /// 跳过的结果数，默认 `0`。
     pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SearchCloudArgs {
+    /// 搜索关键词。
+    pub keyword: String,
+    /// 搜索类型，默认 `1`（单曲）。
+    pub search_type: Option<FfiSearchType>,
+    /// 每页结果数，省略或传入 `0` 时使用 `30`。
+    pub limit: Option<u64>,
+    /// 跳过的结果数，默认 `0`。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SearchVoiceArgs {
+    /// 声音搜索关键词。
+    pub keyword: String,
+    /// 每页结果数，省略或传入 `0` 时使用 `30`。
+    pub limit: Option<u64>,
+    /// 跳过的结果数，默认 `0`。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SearchMultimatchArgs {
+    /// 搜索关键词，默认空字符串。
+    pub keyword: Option<String>,
+    /// 搜索类型，省略或传入 `0` 时使用 `1`。
+    pub search_type: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SearchLyricArgs {
+    /// 要匹配的歌词片段，默认空字符串。
+    pub keyword: Option<String>,
+    /// 每页结果数，省略或传入 `0` 时使用 `30`。
+    pub limit: Option<u64>,
+    /// 跳过的结果数，默认 `0`。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SearchSongListPageArgs {
+    /// 搜索关键词，默认空字符串。
+    pub keyword: Option<String>,
+    /// 每页结果数，省略或传入 `0` 时使用 `30`。
+    pub limit: Option<u64>,
+    /// 跳过的结果数，默认 `0`。
+    pub offset: Option<u64>,
+    /// 搜索场景，省略或传入空字符串时使用 `normal`。
+    pub scene: Option<String>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SearchSuggestArgs {
+    /// 搜索框中已输入的内容，默认空字符串。
+    pub keyword: Option<String>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SearchSuggestLegacyMobileArgs {
+    /// 搜索框中已输入的内容，默认空字符串。
+    pub keyword: Option<String>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SearchSuggestPcArgs {
+    /// 搜索框中已输入的内容，默认空字符串。
+    pub keyword: Option<String>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SearchSuggestMobileArgs {
+    /// 搜索框中已输入的内容，默认空字符串。
+    pub keyword: Option<String>,
 }
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct SongDetailArgs {
@@ -204,6 +318,13 @@ pub struct SongWikiSummaryArgs {
     /// 歌曲 id。
     pub song_id: u64,
 }
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct UserRecordArgs {
+    /// 要查询的用户 ID。
+    pub user_id: u64,
+    /// 统计范围，默认 `0`（全部时间），`1` 为最近一周。
+    pub period: Option<FfiListeningPeriod>,
+}
 #[uniffi::export(async_runtime = "tokio")]
 impl NcmClient {
     /** 发送评论需要登录态和易盾 v3 token。`code = 200` 表示发送成功。响应只含 `{"code":200}` 时，Rust 的 `into_optional_result()` 返回 `Ok(None)`，FFI 返回 JSON 文本 `null`。
@@ -245,6 +366,198 @@ impl NcmClient {
         if let Some(token) = args.anti_cheat_token {
             builder = builder.header_str("X-antiCheatToken", &token);
         }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 获取指定评论区输入框的默认提示文案。
+    pub async fn comment_default_text(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: CommentDefaultTextArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.comment_default_text().thread_id(args.thread_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 获取指定评论区输入框的默认提示文案。 (raw response: status, headers, body, JSON, location).
+    pub async fn comment_default_text_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: CommentDefaultTextArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.comment_default_text().thread_id(args.thread_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 获取当天热评墙广场的配置信息。
+    pub async fn comment_hotwall_square_info(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.comment_hotwall_square_info();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 获取当天热评墙广场的配置信息。 (raw response: status, headers, body, JSON, location).
+    pub async fn comment_hotwall_square_info_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.comment_hotwall_square_info();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 查询当前登录账号的设备列表。
+    pub async fn device_list(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.device_list();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 查询当前登录账号的设备列表。 (raw response: status, headers, body, JSON, location).
+    pub async fn device_list_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.device_list();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /** 更新当前设备在登录账号设备列表中的显示名称。首尾空白按 JavaScript 的 `trim()` 规则去除。去除后为空时，请求在本地返回 `Error::Build`，FFI 对应 `FfiError.Client`。
+    成功响应仅含 `{"code":200}` 时，Rust 的 `into_optional_result()` 返回 `Ok(None)`，FFI 返回 JSON 文本 `null`。*/
+    pub async fn device_info_center_upload(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DeviceInfoCenterUploadArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self
+            .client
+            .device_info_center_upload()
+            .device_name(args.device_name);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /** 更新当前设备在登录账号设备列表中的显示名称。首尾空白按 JavaScript 的 `trim()` 规则去除。去除后为空时，请求在本地返回 `Error::Build`，FFI 对应 `FfiError.Client`。
+    成功响应仅含 `{"code":200}` 时，Rust 的 `into_optional_result()` 返回 `Ok(None)`，FFI 返回 JSON 文本 `null`。 (raw response: status, headers, body, JSON, location).*/
+    pub async fn device_info_center_upload_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DeviceInfoCenterUploadArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self
+            .client
+            .device_info_center_upload()
+            .device_name(args.device_name);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 向客户端日志服务提交一次播放事件请求。两步听歌打卡使用 `ncm_flows::playback::scrobble`，由调用方传入实际播放的歌曲、来源和播放时长（秒）。上游通用 `/weblog` 模块默认使用另一套信封和域名。
+    pub async fn playback_weblog(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: PlaybackWeblogArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.playback_weblog().logs(args.logs);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 向客户端日志服务提交一次播放事件请求。两步听歌打卡使用 `ncm_flows::playback::scrobble`，由调用方传入实际播放的歌曲、来源和播放时长（秒）。上游通用 `/weblog` 模块默认使用另一套信封和域名。 (raw response: status, headers, body, JSON, location).
+    pub async fn playback_weblog_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: PlaybackWeblogArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.playback_weblog().logs(args.logs);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 查询当前登录账户的最近播放歌曲。
+    pub async fn playback_recent_songs(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: PlaybackRecentSongsArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.playback_recent_songs();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 查询当前登录账户的最近播放歌曲。 (raw response: status, headers, body, JSON, location).
+    pub async fn playback_recent_songs_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: PlaybackRecentSongsArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.playback_recent_songs();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 上传一份 NCBL v3 日志。听歌打卡使用 `ncm_flows::playback::scrobble_v1`，由 flow 从登录会话派生元数据，依次提交 PLV 和 PLD，并核对每个文件的 `successfiles` 回执。
+    pub async fn playback_upload(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: PlaybackUploadArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self
+            .client
+            .playback_upload()
+            .meta(args.meta)
+            .record(args.record)
+            .file_name(args.file_name)
+            .cookie(args.cookie)
+            .app_version(args.app_version);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 上传一份 NCBL v3 日志。听歌打卡使用 `ncm_flows::playback::scrobble_v1`，由 flow 从登录会话派生元数据，依次提交 PLV 和 PLD，并核对每个文件的 `successfiles` 回执。 (raw response: status, headers, body, JSON, location).
+    pub async fn playback_upload_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: PlaybackUploadArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self
+            .client
+            .playback_upload()
+            .meta(args.meta)
+            .record(args.record)
+            .file_name(args.file_name)
+            .cookie(args.cookie)
+            .app_version(args.app_version);
         let decoded = builder.execute_raw_store(&session.store).await?;
         Ok(raw_response(decoded))
     }
@@ -352,7 +665,7 @@ impl NcmClient {
         let decoded = builder.execute_raw_store(&session.store).await?;
         Ok(raw_response(decoded))
     }
-    /// 搜索单曲/专辑/歌手/歌单等。
+    /// 按资源类型搜索单曲、专辑、歌手、歌单、用户、MV、歌词、电台、视频或综合结果。声音搜索使用 `search.voice()`。
     pub async fn search_get(
         &self,
         session: std::sync::Arc<NcmSession>,
@@ -376,7 +689,7 @@ impl NcmClient {
                 .unwrap_or(serde_json::Value::Null),
         ))
     }
-    /// 搜索单曲/专辑/歌手/歌单等。 (raw response: status, headers, body, JSON, location).
+    /// 按资源类型搜索单曲、专辑、歌手、歌单、用户、MV、歌词、电台、视频或综合结果。声音搜索使用 `search.voice()`。 (raw response: status, headers, body, JSON, location).
     pub async fn search_get_raw(
         &self,
         session: std::sync::Arc<NcmSession>,
@@ -392,6 +705,396 @@ impl NcmClient {
         }
         if let Some(value) = args.offset {
             builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 云搜索使用 `SearchType` 中的资源类别，默认查询单曲。单曲列表位于业务载荷的 `songs` 字段，其他类别使用各自的结果字段。
+    pub async fn search_cloud(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SearchCloudArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.search_cloud().keyword(args.keyword);
+        if let Some(value) = args.search_type {
+            builder = builder.search_type(value.into());
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 云搜索使用 `SearchType` 中的资源类别，默认查询单曲。单曲列表位于业务载荷的 `songs` 字段，其他类别使用各自的结果字段。 (raw response: status, headers, body, JSON, location).
+    pub async fn search_cloud_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SearchCloudArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.search_cloud().keyword(args.keyword);
+        if let Some(value) = args.search_type {
+            builder = builder.search_type(value.into());
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 搜索声音，对应 api-enhanced 的 `/search?type=2000`。本项目通过独立入口 `search.voice()` 与本地路由 `/search/voice` 提供该查询。
+    pub async fn search_voice(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SearchVoiceArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.search_voice().keyword(args.keyword);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 搜索声音，对应 api-enhanced 的 `/search?type=2000`。本项目通过独立入口 `search.voice()` 与本地路由 `/search/voice` 提供该查询。 (raw response: status, headers, body, JSON, location).
+    pub async fn search_voice_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SearchVoiceArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.search_voice().keyword(args.keyword);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 获取搜索框的默认关键词。
+    pub async fn search_default(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.search_default();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 获取搜索框的默认关键词。 (raw response: status, headers, body, JSON, location).
+    pub async fn search_default_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.search_default();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 获取热门搜索关键词的简表。
+    pub async fn search_hot(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.search_hot();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 获取热门搜索关键词的简表。 (raw response: status, headers, body, JSON, location).
+    pub async fn search_hot_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.search_hot();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 获取热搜榜及各关键词的热度信息。
+    pub async fn search_hot_detail(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.search_hot_detail();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 获取热搜榜及各关键词的热度信息。 (raw response: status, headers, body, JSON, location).
+    pub async fn search_hot_detail_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.search_hot_detail();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 获取与关键词匹配的多种资源。
+    pub async fn search_multimatch(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SearchMultimatchArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.search_multimatch();
+        if let Some(value) = args.keyword {
+            builder = builder.keyword(value);
+        }
+        if let Some(value) = args.search_type {
+            builder = builder.search_type(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 获取与关键词匹配的多种资源。 (raw response: status, headers, body, JSON, location).
+    pub async fn search_multimatch_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SearchMultimatchArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.search_multimatch();
+        if let Some(value) = args.keyword {
+            builder = builder.keyword(value);
+        }
+        if let Some(value) = args.search_type {
+            builder = builder.search_type(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 按歌词片段搜索歌曲。`resources` 中包含匹配的歌词行和歌曲信息。
+    pub async fn search_lyric(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SearchLyricArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.search_lyric();
+        if let Some(value) = args.keyword {
+            builder = builder.keyword(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 按歌词片段搜索歌曲。`resources` 中包含匹配的歌词行和歌曲信息。 (raw response: status, headers, body, JSON, location).
+    pub async fn search_lyric_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SearchLyricArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.search_lyric();
+        if let Some(value) = args.keyword {
+            builder = builder.keyword(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 分页搜索单曲。`resources` 数组包含歌曲信息和高亮词 `hlWords`，`hasMore` 表示是否还有下一页。
+    pub async fn search_song_list_page(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SearchSongListPageArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.search_song_list_page();
+        if let Some(value) = args.keyword {
+            builder = builder.keyword(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        if let Some(value) = args.scene {
+            builder = builder.scene(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 分页搜索单曲。`resources` 数组包含歌曲信息和高亮词 `hlWords`，`hasMore` 表示是否还有下一页。 (raw response: status, headers, body, JSON, location).
+    pub async fn search_song_list_page_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SearchSongListPageArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.search_song_list_page();
+        if let Some(value) = args.keyword {
+            builder = builder.keyword(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        if let Some(value) = args.scene {
+            builder = builder.scene(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 获取旧版搜索建议，可包含单曲、歌手和歌单。对应 api-enhanced 的 `/search/suggest` 默认分支。
+    pub async fn search_suggest(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SearchSuggestArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.search_suggest();
+        if let Some(value) = args.keyword {
+            builder = builder.keyword(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 获取旧版搜索建议，可包含单曲、歌手和歌单。对应 api-enhanced 的 `/search/suggest` 默认分支。 (raw response: status, headers, body, JSON, location).
+    pub async fn search_suggest_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SearchSuggestArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.search_suggest();
+        if let Some(value) = args.keyword {
+            builder = builder.keyword(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 获取旧版移动端搜索建议，对应 api-enhanced 的 `/search/suggest?type=mobile`。本项目的本地路由为 `/search/suggest/legacy/mobile`。
+    pub async fn search_suggest_legacy_mobile(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SearchSuggestLegacyMobileArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.search_suggest_legacy_mobile();
+        if let Some(value) = args.keyword {
+            builder = builder.keyword(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 获取旧版移动端搜索建议，对应 api-enhanced 的 `/search/suggest?type=mobile`。本项目的本地路由为 `/search/suggest/legacy/mobile`。 (raw response: status, headers, body, JSON, location).
+    pub async fn search_suggest_legacy_mobile_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SearchSuggestLegacyMobileArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.search_suggest_legacy_mobile();
+        if let Some(value) = args.keyword {
+            builder = builder.keyword(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 获取桌面端搜索框的关键词建议。
+    pub async fn search_suggest_pc(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SearchSuggestPcArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.search_suggest_pc();
+        if let Some(value) = args.keyword {
+            builder = builder.keyword(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 获取桌面端搜索框的关键词建议。 (raw response: status, headers, body, JSON, location).
+    pub async fn search_suggest_pc_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SearchSuggestPcArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.search_suggest_pc();
+        if let Some(value) = args.keyword {
+            builder = builder.keyword(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 获取移动端搜索框的联想结果，可包含歌曲卡片、联想词和高亮位置。
+    pub async fn search_suggest_mobile(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SearchSuggestMobileArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.search_suggest_mobile();
+        if let Some(value) = args.keyword {
+            builder = builder.keyword(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 获取移动端搜索框的联想结果，可包含歌曲卡片、联想词和高亮位置。 (raw response: status, headers, body, JSON, location).
+    pub async fn search_suggest_mobile_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SearchSuggestMobileArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.search_suggest_mobile();
+        if let Some(value) = args.keyword {
+            builder = builder.keyword(value);
         }
         let decoded = builder.execute_raw_store(&session.store).await?;
         Ok(raw_response(decoded))
@@ -647,6 +1350,36 @@ impl NcmClient {
         session: std::sync::Arc<NcmSession>,
     ) -> Result<FfiRawResponse, FfiError> {
         let mut builder = self.client.user_level();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 查询用户的听歌排行。全部时间的记录位于 `allData`，最近一周的记录位于 `weekData`。
+    pub async fn user_record(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UserRecordArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.user_record().user_id(args.user_id);
+        if let Some(value) = args.period {
+            builder = builder.period(value.into());
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 查询用户的听歌排行。全部时间的记录位于 `allData`，最近一周的记录位于 `weekData`。 (raw response: status, headers, body, JSON, location).
+    pub async fn user_record_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UserRecordArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.user_record().user_id(args.user_id);
+        if let Some(value) = args.period {
+            builder = builder.period(value.into());
+        }
         let decoded = builder.execute_raw_store(&session.store).await?;
         Ok(raw_response(decoded))
     }

@@ -19,8 +19,8 @@ use ncm_api::Client;
 mod routes;
 
 use ncm_core::{
-    AntiCheat, CallSpec, DecodeKind, EnvelopeId, EnvelopeRef, ParamsMap, Platform, Session,
-    SessionStore,
+    AntiCheat, CallSpec, DecodeKind, EnvelopeId, EnvelopeRef, ParamsMap, Platform, RequestHost,
+    Session, SessionStore,
 };
 use routes::{HttpParam, HttpRoute, ROUTES};
 use serde_json::{Value, json};
@@ -320,23 +320,96 @@ fn build_params(route: &HttpRoute, inputs: &BTreeMap<String, Value>) -> Result<P
         }
     }
 
-    let mut params = ParamsMap::new();
+    let mut parsed: BTreeMap<&str, Value> = BTreeMap::new();
     for param in route.params {
         let value = match inputs.get(param.name) {
-            Some(value) => value.clone(),
+            Some(value) => {
+                let value = parse_param(param, value)?;
+                if param.default_on_falsy && is_falsy_value(param, &value) {
+                    parse_default(param)?
+                } else {
+                    Some(value)
+                }
+            }
             None if param.required => {
                 return Err(format!("missing required parameter {:?}", param.name));
             }
-            None => match param.default {
-                Some(default) => serde_json::from_str(default)
-                    .map_err(|error| format!("invalid default for {:?}: {error}", param.name))?,
-                None => continue,
-            },
+            None => parse_default(param)?,
         };
-        let value = parse_param(param, &value)?;
-        params.insert(param.wire.to_owned(), encode_param(param, &value)?);
+        if let Some(value) = value {
+            parsed.insert(param.name, value);
+        }
+    }
+
+    let mut params = ParamsMap::new();
+    for (name, value) in route.fixed_params {
+        let value: Value = serde_json::from_str(value)
+            .map_err(|error| format!("invalid fixed parameter {name:?}: {error}"))?;
+        params.insert((*name).to_owned(), value);
+    }
+
+    for param in route.params {
+        if param.is_prefix_selector {
+            continue;
+        }
+        let Some(value) = parsed.get(param.name) else {
+            continue;
+        };
+        if param.trim_nonempty {
+            let text = text(value, param)?;
+            // ECMAScript trim includes BOM and preserves U+0085 NEXT LINE.
+            let trimmed = text.trim_matches(|ch: char| {
+                ch == '\u{feff}' || (ch != '\u{0085}' && ch.is_whitespace())
+            });
+            if trimmed.is_empty() {
+                return Err(format!(
+                    "{} must contain a non-whitespace character",
+                    param.name
+                ));
+            }
+            params.insert(param.wire.to_owned(), Value::from(trimmed));
+            continue;
+        }
+        if let Some(selector_name) = param.prefix_selector {
+            let selector = parsed
+                .get(selector_name)
+                .and_then(Value::as_u64)
+                .ok_or_else(|| format!("missing required parameter {selector_name:?}"))?;
+            let prefix = usize::try_from(selector)
+                .ok()
+                .and_then(|index| param.prefixes.get(index))
+                .copied()
+                .ok_or_else(|| format!("unsupported {selector_name} value {selector}"))?;
+            let id = value
+                .as_u64()
+                .ok_or_else(|| format!("parameter {:?} must be an unsigned integer", param.name))?;
+            params.insert(
+                param.wire.to_owned(),
+                Value::String(format!("{prefix}{id}")),
+            );
+            continue;
+        }
+        params.insert(param.wire.to_owned(), encode_param(param, value)?);
     }
     Ok(params)
+}
+
+fn parse_default(param: &HttpParam) -> Result<Option<Value>, String> {
+    let Some(default) = param.default else {
+        return Ok(None);
+    };
+    let value: Value = serde_json::from_str(default)
+        .map_err(|error| format!("invalid default for {:?}: {error}", param.name))?;
+    parse_param(param, &value).map(Some)
+}
+
+fn is_falsy_value(param: &HttpParam, value: &Value) -> bool {
+    match param.ty {
+        "u64" => value.as_u64() == Some(0),
+        "string" => value.as_str().is_some_and(str::is_empty),
+        "enum" => value.as_str().is_some_and(|text| text.trim() == "0"),
+        _ => false,
+    }
 }
 
 fn parse_param(param: &HttpParam, value: &Value) -> Result<Value, String> {
@@ -490,13 +563,21 @@ fn call_spec(route: &HttpRoute, params: ParamsMap) -> Result<CallSpec, String> {
         "eapi" => EnvelopeId::Eapi,
         "xeapi" => EnvelopeId::Xeapi,
         "plain" | "api" => EnvelopeId::Plain,
+        "ncbl" => EnvelopeId::Ncbl,
         other => return Err(format!("unknown envelope {other:?}")),
     };
     let platform = match route.platform {
         "pc" => Platform::Pc,
         "android" => Platform::Android,
         "web" => Platform::Web,
+        "osx" => Platform::Osx,
         other => return Err(format!("unknown platform {other:?}")),
+    };
+    let host = match route.host {
+        "envelope" => RequestHost::Envelope,
+        "clientlog" => RequestHost::ClientLog,
+        "clientlog3" => RequestHost::ClientLog3,
+        other => return Err(format!("unknown host {other:?}")),
     };
     let decode = match route.decode {
         "json" => DecodeKind::Json,
@@ -515,6 +596,7 @@ fn call_spec(route: &HttpRoute, params: ParamsMap) -> Result<CallSpec, String> {
         method,
         envelope: Some(EnvelopeRef::Id(envelope)),
         platform: Some(platform),
+        host,
         params,
         headers: HeaderMap::new(),
         decode,
@@ -602,5 +684,61 @@ mod tests {
         let route = route("song.url");
         let error = build_params(route, &BTreeMap::new()).unwrap_err();
         assert!(error.contains("ids"), "{error}");
+    }
+
+    #[test]
+    fn encodes_comment_prefix_and_fixed_params() {
+        let route = route("comment.add");
+        let mut inputs = BTreeMap::new();
+        inputs.insert("resource_type".into(), Value::from(2));
+        inputs.insert("resource_id".into(), Value::from(17));
+        inputs.insert("content".into(), Value::String("hello".into()));
+        let params = build_params(route, &inputs).unwrap();
+        assert_eq!(params["threadId"], "A_PL_0_17");
+        assert_eq!(params["content"], "hello");
+        assert_eq!(params["resourceType"], "0");
+        assert_eq!(params["expressionPicId"], "-1");
+        assert_eq!(params["bubbleId"], "-1");
+        assert!(!params.contains_key("resource_type"));
+    }
+
+    #[test]
+    fn applies_default_on_falsy_and_trim_nonempty() {
+        let search = route("search.get");
+        let mut inputs = BTreeMap::new();
+        inputs.insert("keyword".into(), Value::String("test".into()));
+        inputs.insert("search_type".into(), Value::String("1".into()));
+        inputs.insert("limit".into(), Value::from(0));
+        let params = build_params(search, &inputs).unwrap();
+        assert_eq!(params["limit"], 30);
+
+        let upload = route("device.info.center.upload");
+        let mut blank = BTreeMap::new();
+        blank.insert(
+            "device_name".into(),
+            Value::String("\u{feff} \u{2029}".into()),
+        );
+        assert!(build_params(upload, &blank).is_err());
+
+        let mut trimmed = BTreeMap::new();
+        trimmed.insert("device_name".into(), Value::String(" Desk ".into()));
+        let params = build_params(upload, &trimmed).unwrap();
+        assert_eq!(params["deviceName"], "Desk");
+    }
+
+    #[test]
+    fn builds_playback_call_specs_with_host_and_ncbl() {
+        let weblog = route("playback.weblog");
+        let spec = call_spec(weblog, ParamsMap::new()).unwrap();
+        assert_eq!(spec.platform, Some(Platform::Osx));
+        assert_eq!(spec.host, RequestHost::ClientLog);
+
+        let upload = route("playback.upload");
+        let spec = call_spec(upload, ParamsMap::new()).unwrap();
+        assert!(matches!(
+            spec.envelope,
+            Some(EnvelopeRef::Id(EnvelopeId::Ncbl))
+        ));
+        assert_eq!(spec.host, RequestHost::ClientLog3);
     }
 }

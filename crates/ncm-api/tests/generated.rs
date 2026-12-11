@@ -215,23 +215,49 @@ async fn optional_enum_is_omitted_until_set() {
 
 #[cfg(feature = "api-comment")]
 #[tokio::test]
-async fn comment_type_keyword_is_renamed_to_type_() {
+async fn comment_add_combines_the_resource_type_and_id_before_sealing() {
     let (log, client, mut session) = setup(r#"{"code":200,"data":{}}"#);
 
-    let _ = client
+    let builder = client
         .comment_add()
         .resource_type(0u64)
         .resource_id(33894312u64)
         .content("hello")
-        .header_str("X-antiCheatToken", "test-token")
+        .header_str("X-antiCheatToken", "test-token");
+    assert!(!builder.prepare().unwrap().idempotent);
+    builder
         .envelope(EnvelopeId::Eapi)
         .execute(&mut session)
         .await
         .unwrap();
 
-    let payload = eapi_payload(&log.lock().unwrap()[0].body);
-    assert_eq!(payload["type"], "0");
-    assert_eq!(payload["content"], "hello");
+    let mut payload = eapi_payload(&log.lock().unwrap()[0].body);
+    payload.as_object_mut().unwrap().remove("header");
+    assert_eq!(
+        payload,
+        serde_json::json!({
+            "threadId": "R_SO_4_33894312", "content": "hello",
+            "resourceType": "0", "expressionPicId": "-1", "bubbleId": "-1"
+        })
+    );
+}
+
+#[cfg(feature = "api-comment")]
+#[test]
+fn comment_add_rejects_unknown_resource_types_during_preparation() {
+    let client = client(ncm_core::MockTransport::new(|_| {
+        panic!("unexpected request")
+    }));
+    for resource_type in [8, u64::MAX] {
+        let error = client
+            .comment_add()
+            .resource_type(resource_type)
+            .resource_id(17)
+            .content("fixture")
+            .prepare()
+            .unwrap_err();
+        assert!(matches!(error, Error::Build(message) if message.contains("resource_type")));
+    }
 }
 
 #[cfg(feature = "api-search")]

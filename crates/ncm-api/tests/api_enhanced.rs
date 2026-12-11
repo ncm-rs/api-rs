@@ -2,6 +2,8 @@
 //! Regenerate the committed captures with `node tests/record_api_enhanced.mjs <upstream-clone>`.
 
 #![cfg(any(
+    feature = "api-device",
+    feature = "api-playback",
     feature = "api-song",
     feature = "api-playlist",
     feature = "api-user",
@@ -14,6 +16,8 @@ use std::collections::BTreeMap;
 use std::sync::LazyLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use base64::Engine;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use bytes::Bytes;
 #[cfg(feature = "api-song")]
 use ncm_api::Level;
@@ -43,6 +47,8 @@ struct Case {
     request: Option<Capture>,
     reply: Option<Reply>,
     returned: Option<Value>,
+    #[cfg(feature = "api-device")]
+    rejected: Option<Value>,
 }
 
 #[derive(Deserialize)]
@@ -71,6 +77,7 @@ impl Case {
     }
 
     #[cfg(any(
+        feature = "api-device",
         feature = "api-song",
         feature = "api-playlist",
         feature = "api-search",
@@ -81,11 +88,7 @@ impl Case {
     }
 
     // Both sides of a known difference must match, including JSON scalar types.
-    #[cfg(any(
-        feature = "api-song",
-        feature = "api-comment",
-        feature = "api-register"
-    ))]
+    #[cfg(any(feature = "api-song", feature = "api-search", feature = "api-register"))]
     fn params_with(&self, js_fields: Value, rust_fields: Value) -> Map<String, Value> {
         let mut params = self.params().clone();
         for (name, value) in js_fields.as_object().unwrap() {
@@ -124,7 +127,9 @@ impl Case {
 }
 
 #[cfg(any(
+    feature = "api-device",
     feature = "api-song",
+    feature = "api-playback",
     feature = "api-playlist",
     feature = "api-user",
     feature = "api-search",
@@ -172,6 +177,8 @@ fn compare(
 }
 
 struct FixedRng;
+const XEAPI_REQUEST_KEY: [u8; 16] = [8; 16];
+
 impl Rng for FixedRng {
     fn fill(&self, bytes: &mut [u8]) {
         bytes.fill(0);
@@ -192,6 +199,7 @@ fn replay(case: &'static Case, expected_params: &Map<String, Value>) -> (Client,
             version: "fixture".into(),
             sk: "fixture".into(),
         });
+        session.xeapi.as_mut().unwrap().session_key = Some(XEAPI_REQUEST_KEY);
     }
     let mut response = http::Response::builder().status(reply.status);
     for cookie in &reply.cookie {
@@ -212,9 +220,7 @@ fn replay(case: &'static Case, expected_params: &Map<String, Value>) -> (Client,
             !sent.swap(true, Ordering::Relaxed),
             "unexpected repeat request"
         );
-        if capture.envelope != "xeapi" {
-            compare_wire_params(capture, &expected_params, request);
-        }
+        compare_wire_params(capture, &expected_params, request);
         response.clone()
     });
     let core = ncm_core::Client::builder()
@@ -261,15 +267,44 @@ fn compare_wire_params(
                 format!("params={encoded}&encSecKey={}", sealed.enc_sec_key)
             );
         }
+        "xeapi" => {
+            let (c, _) = form.strip_prefix("C=").unwrap().split_once('&').unwrap();
+            let cipher = URL_SAFE_NO_PAD.decode(c).unwrap();
+            let masked = ncm_crypto::aes128_ecb_decrypt(&XEAPI_REQUEST_KEY, &cipher).unwrap();
+            let inner = ncm_crypto::xeapi_mid_untransform(&masked).unwrap();
+            let plain =
+                ncm_crypto::aes256_ecb_decrypt(&ncm_crypto::XEAPI_STATIC_KEY, &inner).unwrap();
+            let payload: Value = serde_json::from_slice(&plain).unwrap();
+            let content = payload["content"].as_str().unwrap();
+            let mut fields = BTreeMap::new();
+            for (key, value) in form_urlencoded::parse(content.as_bytes()) {
+                assert!(fields.insert(key, value).is_none(), "duplicate wire field");
+            }
+            assert_eq!(fields.len(), expected.len(), "{}", capture.path);
+            for (key, value) in expected {
+                let expected_text = value
+                    .as_str()
+                    .map_or_else(|| value.to_string(), str::to_owned);
+                assert_eq!(
+                    fields[key.as_str()],
+                    expected_text,
+                    "{} {key}",
+                    capture.path
+                );
+            }
+        }
         other => panic!("unexpected envelope for {}: {other}", capture.path),
     }
 }
 
 #[cfg(any(
+    feature = "api-device",
     feature = "api-song",
+    feature = "api-playback",
     feature = "api-playlist",
     feature = "api-user",
-    feature = "api-search"
+    feature = "api-search",
+    feature = "api-comment"
 ))]
 async fn check_passthrough<B: RequestBuilder<Response = Value> + Send>(
     name: &str,
@@ -332,6 +367,91 @@ async fn playlist_categories_match_upstream() {
 #[tokio::test]
 async fn user_level_matches_upstream() {
     check_passthrough("user_level", |client, _| client.user_level()).await;
+}
+
+#[cfg(feature = "api-device")]
+#[tokio::test]
+async fn device_list_uses_the_upstream_status_filter() {
+    check_passthrough("device_list", |client, _| client.device_list()).await;
+}
+
+#[cfg(feature = "api-device")]
+#[tokio::test]
+async fn device_name_is_trimmed_and_preserves_code_only_success() {
+    for (name, field) in [
+        ("deviceinfo_center_upload", "deviceName"),
+        ("deviceinfo_center_upload.alias", "name"),
+    ] {
+        let case = &FIXTURES.cases[name];
+        let (client, mut session) = replay(case, case.params());
+        let builder = client
+            .device_info_center_upload()
+            .device_name(case.text(field));
+        compare(case, &builder, Platform::Pc, case.params());
+        assert!(!builder.prepare().unwrap().idempotent);
+        let response = builder.execute(&mut session).await.unwrap();
+        let body = case.passthrough_body();
+        assert_eq!(json!(response.code), body["code"]);
+        assert_eq!(
+            response.into_optional_result().unwrap().as_ref(),
+            body.get("data"),
+            "{name}"
+        );
+    }
+}
+
+#[cfg(feature = "api-device")]
+#[tokio::test]
+async fn blank_device_names_fail_before_transport() {
+    let case = &FIXTURES.cases["deviceinfo_center_upload.blank"];
+    assert!(case.request.is_none());
+    let rejected = case.rejected.as_ref().unwrap();
+    assert_eq!(rejected["status"], 400);
+    assert_eq!(rejected["body"]["code"], 400);
+    let transport = MockTransport::new(|_| panic!("blank device name reached the transport"));
+    let client = Client::from_core(ncm_core::Client::builder().transport(transport).build());
+    let mut session = Session::new(&FIXTURES.device_id);
+    for name in [case.text("deviceName"), ""] {
+        let result = client
+            .device_info_center_upload()
+            .device_name(name)
+            .execute(&mut session)
+            .await;
+        assert!(
+            matches!(result, Err(ncm_core::Error::Build(message)) if message.contains("device_name"))
+        );
+    }
+}
+
+#[cfg(feature = "api-user")]
+#[tokio::test]
+async fn listening_rank_preserves_the_requested_period() {
+    for name in ["user_record", "user_record.week"] {
+        check_passthrough(name, |client, case| {
+            let mut builder = client
+                .user_record()
+                .user_id(case.query["uid"].as_str().unwrap().parse().unwrap());
+            if let Some(period) = case.query.get("type") {
+                builder = builder
+                    .period(ncm_api::ListeningPeriod::from_wire(&period.to_string()).unwrap());
+            }
+            builder
+        })
+        .await;
+    }
+}
+
+#[cfg(feature = "api-playback")]
+#[tokio::test]
+async fn recent_songs_limit_matches_upstream() {
+    for name in ["record_recent_song", "record_recent_song.explicit"] {
+        check_passthrough(name, |client, case| {
+            client
+                .playback_recent_songs()
+                .limit(case.query["limit"].as_u64().unwrap())
+        })
+        .await;
+    }
 }
 
 #[cfg(feature = "api-song")]
@@ -432,35 +552,171 @@ async fn download_url_v1_immersion_and_profile() {
 }
 
 #[cfg(feature = "api-search")]
-#[tokio::test]
-async fn search_defaults_and_voice_routing() {
-    check_passthrough("search", |client, case| {
-        client
-            .search_get()
-            .keyword(case.text("keywords"))
-            .search_type(SearchType::Song)
-    })
-    .await;
-    check_passthrough("search.explicit", |client, case| {
-        client
-            .search_get()
-            .keyword(case.text("keywords"))
-            .search_type(SearchType::Artist)
-            .limit(case.query["limit"].as_u64().unwrap())
-            .offset(case.query["offset"].as_u64().unwrap())
-    })
-    .await;
+mod search {
+    use super::*;
 
-    let voice = &FIXTURES.cases["search.voice"];
-    let capture = voice.request.as_ref().unwrap();
-    assert_eq!(capture.path, "/api/search/voice/get");
-    assert_eq!(
-        capture.params,
-        *json!({"keyword":"fixture", "scene":"normal", "limit":30, "offset":0})
-            .as_object()
-            .unwrap()
-    );
-    assert!(SearchType::from_wire(voice.text("type")).is_none());
+    fn number(case: &Case, key: &str) -> u64 {
+        case.query[key].as_u64().unwrap()
+    }
+
+    #[tokio::test]
+    async fn ordinary_voice_and_cloud_search_match_the_module_routes() {
+        check_passthrough("search", |client, case| {
+            client
+                .search_get()
+                .keyword(case.text("keywords"))
+                .search_type(SearchType::Song)
+        })
+        .await;
+        check_passthrough("search.explicit", |client, case| {
+            client
+                .search_get()
+                .keyword(case.text("keywords"))
+                .search_type(SearchType::Artist)
+                .limit(number(case, "limit"))
+                .offset(number(case, "offset"))
+        })
+        .await;
+        check_passthrough("search.zero", |client, case| {
+            client
+                .search_get()
+                .keyword(case.text("keywords"))
+                .search_type(SearchType::Song)
+                .limit(number(case, "limit"))
+        })
+        .await;
+        check_passthrough("search.voice", |client, case| {
+            client.search_voice().keyword(case.text("keywords"))
+        })
+        .await;
+        check_passthrough("search.voice.explicit", |client, case| {
+            client
+                .search_voice()
+                .keyword(case.text("keywords"))
+                .limit(number(case, "limit"))
+                .offset(number(case, "offset"))
+        })
+        .await;
+        check_passthrough("cloudsearch", |client, case| {
+            client.search_cloud().keyword(case.text("keywords"))
+        })
+        .await;
+        check_passthrough("cloudsearch.explicit", |client, case| {
+            client
+                .search_cloud()
+                .keyword(case.text("keywords"))
+                .search_type(SearchType::Artist)
+                .limit(number(case, "limit"))
+                .offset(number(case, "offset"))
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn default_and_trending_searches_match_their_modules() {
+        check_passthrough("search_default", |client, _| client.search_default()).await;
+        check_passthrough("search_hot", |client, _| client.search_hot()).await;
+        check_passthrough("search_hot_detail", |client, _| client.search_hot_detail()).await;
+    }
+
+    #[tokio::test]
+    async fn multimatch_and_lyric_search_handle_optional_inputs() {
+        check_passthrough("search_multimatch", |client, _| client.search_multimatch()).await;
+        for name in ["search_multimatch.explicit", "search_multimatch.zero"] {
+            check_passthrough(name, |client, case| {
+                client
+                    .search_multimatch()
+                    .keyword(case.text("keywords"))
+                    .search_type(number(case, "type"))
+            })
+            .await;
+        }
+        check_passthrough("search_lyric", |client, _| client.search_lyric()).await;
+        check_passthrough("search_lyric.explicit", |client, case| {
+            client
+                .search_lyric()
+                .keyword(case.text("keyword"))
+                .limit(number(case, "limit"))
+                .offset(number(case, "offset"))
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn lyric_http_query_strings_differ_from_typed_numeric_pagination() {
+        let case = &FIXTURES.cases["search_lyric.http_strings"];
+        // JavaScript receives two nonempty HTTP strings. The Rust setters receive numbers.
+        let expected = case.params_with(
+            json!({"limit": "0", "offset": "5"}),
+            json!({"limit": 30, "offset": 5}),
+        );
+        let (client, mut session) = replay(case, &expected);
+        let builder = client
+            .search_lyric()
+            .keyword(case.text("keywords"))
+            .limit(case.text("limit").parse().unwrap())
+            .offset(case.text("offset").parse().unwrap());
+        compare(case, &builder, Platform::Pc, &expected);
+        let response = builder.execute(&mut session).await.unwrap();
+        let body = case.passthrough_body();
+        assert_eq!(json!(response.code), body["code"]);
+        assert_eq!(response.into_result().unwrap(), body["data"]);
+    }
+
+    #[tokio::test]
+    async fn song_list_pagination_and_scene_match_the_module() {
+        check_passthrough("search_song_list_page", |client, case| {
+            client
+                .search_song_list_page()
+                .keyword(case.text("keywords"))
+        })
+        .await;
+        check_passthrough("search_song_list_page.explicit", |client, case| {
+            client
+                .search_song_list_page()
+                .keyword(case.text("keyword"))
+                .limit(number(case, "limit"))
+                .offset(number(case, "offset"))
+                .scene(case.text("scene"))
+        })
+        .await;
+        check_passthrough("search_song_list_page.falsy", |client, case| {
+            client
+                .search_song_list_page()
+                .keyword(case.text("keywords"))
+                .limit(number(case, "limit"))
+                .scene(case.text("scene"))
+        })
+        .await;
+    }
+
+    #[tokio::test]
+    async fn suggestions_match_each_desktop_and_mobile_route() {
+        check_passthrough("search_suggest", |client, case| {
+            client.search_suggest().keyword(case.text("keywords"))
+        })
+        .await;
+        check_passthrough("search_suggest.mobile", |client, case| {
+            client
+                .search_suggest_legacy_mobile()
+                .keyword(case.text("keywords"))
+        })
+        .await;
+        check_passthrough("search_suggest_pc", |client, case| {
+            client.search_suggest_pc().keyword(case.text("keyword"))
+        })
+        .await;
+        check_passthrough("search_suggest_pc.only_alias", |client, _| {
+            client.search_suggest_pc()
+        })
+        .await;
+        check_passthrough("search_suggest_mobile", |client, case| {
+            client
+                .search_suggest_mobile()
+                .keyword(case.text("keywords"))
+        })
+        .await;
+    }
 }
 
 #[cfg(feature = "api-playlist")]
@@ -502,26 +758,52 @@ async fn user_account_preserves_the_business_code_before_mapping_the_error() {
 #[cfg(feature = "api-comment")]
 #[tokio::test]
 async fn comment_add_resource_identifiers_and_code_only_success() {
-    let case = &FIXTURES.cases["comment_add"];
-    let expected = case.params_with(
-        json!({"threadId":"A_PL_0_17", "resourceType":"0", "expressionPicId":"-1", "bubbleId":"-1"}),
-        json!({"id":"17", "type":"2"}),
-    );
-    let (client, mut session) = replay(case, &expected);
-    let builder = client
-        .comment_add()
-        .resource_id(case.text("id").parse().unwrap())
-        .resource_type(case.text("type").parse().unwrap())
-        .content(case.text("content"));
-    compare(case, &builder, Platform::Android, &expected);
-    let response = builder
-        .header_str("X-antiCheatToken", "fixture")
-        .execute(&mut session)
-        .await
-        .unwrap();
-    response.check_code().unwrap();
-    assert_eq!(json!({"code": response.code}), *case.passthrough_body());
-    assert_eq!(response.into_optional_result().unwrap(), None);
+    for (kind, name) in [
+        "comment_add.type0",
+        "comment_add.type1",
+        "comment_add",
+        "comment_add.type3",
+        "comment_add.type4",
+        "comment_add.type5",
+        "comment_add.type6",
+        "comment_add.type7",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let case = &FIXTURES.cases[name];
+        let (client, mut session) = replay(case, case.params());
+        let builder = client
+            .comment_add()
+            .resource_id(case.text("id").parse().unwrap())
+            .resource_type(kind as u64)
+            .content(case.text("content"));
+        compare(case, &builder, Platform::Android, case.params());
+        assert!(!builder.prepare().unwrap().idempotent);
+        let response = builder
+            .header_str("X-antiCheatToken", "fixture")
+            .execute(&mut session)
+            .await
+            .unwrap();
+        response.check_code().unwrap();
+        assert_eq!(json!({"code": response.code}), *case.passthrough_body());
+        assert_eq!(response.into_optional_result().unwrap(), None);
+    }
+}
+
+#[cfg(feature = "api-comment")]
+#[tokio::test]
+async fn comment_text_and_hotwall_match_upstream() {
+    check_passthrough("comment_default_text", |client, case| {
+        client
+            .comment_default_text()
+            .thread_id(case.text("threadId"))
+    })
+    .await;
+    check_passthrough("comment_hotwall_square_info", |client, _| {
+        client.comment_hotwall_square_info()
+    })
+    .await;
 }
 
 #[cfg(feature = "api-register")]

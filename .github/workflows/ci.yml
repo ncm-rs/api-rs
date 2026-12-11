@@ -73,6 +73,8 @@ jobs:
           - features: api-playlist
           - features: api-user
           - features: api-comment
+          - features: api-device
+          - features: api-playback
           - features: api-register
           - features: api-song,reqwest-transport
     steps:
@@ -93,15 +95,22 @@ jobs:
           if [[ "$FEATURES" == *api-* ]]; then
             cargo test "${args[@]}" --test api_enhanced -- --list | grep ': test$'
           fi
+          if [[ -z "$FEATURES" || "$FEATURES" == api-search || "$FEATURES" == api-song ]]; then
+            graph=$(cargo tree --color never "${args[@]}" --edges normal,dev --prefix none --format '{p}')
+            if grep -E '^(zstd(-safe|-sys)? v|chacha20 v0\.9\.)' <<< "$graph"; then
+              exit 1
+            fi
+          fi
       - name: Test minimal flows and dependency graph
         if: matrix.features == ''
         shell: bash
         run: |
           args=(--locked --no-default-features)
+          cargo test "${args[@]}" -p ncm-core -p ncm-crypto
           cargo check "${args[@]}" -p ncm-flows --lib
           cargo test "${args[@]}" -p ncm-flows
           graph=$(cargo tree --color never "${args[@]}" -p ncm-flows -p ncm-api --edges normal,dev --prefix none --format '{p}|{f}')
-          grep -E '^ncm-api v[^|]+\|api-register,api-song$' <<< "$graph"
+          grep -E '^ncm-api v[^|]+\|api-playback,api-register,api-song$' <<< "$graph"
           if grep -E '^(reqwest|ncm-transport-reqwest) v' <<< "$graph"; then
             exit 1
           fi

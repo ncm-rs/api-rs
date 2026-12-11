@@ -1,0 +1,11 @@
+{
+  "revision": "36b89371d093e687a8dd6c7181368b080181ecce",
+  "key_hex": "ff0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "uuid_hex": "f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+  "base_seq": 65535,
+  "meta": "{\"client\":\"fixture\",\"device\":\"书房\",\"label\":\"locallocallocallocallocallocallocallocal\"}",
+  "body": "1700000000\u0001fixture\u0001{\"id\":\"9\",\"name\":\"书房\"}",
+  "packet_hex": "4e43424c03000000a300f0f1f2f3f4f546f7b8f9fafbfcfdfeffc21630a828082641cd04e82bb86d1af821637cb9901731be17a2384c157894daffff0000ffff00003c000000434359001b03639c8fe1d3c5d02c7eaf30b830b0b0177ab2fe7b6430aa50ad03a93354ef03d76344e0801ea6bb4cdd5b0c5599df6ea0786b389793522ef6fc005b5b65ec2199fe2ecacf50105093602fa9594bbb222b67351e97ad316e3600ffff000061e529dbd8223c2f2a9a8c8efa60e2eb306988a717ac7fe31a1c36df13a3ee01a8f77e0d4e656c7ee83468b648acdfb703be6385207a",
+  "hash_blocks": 2200,
+  "multi_packet_sha256": "ec08804d5c4b386cc7bafac45219cabe0eba360a6473de24180602fa38374e6d"
+}

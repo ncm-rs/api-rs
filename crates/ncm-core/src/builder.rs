@@ -9,7 +9,9 @@ use crate::envelope::{Envelope, EnvelopeRef};
 use crate::error::Error;
 use crate::session::Session;
 use crate::session_store::SessionStore;
-use crate::types::{AntiCheat, CallSpec, DecodeKind, EnvelopeId, Platform, RequestParams};
+use crate::types::{
+    AntiCheat, CallSpec, DecodeKind, EnvelopeId, Platform, RequestHost, RequestParams,
+};
 
 /// Base trait implemented by every completed generated builder.
 ///
@@ -30,6 +32,7 @@ pub trait RequestBuilder: Sized {
     const ENVELOPE: EnvelopeId;
     /// Source platform; selects the runtime fingerprint.
     const PLATFORM: Platform;
+    const HOST: RequestHost = RequestHost::Envelope;
     const DECODE: DecodeKind;
     const ANTI_CHEAT: AntiCheat;
     const IDEMPOTENT: bool;
@@ -97,6 +100,7 @@ pub trait RequestBuilder: Sized {
                     .unwrap_or(EnvelopeRef::Id(Self::ENVELOPE)),
             ),
             platform: Some(Self::PLATFORM),
+            host: Self::HOST,
             params: self.params().encode()?,
             headers: self.extra_headers_ref().clone(),
             decode: Self::DECODE,

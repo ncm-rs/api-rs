@@ -29,50 +29,51 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 ---
 <Base
   title={site.title}
-  description="非官方、类型化的网易云音乐 API 客户端。"
+  description="一套协议实现，多语言调用网易云音乐私有 API：Rust、Python、Kotlin、Swift 与 HTTP。"
   home={true}
   sidebar={false}
   toc={[]}
 >
   <section class="hero">
-    <p class="eyebrow">UNOFFICIAL · RUST · TYPED</p>
-    <h1>把网易云音乐的私有接口<br />变成 Rust 类型</h1>
+    <p class="eyebrow">RUST · PYTHON · KOTLIN · SWIFT · HTTP</p>
+    <h1>协议只实现一次<br />多语言调用网易云音乐</h1>
     <p class="lede">
-      weapi / eapi / xeapi 信封、X25519 握手、可替换的 transport 与会话管理。<br />
-      接口定义写在 Markdown 里，builder 与响应类型由生成器产出。
+      签名、信封、会话和重试都在 Rust core 里；Python / Kotlin / Swift 通过绑定复用，
+      其他语言直接走 <code>ncm-http</code>。<br />
+      接口文档、OpenAPI 和 Rust 代码来自同一份 Markdown；没建模的接口走 raw。
     </p>
     <div class="hero-actions">
       <a class="btn btn-primary" href={url('/docs/')}>阅读文档</a>
       <a class="btn" href={url('/api/')}>接口参考</a>
       <a class="btn btn-ghost" href={site.repo}>GitHub ↗</a>
     </div>
-    <p class="disclaimer">非官方项目，与网易无关联；使用的是无公开承诺的私有接口。</p>
+    <p class="disclaimer">目前为 pre-1.0。非官方项目，与网易无关联；使用的是无公开承诺的私有接口。</p>
   </section>
 
   <section class="feature-grid">
     <article class="feature">
-      <h3>类型化 builder</h3>
-      <p>一个接口一个 builder，必填参数由 typestate 约束，编译期就能发现漏传。</p>
+      <h3>请求参数有类型</h3>
+      <p>Rust builder 一个接口一个，必填参数由 typestate 约束，编译期发现漏传；响应模型按接口逐步补齐，没建模的保留 JSON。</p>
     </article>
     <article class="feature">
-      <h3>四种信封</h3>
-      <p><code>weapi</code>、<code>eapi</code>、<code>xeapi</code> 与明文 <code>api</code>，含 xeapi 的密钥握手。</p>
+      <h3>协议细节内置</h3>
+      <p><code>weapi</code>、<code>eapi</code>、<code>xeapi</code> 与明文 <code>api</code>，含 xeapi 的 X25519 握手、cookie 合并和 NMTID 重试。</p>
     </article>
     <article class="feature">
       <h3>会话与身份</h3>
       <p>匿名注册、<code>MUSIC_A</code> / <code>MUSIC_U</code>、cookie 与 device 持久化，支持并发 store。</p>
     </article>
     <article class="feature">
-      <h3>可替换 transport</h3>
-      <p>core 只处理字节；默认 reqwest + rustls，也可以注入自己的实现。</p>
+      <h3>多语言绑定</h3>
+      <p>UniFFI 导出异步 Python / Kotlin / Swift 绑定，宿主自己管理 session；目前仍是 pre-1.0。</p>
     </article>
     <article class="feature">
-      <h3>多步流程</h3>
-      <p>下载地址、匿名注册等需要派生会话参数的操作放在 <code>ncm-flows</code>。</p>
+      <h3>HTTP 服务</h3>
+      <p><code>ncm-http</code> 把同一套接口暴露为普通路由，参数使用 API 文档里的名字，可直接用 curl 调。</p>
     </article>
     <article class="feature">
-      <h3>生成的文档</h3>
-      <p>Rust 类型、OpenAPI 与本页面的接口参考来自同一份 spec，不会各说各话。</p>
+      <h3>文档即源</h3>
+      <p>每个接口一页 Markdown，生成 builder、OpenAPI 与本页面的接口参考，不会各说各话。</p>
     </article>
   </section>
 
@@ -83,6 +84,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     </div>
     <Code code={snippet} lang="rust" />
     <p class="muted">工作区最低 Rust 版本 1.88。尚未发布到 crates.io，先克隆仓库用 path 依赖。</p>
+    <p class="muted">非 Rust 宿主可以看 <a href={url('/docs/ffi/')}>FFI</a> 或 <a href={url('/docs/http/')}>HTTP 服务</a>。</p>
   </section>
 
   <section class="entry-grid">

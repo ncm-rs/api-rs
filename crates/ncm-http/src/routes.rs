@@ -65,6 +65,8 @@ pub struct HttpRoute {
     pub decode: &'static str,
     pub anti_cheat: &'static str,
     pub idempotent: bool,
+    /// Request parameter whose numeric IDs determine response list order.
+    pub sort_by_requested_ids: Option<&'static str>,
     /// Fixed wire fields encoded as `(wire_name, json_value)`.
     pub fixed_params: &'static [(&'static str, &'static str)],
     pub conditional_rules: &'static [ConditionalWireRule],
@@ -86,6 +88,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: false,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -120,6 +123,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -154,6 +158,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("total", "true")],
         conditional_rules: &[],
         params: &[
@@ -206,6 +211,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -240,6 +246,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("total", "true")],
         conditional_rules: &[],
         params: &[
@@ -324,6 +331,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("total", "true")],
         conditional_rules: &[],
         params: &[
@@ -392,6 +400,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("total", "true")],
         conditional_rules: &[],
         params: &[
@@ -460,6 +469,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -479,6 +489,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -513,6 +524,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -547,6 +559,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -581,6 +594,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -615,6 +629,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -683,6 +698,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -717,6 +733,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("private_cloud", "\"true\""), ("work_type", "1")],
         conditional_rules: &[],
         params: &[
@@ -801,6 +818,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("total", "true")],
         conditional_rules: &[],
         params: &[
@@ -853,6 +871,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -887,6 +906,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("total", "true")],
         conditional_rules: &[],
         params: &[
@@ -955,6 +975,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -974,6 +995,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -1008,6 +1030,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -1108,6 +1131,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: false,
+        sort_by_requested_ids: None,
         fixed_params: &[("secrete", "\"music_middleuser_pclogin\"")],
         conditional_rules: &[],
         params: &[
@@ -1160,6 +1184,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: false,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -1228,6 +1253,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -1280,6 +1306,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("kv", "-1"), ("lv", "-1")],
         conditional_rules: &[],
         params: &[
@@ -1332,6 +1359,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: false,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -1400,6 +1428,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "v3",
         idempotent: false,
+        sort_by_requested_ids: None,
         fixed_params: &[
             ("bubbleId", "\"-1\""),
             ("expressionPicId", "\"-1\""),
@@ -1475,6 +1504,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -1509,6 +1539,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -1528,6 +1559,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -1547,6 +1579,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -1566,6 +1599,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("excStatus", "\"9\"")],
         conditional_rules: &[],
         params: &[],
@@ -1585,6 +1619,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: false,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -1619,6 +1654,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -1638,6 +1674,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -1657,6 +1694,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -1676,6 +1714,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -1695,6 +1734,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -1729,6 +1769,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -1763,6 +1804,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -1831,6 +1873,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -1883,6 +1926,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("_nmclfl", "1")],
         conditional_rules: &[],
         params: &[
@@ -1935,6 +1979,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -1969,6 +2014,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -2053,6 +2099,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -2087,6 +2134,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -2139,6 +2187,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -2173,6 +2222,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -2241,6 +2291,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -2260,6 +2311,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -2294,6 +2346,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("total", "true")],
         conditional_rules: &[],
         params: &[
@@ -2346,6 +2399,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("total", "\"true\"")],
         conditional_rules: &[],
         params: &[
@@ -2414,6 +2468,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -2448,6 +2503,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -2482,6 +2538,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -2534,6 +2591,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -2568,6 +2626,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -2602,6 +2661,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -2621,6 +2681,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -2640,6 +2701,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -2659,6 +2721,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -2678,6 +2741,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -2746,6 +2810,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -2765,6 +2830,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -2799,6 +2865,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -2851,6 +2918,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -2870,6 +2938,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -2922,6 +2991,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -2941,6 +3011,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -2960,6 +3031,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: false,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -3044,6 +3116,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -3078,6 +3151,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -3097,6 +3171,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -3131,6 +3206,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: false,
+        sort_by_requested_ids: None,
         fixed_params: &[
             ("https", "\"true\""),
             ("rememberLogin", "\"true\""),
@@ -3187,6 +3263,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: false,
+        sort_by_requested_ids: None,
         fixed_params: &[
             ("https", "\"true\""),
             ("remember", "\"true\""),
@@ -3291,6 +3368,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("type", "3")],
         conditional_rules: &[],
         params: &[],
@@ -3310,6 +3388,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: false,
+        sort_by_requested_ids: None,
         fixed_params: &[("type", "3")],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -3344,6 +3423,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: false,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -3363,6 +3443,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -3382,6 +3463,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[
             ("_nmclfl", "1"),
             ("kv", "-1"),
@@ -3422,6 +3504,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[
             ("cp", "false"),
             ("kv", "0"),
@@ -3465,6 +3548,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -3499,6 +3583,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("type", "1")],
         conditional_rules: &[],
         params: &[
@@ -3551,6 +3636,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("total", "\"true\"")],
         conditional_rules: &[],
         params: &[
@@ -3603,6 +3689,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("total", "\"true\"")],
         conditional_rules: &[],
         params: &[
@@ -3655,6 +3742,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("total", "\"true\"")],
         conditional_rules: &[],
         params: &[
@@ -3723,6 +3811,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -3742,6 +3831,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -3776,6 +3866,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -3795,6 +3886,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: false,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -3847,6 +3939,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -3866,6 +3959,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -3918,6 +4012,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -3937,6 +4032,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -3956,6 +4052,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -3975,6 +4072,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -4009,6 +4107,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -4061,6 +4160,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("total", "true")],
         conditional_rules: &[],
         params: &[
@@ -4113,6 +4213,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("total", "true")],
         conditional_rules: &[],
         params: &[
@@ -4165,6 +4266,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -4217,6 +4319,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -4251,6 +4354,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -4270,6 +4374,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -4338,6 +4443,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("n", "1000"), ("total", "true")],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -4372,6 +4478,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -4391,6 +4498,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -4410,6 +4518,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("type", "\"recommend\"")],
         conditional_rules: &[],
         params: &[
@@ -4462,6 +4571,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -4481,6 +4591,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("total", "\"true\"")],
         conditional_rules: &[],
         params: &[
@@ -4533,6 +4644,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: false,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -4567,6 +4679,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -4601,6 +4714,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: false,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -4701,6 +4815,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("n", "100000")],
         conditional_rules: &[],
         params: &[
@@ -4753,6 +4868,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -4772,6 +4888,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -4791,6 +4908,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -4810,6 +4928,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("newStyle", "true")],
         conditional_rules: &[],
         params: &[
@@ -4862,6 +4981,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("n", "100000")],
         conditional_rules: &[],
         params: &[
@@ -4914,6 +5034,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("newStyle", "\"true\""), ("scene", "\"playlist_head\"")],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -4948,6 +5069,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -4967,6 +5089,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -5019,6 +5142,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -5087,6 +5211,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -5106,6 +5231,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -5140,6 +5266,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -5208,6 +5335,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -5227,6 +5355,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -5246,6 +5375,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -5265,6 +5395,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: false,
+        sort_by_requested_ids: None,
         fixed_params: &[("resType", "4"), ("sceneType", "1")],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -5299,6 +5430,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -5333,6 +5465,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -5367,6 +5500,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -5401,6 +5535,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -5435,6 +5570,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -5469,6 +5605,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -5503,6 +5640,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: false,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -5537,6 +5675,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -5623,6 +5762,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("total", "true")],
         conditional_rules: &[],
         params: &[
@@ -5709,6 +5849,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("scene", "\"normal\"")],
         conditional_rules: &[],
         params: &[
@@ -5777,6 +5918,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -5796,6 +5938,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("type", "1111")],
         conditional_rules: &[],
         params: &[],
@@ -5815,6 +5958,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -5834,6 +5978,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -5886,6 +6031,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -5954,6 +6100,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -6038,6 +6185,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -6072,6 +6220,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -6106,6 +6255,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -6140,6 +6290,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -6174,6 +6325,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -6226,6 +6378,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -6260,6 +6413,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -6294,6 +6448,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -6328,6 +6483,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -6396,6 +6552,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -6464,6 +6621,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -6532,6 +6690,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -6566,6 +6725,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: Some("ids"),
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -6618,6 +6778,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[
             ConditionalWireRule {
@@ -6732,6 +6893,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("immerseType", "\"c51\"")],
         conditional_rules: &[],
         params: &[
@@ -6787,6 +6949,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -6821,6 +6984,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -6855,6 +7019,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -6889,6 +7054,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("total", "\"true\"")],
         conditional_rules: &[],
         params: &[
@@ -6941,6 +7107,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("total", "\"true\"")],
         conditional_rules: &[],
         params: &[
@@ -6993,6 +7160,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -7045,6 +7213,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -7079,6 +7248,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("total", "\"true\"")],
         conditional_rules: &[],
         params: &[
@@ -7131,6 +7301,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -7215,6 +7386,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("sort", "0")],
         conditional_rules: &[],
         params: &[
@@ -7283,6 +7455,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -7317,6 +7490,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -7336,6 +7510,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("sort", "0")],
         conditional_rules: &[],
         params: &[
@@ -7404,6 +7579,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -7423,6 +7599,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -7507,6 +7684,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -7526,6 +7704,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("total", "true")],
         conditional_rules: &[],
         params: &[
@@ -7578,6 +7757,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("total", "true")],
         conditional_rules: &[],
         params: &[
@@ -7646,6 +7826,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("total", "true")],
         conditional_rules: &[],
         params: &[
@@ -7714,6 +7895,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("total", "true")],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -7748,6 +7930,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -7782,6 +7965,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -7816,6 +8000,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("total", "true")],
         conditional_rules: &[],
         params: &[
@@ -7868,6 +8053,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -7887,6 +8073,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -7906,6 +8093,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -7925,6 +8113,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -7959,6 +8148,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -7993,6 +8183,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -8045,6 +8236,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -8161,6 +8353,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -8195,6 +8388,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -8229,6 +8423,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -8248,6 +8443,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -8267,6 +8463,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -8286,6 +8483,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -8338,6 +8536,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -8372,6 +8571,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -8406,6 +8606,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -8425,6 +8626,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -8459,6 +8661,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -8511,6 +8714,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[
             ("compose_hot_comment", "\"true\""),
             ("compose_reminder", "\"true\""),
@@ -8582,6 +8786,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -8616,6 +8821,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -8650,6 +8856,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("includeVideo", "true")],
         conditional_rules: &[],
         params: &[
@@ -8718,6 +8925,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: false,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -8802,6 +9010,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -8836,6 +9045,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -8855,6 +9065,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: false,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -8874,6 +9085,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -8893,6 +9105,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("total", "\"true\"")],
         conditional_rules: &[],
         params: &[
@@ -8945,6 +9158,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -8979,6 +9193,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("need_preview_url", "\"true\""), ("total", "true")],
         conditional_rules: &[],
         params: &[
@@ -9031,6 +9246,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -9050,6 +9266,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[
             ("groupId", "0"),
             ("need_preview_url", "\"true\""),
@@ -9088,6 +9305,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[
             ("filterLives", "\"[]\""),
             ("needUrl", "\"1\""),
@@ -9127,6 +9345,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -9146,6 +9365,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -9198,6 +9418,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: false,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -9232,6 +9453,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -9266,6 +9488,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -9300,6 +9523,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -9319,6 +9543,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -9353,6 +9578,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -9387,6 +9613,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -9421,6 +9648,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -9489,6 +9717,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[HttpParam {
@@ -9523,6 +9752,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[("e_r", "true"), ("scene", "\"normal\"")],
         conditional_rules: &[],
         params: &[
@@ -9591,6 +9821,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -9610,6 +9841,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -9662,6 +9894,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -9681,6 +9914,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: false,
+        sort_by_requested_ids: None,
         fixed_params: &[("fromUserId", "-1"), ("scene", "\"\"")],
         conditional_rules: &[],
         params: &[
@@ -9749,6 +9983,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -9801,6 +10036,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: false,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[
@@ -9853,6 +10089,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -9872,6 +10109,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],
@@ -9891,6 +10129,7 @@ pub static ROUTES: &[HttpRoute] = &[
         decode: "json",
         anti_cheat: "none",
         idempotent: true,
+        sort_by_requested_ids: None,
         fixed_params: &[],
         conditional_rules: &[],
         params: &[],

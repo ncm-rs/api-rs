@@ -16,6 +16,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::any;
 use axum::{Json, Router};
 use ncm_api::Client;
+mod response;
 mod routes;
 
 use ncm_core::{
@@ -224,6 +225,10 @@ async fn dispatch(
         Ok(params) => params,
         Err(message) => return json_error(StatusCode::BAD_REQUEST, 400, &message),
     };
+    let response_sort_ids = match response_sort_ids(route, &inputs) {
+        Ok(ids) => ids,
+        Err(message) => return json_error(StatusCode::INTERNAL_SERVER_ERROR, 500, &message),
+    };
     let mut spec = match call_spec(route, params) {
         Ok(spec) => spec,
         Err(message) => return json_error(StatusCode::INTERNAL_SERVER_ERROR, 500, &message),
@@ -233,7 +238,12 @@ async fn dispatch(
 
     match state.client.handle().send_store(&session, spec).await {
         Ok(decoded) => match decoded.json {
-            Some(json) => Json(json).into_response(),
+            Some(mut json) => {
+                if let Some(ids) = response_sort_ids.as_deref() {
+                    response::sort_by_requested_ids(&mut json, ids);
+                }
+                Json(json).into_response()
+            }
             None => match decoded.location {
                 Some(location) => Json(json!({"code": 200, "url": location})).into_response(),
                 None => json_error(StatusCode::BAD_GATEWAY, 502, "upstream returned no JSON"),
@@ -462,6 +472,40 @@ fn parse_param(param: &HttpParam, value: &Value) -> Result<Value, String> {
         }
         other => Err(format!("unsupported parameter type {other:?}")),
     }
+}
+
+fn response_sort_ids(
+    route: &HttpRoute,
+    inputs: &BTreeMap<String, Value>,
+) -> Result<Option<Vec<u64>>, String> {
+    let Some(param_name) = route.sort_by_requested_ids else {
+        return Ok(None);
+    };
+    let param = route
+        .params
+        .iter()
+        .find(|param| param.name == param_name)
+        .ok_or_else(|| {
+            format!(
+                "route {:?} sorts by missing parameter {param_name:?}",
+                route.id
+            )
+        })?;
+    let value = inputs
+        .get(param_name)
+        .ok_or_else(|| format!("missing response sort parameter {param_name:?}"))?;
+    let parsed = parse_param(param, value)?;
+    let ids = parsed
+        .as_array()
+        .ok_or_else(|| format!("response sort parameter {param_name:?} must be a list"))?
+        .iter()
+        .map(|value| {
+            value
+                .as_u64()
+                .ok_or_else(|| format!("response sort parameter {param_name:?} must contain IDs"))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(Some(ids))
 }
 
 fn encode_param(param: &HttpParam, value: &Value) -> Result<Value, String> {
@@ -693,6 +737,28 @@ mod tests {
         let params = build_params(route, &inputs).unwrap();
         assert_eq!(params["id"], "1,2");
         assert_eq!(params["br"], 320000);
+    }
+
+    #[test]
+    fn sorts_song_url_responses_by_requested_ids() {
+        let route = route("song.url");
+        assert_eq!(route.sort_by_requested_ids, Some("ids"));
+
+        let inputs = BTreeMap::from([("ids".into(), Value::String("3,1,2".into()))]);
+        let ids = response_sort_ids(route, &inputs).unwrap().unwrap();
+        let mut body = json!({
+            "data": [{"id": 2}, {"id": 3}, {"id": 1}],
+            "result": [{"id": 1}, {"id": 2}, {"id": 3}]
+        });
+
+        response::sort_by_requested_ids(&mut body, &ids);
+
+        assert_eq!(body["data"][0]["id"], 3);
+        assert_eq!(body["data"][1]["id"], 1);
+        assert_eq!(body["data"][2]["id"], 2);
+        assert_eq!(body["result"][0]["id"], 3);
+        assert_eq!(body["result"][1]["id"], 1);
+        assert_eq!(body["result"][2]["id"], 2);
     }
 
     #[test]

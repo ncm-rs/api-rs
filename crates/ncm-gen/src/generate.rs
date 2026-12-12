@@ -1484,6 +1484,14 @@ fn http_routes_tokens(spec: &Spec) -> Result<TokenStream, String> {
             let decode = api.kind();
             let anti_cheat = api.anti_cheat.as_deref().unwrap_or("none");
             let idempotent = api.idempotent.unwrap_or(true);
+            let sort_by_requested_ids = api
+                .response
+                .as_ref()
+                .and_then(|response| response.sort_by_requested_ids.as_deref());
+            let sort_by_requested_ids = match sort_by_requested_ids {
+                Some(param_name) => quote! { Some(#param_name) },
+                None => quote! { None },
+            };
             let fixed_params = api
                 .fixed_params
                 .iter()
@@ -1543,6 +1551,7 @@ fn http_routes_tokens(spec: &Spec) -> Result<TokenStream, String> {
                     decode: #decode,
                     anti_cheat: #anti_cheat,
                     idempotent: #idempotent,
+                    sort_by_requested_ids: #sort_by_requested_ids,
                     fixed_params: &[#(#fixed_params),*],
                     conditional_rules: &[#(#conditional_rules),*],
                     params: &[#(#params),*],
@@ -1621,6 +1630,8 @@ fn http_routes_tokens(spec: &Spec) -> Result<TokenStream, String> {
             pub decode: &'static str,
             pub anti_cheat: &'static str,
             pub idempotent: bool,
+            /// Request parameter whose numeric IDs determine response list order.
+            pub sort_by_requested_ids: Option<&'static str>,
             /// Fixed wire fields encoded as `(wire_name, json_value)`.
             pub fixed_params: &'static [(&'static str, &'static str)],
             pub conditional_rules: &'static [ConditionalWireRule],

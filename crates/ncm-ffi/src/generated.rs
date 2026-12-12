@@ -513,7 +513,7 @@ pub struct Playlist {
     pub creator: Option<String>,
     /// 歌曲 id 列表，可能比 `tracks` 更完整
     pub track_ids: Option<Vec<PlaylistTrackId>>,
-    /// 歌曲详情，受 `track_limit` 限制
+    /// 歌曲详情，歌单详情接口请求上限为 100000 首
     pub tracks: Option<Vec<Song>>,
 }
 impl From<ncm_api::Playlist> for Playlist {
@@ -1435,8 +1435,8 @@ impl From<ncm_api::VoiceResource> for VoiceResource {
 pub struct CommentAddArgs {
     /// 资源类型 0 歌曲 / 1 MV / 2 歌单 / 3 专辑 / 4 电台 / 5 视频 / 6 动态 / 7 声音
     pub resource_type: u64,
-    /// 资源的无符号整数 ID。Rust 和 FFI 使用 `u64`，只能传入数字 ID。api-enhanced 的 `id` 还接受文本。
-    pub resource_id: u64,
+    /// 资源 ID。生成的类型接受任意字符串，并按资源类型前缀组合为 `threadId`。
+    pub resource_id: String,
     /// 评论内容
     pub content: String,
     /// 易盾 token; supplied by the host.
@@ -1479,10 +1479,8 @@ pub struct PlaybackUploadArgs {
 pub struct PlaylistDetailArgs {
     /// 歌单 id
     pub playlist_id: u64,
-    /// 请求的歌曲数量上限，默认 `100000`。
-    pub track_limit: Option<u64>,
-    /// 返回最近收藏该歌单的用户数，默认 `8`。
-    pub client_version: Option<u64>,
+    /// 返回最近收藏该歌单的用户数，默认 `8`。传入数值 `0` 时使用默认值，字符串 `"0"` 会按原值发送。
+    pub recent_subscriber_count: Option<u64>,
 }
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct RegisterAnonimousArgs {
@@ -1583,23 +1581,19 @@ pub struct SongUrlArgs {
 pub struct SongUrlV1Args {
     /// 音乐 id，可传多个。
     pub ids: Vec<u64>,
-    /// 音质等级：`standard`、`exhigh`、`lossless`、`hires`、`jymaster`、`sky`。
+    /// 音质等级：`standard`、`exhigh`、`lossless`、`hires`、`jyeffect`、`dolby`、`vivid`、`jymaster`、`sky`。
     pub level: FfiLevel,
-    /// 随请求发给上游的解锁选项。
-    pub unblock: Option<bool>,
-    /// 空间音频类型，使用 `level=sky` 时可指定 `c51`。省略时由上游处理。
+    /// `level=sky` 时使用的空间音频类型，默认 `c51`。其他音质不发送此参数。
     pub immerse_type: Option<FfiImmerseType>,
-    /// 编码类型，默认 `flac`。
+    /// 编码类型，默认 `flac`；`level=vivid` 时强制使用 `mp3`。
     pub encode_type: Option<String>,
 }
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct SongDownloadUrlArgs {
     /// 音乐 id，只允许单个。
     pub song_id: u64,
-    /// 音质等级。
+    /// 音质等级。`vivid` 会覆盖请求 Cookie 中的 `os=android`、`appver=9.5.61`，并使用上游 EAPI User-Agent。
     pub level: FfiLevel,
-    /// 随请求发给上游的解锁选项。
-    pub unblock: Option<bool>,
 }
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct SongMusicDetailArgs {
@@ -1866,11 +1860,8 @@ impl NcmClient {
         args: PlaylistDetailArgs,
     ) -> Result<PlaylistDetailData, FfiError> {
         let mut builder = self.client.playlist_detail().playlist_id(args.playlist_id);
-        if let Some(value) = args.track_limit {
-            builder = builder.track_limit(value);
-        }
-        if let Some(value) = args.client_version {
-            builder = builder.client_version(value);
+        if let Some(value) = args.recent_subscriber_count {
+            builder = builder.recent_subscriber_count(value);
         }
         let response = builder.execute_store(&session.store).await?;
         Ok(response.into_result()?.into())
@@ -1882,11 +1873,8 @@ impl NcmClient {
         args: PlaylistDetailArgs,
     ) -> Result<FfiRawResponse, FfiError> {
         let mut builder = self.client.playlist_detail().playlist_id(args.playlist_id);
-        if let Some(value) = args.track_limit {
-            builder = builder.track_limit(value);
-        }
-        if let Some(value) = args.client_version {
-            builder = builder.client_version(value);
+        if let Some(value) = args.recent_subscriber_count {
+            builder = builder.recent_subscriber_count(value);
         }
         let decoded = builder.execute_raw_store(&session.store).await?;
         Ok(raw_response(decoded))
@@ -2357,7 +2345,7 @@ impl NcmClient {
         let decoded = builder.execute_raw_store(&session.store).await?;
         Ok(raw_response(decoded))
     }
-    /// 按码率获取播放地址，结果保持服务端响应的顺序。请求多首歌时可按返回条目的 `id` 关联。
+    /// 按码率获取播放地址，结果按请求中的歌曲 id 顺序返回。
     pub async fn song_url(
         &self,
         session: std::sync::Arc<NcmSession>,
@@ -2374,7 +2362,7 @@ impl NcmClient {
             .map(Into::into)
             .collect())
     }
-    /// 按码率获取播放地址，结果保持服务端响应的顺序。请求多首歌时可按返回条目的 `id` 关联。 (raw response: status, headers, body, JSON, location).
+    /// 按码率获取播放地址，结果按请求中的歌曲 id 顺序返回。 (raw response: status, headers, body, JSON, location).
     pub async fn song_url_raw(
         &self,
         session: std::sync::Arc<NcmSession>,
@@ -2398,9 +2386,6 @@ impl NcmClient {
             .song_url_v1()
             .ids(args.ids)
             .level(args.level.into());
-        if let Some(value) = args.unblock {
-            builder = builder.unblock(value);
-        }
         if let Some(value) = args.immerse_type {
             builder = builder.immerse_type(value.into());
         }
@@ -2425,9 +2410,6 @@ impl NcmClient {
             .song_url_v1()
             .ids(args.ids)
             .level(args.level.into());
-        if let Some(value) = args.unblock {
-            builder = builder.unblock(value);
-        }
         if let Some(value) = args.immerse_type {
             builder = builder.immerse_type(value.into());
         }
@@ -2448,9 +2430,6 @@ impl NcmClient {
             .song_download_url()
             .song_id(args.song_id)
             .level(args.level.into());
-        if let Some(value) = args.unblock {
-            builder = builder.unblock(value);
-        }
         let response = builder.execute_store(&session.store).await?;
         Ok(response.into_result()?.into())
     }
@@ -2465,9 +2444,6 @@ impl NcmClient {
             .song_download_url()
             .song_id(args.song_id)
             .level(args.level.into());
-        if let Some(value) = args.unblock {
-            builder = builder.unblock(value);
-        }
         let decoded = builder.execute_raw_store(&session.store).await?;
         Ok(raw_response(decoded))
     }

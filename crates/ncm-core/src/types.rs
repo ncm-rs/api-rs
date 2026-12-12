@@ -179,6 +179,8 @@ pub struct CallSpec {
     pub platform: Option<Platform>,
     pub host: RequestHost,
     pub params: ParamsMap,
+    /// Per-call cookie values merged over the session cookie without changing it.
+    pub cookie_overrides: BTreeMap<String, String>,
     pub headers: HeaderMap,
     pub decode: DecodeKind,
     pub anti_cheat: AntiCheat,

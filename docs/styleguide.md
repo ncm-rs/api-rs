@@ -59,27 +59,34 @@ HTML 注释内的 TOML fence 只放 bullet 表达不了的信息：
 | `summary` | 短标题，进入 OpenAPI `summary`；正文进入 `description` |
 | `envelope` | `weapi` / `eapi` / `xeapi` / `plain` / `ncbl` |
 | `platforms` | 官方客户端中使用该 API 的平台，`pc` / `android` / `web` / `osx` 的数组，按优先级排列；省略或留空表示未知 |
+| `platform_override_when` | 按必填字符串或枚举参数选择本次请求指纹 |
+| `user_agent_override_when` | 按必填字符串或枚举参数覆盖本次请求的 User-Agent |
+| `cookie_overrides_when` | 按必填字符串或枚举参数覆盖本次请求的 Cookie 字段 |
 | `host` | 省略时使用信封的默认主机。`clientlog` 使用经典行为日志主机，`clientlog3` 使用二进制日志上传主机，均可通过 profile 配置 |
 | `auth` | `anonymous` / `authenticated` / `unknown`，省略为 `unknown` |
 | `anti_cheat` | `v2` / `v3`，没有就省略 |
 | `idempotent` | 写操作设 `false`。生成的调用默认 `true`，只有幂等调用会在学到不同的 NMTID 后重试一次 |
 | `http.route` | 本地 HTTP 服务暴露的路由；没有时回落到上游 `path` |
 | `http.method` | 本地 HTTP 方法；没有时回落到上游 `method`。GET 与 POST 不互认 |
-| `[params.<name>]` | 可配置 `wire`、`ty`、`wire_type`、`encoding`、`default`、`default_on_falsy` 和 `trim_nonempty` |
+| `[params.<name>]` | 可配置 `wire`、`ty`、`wire_type`、`encoding`、`default`、`default_on_falsy`、`trim_nonempty`、`only_when` 和 `override_when` |
 | `[fixed_params]` | 每次请求都会发送的固定字段，按上游 wire 名填写整数、字符串或布尔值 |
-| `[response]` | `model`、`list` 和 `payload` |
+| `[response]` | `model`、`list`、`payload` 和 `sort_by_requested_ids` |
 
 `platforms` 描述的是**官方客户端**中哪些平台会调用这个接口，不是调用方运行在什么系统上。数组按优先级排列，生成器取第一个值作为请求模拟的客户端指纹——它决定设备头、版本号和部分信封分支。需要模拟 `osx` 的接口（例如经典播放日志）必须把 `osx` 放在第一位；只用于记录的平台排在后面。省略或留空表示未知，此时生成的请求按 `pc` 指纹发送。
 
+当单个接口根据参数切换请求指纹或请求头时，可用 `platform_override_when`、`user_agent_override_when` 和 `cookie_overrides_when`。例如下载音质为 `vivid` 时，可分别覆盖 Android 指纹、上游 User-Agent 和 `os` / `appver` Cookie。生成的 Rust builder、FFI 和本地 HTTP 路由会应用相同条件，Cookie 覆盖只作用于本次请求，不改写会话。
+
 参数名、类型、必选性从 bullet 读取；`[params]` 只做覆盖，所以默认情况下隐藏块很短。
 
-`[response]` 的 `model` 指向结构页，`list` 表示载荷是数组。`payload` 默认 `data`，即载荷位于 `data` 或 `result` 下；上游把业务字段和 `code` 并列返回时写 `payload = "top"`，OpenAPI 会把结构字段展开到 200 响应的顶层。`payload = "top"` 不接受 `list`。
+`[response]` 的 `model` 指向结构页，`list` 表示载荷是数组。`payload` 默认 `data`，即载荷位于 `data` 或 `result` 下；上游把业务字段和 `code` 并列返回时写 `payload = "top"`，OpenAPI 会把结构字段展开到 200 响应的顶层。`payload = "top"` 不接受 `list`。列表需要按请求中的 ID 顺序返回时，`sort_by_requested_ids = "ids"` 指定必填数字 ID 列表参数；该规则作用于 typed builder 的 `execute` 和 `execute_store`。
 
 `ty` 决定调用方传入的类型。`wire_type` 决定参数进入上游 JSON 信封时的类型，默认 `string`。例如，`song_id` 可接收 Rust 的 `u64` 并发送字符串 `"37"`。使用 `integer` 可发送无符号整数，也可让取值均为十进制无符号整数的枚举发送数字。布尔参数用 `boolean` 发送布尔值，`object` 或 `json` 参数用 `json` 保留传入的 JSON 值。
 
-`default` 是省略可选参数时发送的值，TOML 类型应与线上类型一致。例如搜索的 `limit` 声明 `wire_type = "integer"`、`default = 30`，歌曲的 `encode_type` 声明 `default = "flac"`。可选参数未设置且没有默认值时省略。
+`default` 是省略可选参数时发送的值，TOML 类型通常与线上类型一致。例如搜索的 `limit` 声明 `wire_type = "integer"`、`default = 30`，歌曲的 `encode_type` 声明 `default = "flac"`。`u64` 参数使用字符串 wire 时，数字默认值保留为数字发送，显式 setter 值编码为十进制字符串。可选参数未设置且没有默认值时省略。
 
 上游使用 `value || default` 时，可在已有 `default` 的可选参数上设置 `default_on_falsy = true`。数值参数传入 `0`、字符串参数传入空串、整数 wire 枚举传入取值为 `0` 的变体，都会发送默认值。字符串 `"0"` 会按原值发送。在参数 bullet 里写明触发默认值的条件。
+
+参数仅在另一必填字符串或枚举参数取指定值时发送，可配置 `only_when = { param = "level", equals = "sky" }`。和 `default` 配合时，条件满足且未设置参数会发送默认值；条件不满足时字段会省略。`override_when = { param = "level", equals = "vivid", value = "mp3" }` 会在条件满足时强制替换该参数的 wire 值。条件枚举值和覆盖值都会由生成器校验。
 
 必填字符串参数可用 `trim_nonempty = true` 对齐 JavaScript 的 `trim()` 规则。首尾空白会被去除，空串或纯空白会使 `prepare()` 返回 `Error::Build`。
 

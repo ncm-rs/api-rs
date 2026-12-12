@@ -98,17 +98,25 @@ fn endpoint(host: &str, prefix: &str, path: &str) -> String {
     }
 }
 
-fn base_headers(ctx: &CallContext<'_>) -> HeaderMap {
+fn base_headers(spec: &CallSpec, ctx: &CallContext<'_>) -> HeaderMap {
     let mut headers = HeaderMap::new();
     headers.insert(
         http::header::USER_AGENT,
         HeaderValue::from_str(ctx.profile.user_agent).unwrap_or(HeaderValue::from_static("")),
     );
-    let session = ctx.session;
+    let cookie = if spec.cookie_overrides.is_empty() {
+        ctx.session
+            .cookie_header_at(ctx.profile, ctx.clock.now_ms())
+    } else {
+        let mut session = ctx.session.clone();
+        for (name, value) in &spec.cookie_overrides {
+            session.set_cookie(name, value);
+        }
+        session.cookie_header_at(ctx.profile, ctx.clock.now_ms())
+    };
     headers.insert(
         http::header::COOKIE,
-        HeaderValue::from_str(&session.cookie_header_at(ctx.profile, ctx.clock.now_ms()))
-            .unwrap_or(HeaderValue::from_static("")),
+        HeaderValue::from_str(&cookie).unwrap_or(HeaderValue::from_static("")),
     );
     headers
 }
@@ -185,7 +193,7 @@ impl Envelope for PlainEnvelope {
     }
 
     fn seal(&self, spec: &CallSpec, ctx: &CallContext<'_>) -> Result<Request<Bytes>, Error> {
-        let mut headers = base_headers(ctx);
+        let mut headers = base_headers(spec, ctx);
         headers.insert(
             http::header::CONTENT_TYPE,
             HeaderValue::from_static("application/x-www-form-urlencoded;charset=utf-8"),
@@ -238,7 +246,7 @@ impl Envelope for WeapiEnvelope {
             urlencode(&sealed.params),
             urlencode(&sealed.enc_sec_key)
         );
-        let mut headers = base_headers(ctx);
+        let mut headers = base_headers(spec, ctx);
         headers.insert(
             http::header::CONTENT_TYPE,
             HeaderValue::from_static("application/x-www-form-urlencoded;charset=utf-8"),
@@ -272,14 +280,16 @@ impl Envelope for WeapiEnvelope {
 pub struct EapiEnvelope;
 
 impl EapiEnvelope {
-    fn header_fields(&self, ctx: &CallContext<'_>) -> BTreeMap<&'static str, String> {
+    fn header_fields(&self, spec: &CallSpec, ctx: &CallContext<'_>) -> BTreeMap<String, String> {
         let session = ctx.session;
         let now = ctx.clock.now_ms();
         let profile = ctx.profile;
         // An imported session represents a cookie object. The macOS client supplies
         // defaults only for fields missing from that object.
         let imported = |key: &str| {
-            if profile.platform == Platform::Osx {
+            if let Some(value) = spec.cookie_overrides.get(key) {
+                Some(value.as_str())
+            } else if profile.platform == Platform::Osx {
                 session.cookie_at(key, now)
             } else {
                 None
@@ -302,46 +312,58 @@ impl EapiEnvelope {
             }
         };
         let mut header = BTreeMap::from([
-            ("osver", imported("osver").unwrap_or(osver).to_owned()),
             (
-                "deviceId",
+                "osver".to_owned(),
+                imported("osver").unwrap_or(osver).to_owned(),
+            ),
+            (
+                "deviceId".to_owned(),
                 imported("deviceId")
                     .unwrap_or(&session.device_id)
                     .to_owned(),
             ),
-            ("os", os.to_owned()),
-            ("appver", imported("appver").unwrap_or(appver).to_owned()),
+            ("os".to_owned(), os.to_owned()),
             (
-                "versioncode",
+                "appver".to_owned(),
+                imported("appver").unwrap_or(appver).to_owned(),
+            ),
+            (
+                "versioncode".to_owned(),
                 imported("versioncode").unwrap_or("140").to_owned(),
             ),
             (
-                "mobilename",
+                "mobilename".to_owned(),
                 imported("mobilename").unwrap_or("").to_owned(),
             ),
             (
-                "buildver",
+                "buildver".to_owned(),
                 imported("buildver").map_or_else(|| (now / 1000).to_string(), str::to_owned),
             ),
             (
-                "resolution",
+                "resolution".to_owned(),
                 imported("resolution").unwrap_or("1920x1080").to_owned(),
             ),
             (
-                "__csrf",
+                "__csrf".to_owned(),
                 session.csrf_at(now).unwrap_or_default().to_owned(),
             ),
-            ("channel", imported("channel").unwrap_or(channel).to_owned()),
-            ("requestId", format!("{now}_{:04}", now % 10_000)),
+            (
+                "channel".to_owned(),
+                imported("channel").unwrap_or(channel).to_owned(),
+            ),
+            ("requestId".to_owned(), format!("{now}_{:04}", now % 10_000)),
         ]);
         if let Some(v) = session.cookie_at("MUSIC_U", now) {
-            header.insert("MUSIC_U", v.into());
+            header.insert("MUSIC_U".into(), v.into());
         }
         if let Some(v) = session.cookie_at("MUSIC_A", now) {
-            header.insert("MUSIC_A", v.into());
+            header.insert("MUSIC_A".into(), v.into());
         }
         if let Some(v) = session.nmtid_at(now) {
-            header.insert("NMTID", v.into());
+            header.insert("NMTID".into(), v.into());
+        }
+        for (name, value) in &spec.cookie_overrides {
+            header.insert(name.clone(), value.clone());
         }
         header
     }
@@ -353,7 +375,7 @@ impl Envelope for EapiEnvelope {
     }
 
     fn seal(&self, spec: &CallSpec, ctx: &CallContext<'_>) -> Result<Request<Bytes>, Error> {
-        let header = self.header_fields(ctx);
+        let header = self.header_fields(spec, ctx);
         let mut headers = if ctx.profile.platform == Platform::Osx {
             let mut headers = HeaderMap::new();
             let cookie = header
@@ -377,7 +399,7 @@ impl Envelope for EapiEnvelope {
             );
             headers
         } else {
-            base_headers(ctx)
+            base_headers(spec, ctx)
         };
         let mut data = serde_json::Map::new();
         data.insert("header".into(), serde_json::to_value(header)?);
@@ -492,7 +514,7 @@ impl Envelope for XeapiEnvelope {
             urlencode(&sealed.r)
         );
         let mut headers = self.extra_headers(ctx);
-        let base = base_headers(ctx);
+        let base = base_headers(spec, ctx);
         for (name, value) in base.iter() {
             headers.entry(name).or_insert_with(|| value.clone());
         }

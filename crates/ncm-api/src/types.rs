@@ -517,7 +517,7 @@ pub struct Playlist {
     /// 歌曲 id 列表，可能比 `tracks` 更完整
     #[serde(rename = "trackIds")]
     pub track_ids: Option<Vec<PlaylistTrackId>>,
-    /// 歌曲详情，受 `track_limit` 限制
+    /// 歌曲详情，歌单详情接口请求上限为 100000 首
     pub tracks: Option<Vec<Song>>,
     #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,

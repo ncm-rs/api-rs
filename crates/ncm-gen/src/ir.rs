@@ -101,6 +101,12 @@ pub struct Api {
     #[serde(default)]
     pub platforms: Vec<String>,
     #[serde(default)]
+    pub platform_override_when: Option<ConditionalPlatform>,
+    #[serde(default)]
+    pub user_agent_override_when: Option<ConditionalValue>,
+    #[serde(default)]
+    pub cookie_overrides_when: Option<ConditionalCookies>,
+    #[serde(default)]
     pub host: Option<Host>,
     pub envelope: String,
     #[serde(default)]
@@ -131,6 +137,22 @@ pub struct Api {
     /// Raw `<details>` blocks authored in the API page, in document order.
     #[serde(default)]
     pub details_html: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ConditionalPlatform {
+    pub param: String,
+    pub equals: String,
+    pub value: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ConditionalCookies {
+    pub param: String,
+    pub equals: String,
+    pub values: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -174,8 +196,120 @@ pub struct Param {
     pub default_on_falsy: bool,
     #[serde(default)]
     pub trim_nonempty: bool,
+    /// Emit this wire parameter only when another input has the selected value.
+    #[serde(default)]
+    pub only_when: Option<WireCondition>,
+    /// Force a wire value when another input has the selected value.
+    #[serde(default)]
+    pub override_when: Option<ConditionalValue>,
     #[serde(default)]
     pub doc: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WireCondition {
+    pub param: String,
+    pub equals: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ConditionalValue {
+    pub param: String,
+    pub equals: String,
+    pub value: Value,
+}
+
+impl WireCondition {
+    fn validate(&self, api: &Api, enums: &BTreeMap<String, EnumDef>) -> Result<(), String> {
+        let selector = api
+            .param
+            .iter()
+            .find(|param| param.name == self.param)
+            .ok_or_else(|| format!("unknown condition parameter {:?}", self.param))?;
+        if !selector.required {
+            return Err(format!(
+                "condition parameter {:?} must be required",
+                self.param
+            ));
+        }
+        match Ty::parse(&selector.ty)? {
+            Ty::String => Ok(()),
+            Ty::Enum(name) => {
+                let definition = enums
+                    .get(&name)
+                    .ok_or_else(|| format!("unknown enum {name}"))?;
+                if definition
+                    .variants
+                    .iter()
+                    .any(|variant| variant.wire == self.equals)
+                {
+                    Ok(())
+                } else {
+                    Err(format!(
+                        "condition value {:?} is not a value of {name}",
+                        self.equals
+                    ))
+                }
+            }
+            _ => Err("condition parameters must be required strings or enums".into()),
+        }
+    }
+}
+
+impl ConditionalPlatform {
+    fn validate(&self, api: &Api, enums: &BTreeMap<String, EnumDef>) -> Result<(), String> {
+        WireCondition {
+            param: self.param.clone(),
+            equals: self.equals.clone(),
+        }
+        .validate(api, enums)?;
+        if !matches!(self.value.as_str(), "pc" | "android" | "web" | "osx") {
+            return Err(format!("unknown platform override {:?}", self.value));
+        }
+        Ok(())
+    }
+}
+
+impl ConditionalValue {
+    fn validate(&self, api: &Api, enums: &BTreeMap<String, EnumDef>) -> Result<(), String> {
+        WireCondition {
+            param: self.param.clone(),
+            equals: self.equals.clone(),
+        }
+        .validate(api, enums)?;
+        if !self.value.is_string() {
+            return Err("conditional user-agent override must be a string".into());
+        }
+        let value = self.value.as_str().unwrap();
+        if value.is_empty() || value.contains(['\r', '\n']) {
+            return Err("conditional user-agent override must be a non-empty header value".into());
+        }
+        Ok(())
+    }
+}
+
+impl ConditionalCookies {
+    fn validate(&self, api: &Api, enums: &BTreeMap<String, EnumDef>) -> Result<(), String> {
+        WireCondition {
+            param: self.param.clone(),
+            equals: self.equals.clone(),
+        }
+        .validate(api, enums)?;
+        if self.values.is_empty()
+            || self.values.iter().any(|(name, value)| {
+                name.is_empty()
+                    || !name
+                        .bytes()
+                        .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
+                    || value.contains([';', '\r', '\n'])
+            })
+        {
+            return Err("conditional cookie overrides must contain valid names and values".into());
+        }
+        Ok(())
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -187,8 +321,13 @@ pub struct PrefixBy {
 
 impl PrefixBy {
     fn validate(&self, api: &Api, target: &Param, ty: &Ty) -> Result<(), String> {
-        if !target.required || *ty != Ty::U64 || target.wire_type != WireType::String {
-            return Err("prefix_by requires a required u64 ID encoded as a string".into());
+        if !target.required
+            || !matches!(ty, Ty::U64 | Ty::String)
+            || target.wire_type != WireType::String
+        {
+            return Err(
+                "prefix_by requires a required string or u64 ID encoded as a string".into(),
+            );
         }
         if self.prefixes.is_empty() {
             return Err("prefix_by requires a nonempty prefix table".into());
@@ -237,6 +376,9 @@ pub struct Response {
     /// OpenAPI shape and must match the endpoint being documented.
     #[serde(default)]
     pub payload: Payload,
+    /// Sort list items by the order of the requested numeric IDs.
+    #[serde(default)]
+    pub sort_by_requested_ids: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
@@ -276,9 +418,16 @@ impl Param {
                 Value::Bool(default.as_bool().ok_or("expected a boolean default")?)
             }
             (_, WireType::Json) => default.clone(),
-            (Ty::U64, WireType::String) => {
-                Value::from(text()?.parse::<u64>().map_err(|err| err.to_string())?)
-            }
+            (Ty::U64, WireType::String) => match default.as_u64() {
+                Some(number) => Value::from(number),
+                None => Value::from(text()?.parse::<u64>().map_err(|err| err.to_string())?),
+            },
+            (Ty::Enum(_), WireType::String) if default.is_u64() => Value::String(
+                default
+                    .as_u64()
+                    .ok_or("expected an unsigned integer default")?
+                    .to_string(),
+            ),
             (Ty::Bool, WireType::String) => {
                 Value::Bool(text()?.parse::<bool>().map_err(|err| err.to_string())?)
             }
@@ -651,6 +800,21 @@ impl Spec {
                     api.id
                 ));
             }
+            if let Some(platform) = &api.platform_override_when {
+                platform
+                    .validate(api, &self.enums)
+                    .map_err(|error| format!("{}: {error}", api.id))?;
+            }
+            if let Some(user_agent) = &api.user_agent_override_when {
+                user_agent
+                    .validate(api, &self.enums)
+                    .map_err(|error| format!("{}: {error}", api.id))?;
+            }
+            if let Some(cookies) = &api.cookie_overrides_when {
+                cookies
+                    .validate(api, &self.enums)
+                    .map_err(|error| format!("{}: {error}", api.id))?;
+            }
             if let Some(version) = &api.anti_cheat
                 && !["none", "v2", "v3"].contains(&version.as_str())
             {
@@ -675,6 +839,38 @@ impl Spec {
                     ));
                 }
             }
+            if let Some(response) = &api.response
+                && let Some(param_name) = &response.sort_by_requested_ids
+            {
+                let Some((param, _, param_ty)) = api
+                    .typed_params()?
+                    .into_iter()
+                    .find(|(param, _, _)| &param.name == param_name)
+                else {
+                    return Err(format!(
+                        "{}: response sort parameter {:?} does not exist",
+                        api.id, param_name
+                    ));
+                };
+                if !param.required || param_ty != Ty::U64List {
+                    return Err(format!(
+                        "{}: response sorting requires a required u64 list parameter",
+                        api.id
+                    ));
+                }
+                if !response.list || response.payload == Payload::Top {
+                    return Err(format!(
+                        "{}: response sorting requires a list payload under data or result",
+                        api.id
+                    ));
+                }
+                if response.model.is_none() {
+                    return Err(format!(
+                        "{}: response sorting requires a response model",
+                        api.id
+                    ));
+                }
+            }
             for platform in &api.platforms {
                 if !["pc", "android", "web", "osx"].contains(&platform.as_str()) {
                     return Err(format!("{}: unknown platform {platform}", api.id));
@@ -695,9 +891,65 @@ impl Spec {
                 wire_names.insert(name.clone());
             }
             for (param, encoding, ty) in api.typed_params()? {
+                if param.only_when.is_some() && param.override_when.is_some() {
+                    return Err(format!(
+                        "{}: param {} cannot combine only_when and override_when",
+                        api.id, param.name
+                    ));
+                }
                 if let Some(rule) = &param.prefix_by {
                     rule.validate(api, &param, &ty)
                         .map_err(|error| format!("{}: param {}: {error}", api.id, param.name))?;
+                }
+                if let Some(condition) = &param.only_when {
+                    condition
+                        .validate(api, &self.enums)
+                        .map_err(|error| format!("{}: param {}: {error}", api.id, param.name))?;
+                }
+                if let Some(rule) = &param.override_when {
+                    WireCondition {
+                        param: rule.param.clone(),
+                        equals: rule.equals.clone(),
+                    }
+                    .validate(api, &self.enums)
+                    .map_err(|error| format!("{}: param {}: {error}", api.id, param.name))?;
+                    let matches_wire = match param.wire_type {
+                        WireType::String => rule.value.is_string(),
+                        WireType::Integer => rule.value.as_u64().is_some(),
+                        WireType::Boolean => rule.value.is_boolean(),
+                        WireType::Json => {
+                            rule.value.is_string()
+                                || rule.value.is_number()
+                                || rule.value.is_boolean()
+                        }
+                    };
+                    if !matches_wire {
+                        return Err(format!(
+                            "{}: param {} conditional value must match its wire type",
+                            api.id, param.name
+                        ));
+                    }
+                    if let Ty::Enum(name) = &ty {
+                        let wire = if param.wire_type == WireType::Integer {
+                            rule.value.as_u64().unwrap().to_string()
+                        } else {
+                            rule.value.as_str().unwrap_or_default().to_owned()
+                        };
+                        let definition = self
+                            .enums
+                            .get(name)
+                            .ok_or_else(|| format!("{}: unknown enum {name}", api.id))?;
+                        if !definition
+                            .variants
+                            .iter()
+                            .any(|variant| variant.wire == wire)
+                        {
+                            return Err(format!(
+                                "{}: param {} conditional value {:?} is not a value of {name}",
+                                api.id, param.name, rule.value
+                            ));
+                        }
+                    }
                 }
                 let def = match &ty {
                     Ty::Enum(name) => Some(
@@ -769,6 +1021,31 @@ impl Spec {
                     "{}: response references unknown struct {model}",
                     api.id
                 ));
+            }
+        }
+        for api in &self.api {
+            if api
+                .response
+                .as_ref()
+                .and_then(|response| response.sort_by_requested_ids.as_ref())
+                .is_some()
+            {
+                let response = api.response.as_ref().expect("response metadata");
+                let model = self
+                    .model
+                    .iter()
+                    .find(|model| Some(model.name.as_str()) == response.model.as_deref())
+                    .expect("response model was validated above");
+                if !model
+                    .fields
+                    .iter()
+                    .any(|field| field.name == "id" && field.ty == Ty::U64 && !field.optional)
+                {
+                    return Err(format!(
+                        "{}: response sorting requires a numeric id field",
+                        api.id
+                    ));
+                }
             }
         }
         for api in &self.api {
@@ -957,8 +1234,12 @@ prefixes = ["first_", "second_"]
         let target = api.param[1].clone();
         let mut rule = target.prefix_by.clone().unwrap();
         rule.validate(&api, &target, &Ty::U64).unwrap();
+        api.param[1].ty = "string".into();
+        let string_target = api.param[1].clone();
+        rule.validate(&api, &string_target, &Ty::String).unwrap();
+        api.param[1].ty = "u64".into();
         assert_eq!(api.prefix_selector_max("kind"), Some(1));
-        assert!(rule.validate(&api, &target, &Ty::String).is_err());
+        assert!(rule.validate(&api, &target, &Ty::Bool).is_err());
         api.param[0].required = false;
         assert!(rule.validate(&api, &target, &Ty::U64).is_err());
         api.param[0].required = true;
@@ -1042,7 +1323,7 @@ wire = "type"
     }
 
     #[test]
-    fn falsy_defaults_require_an_optional_number_string_or_integer_wire_enum() {
+    fn falsy_defaults_require_optional_number_string_or_integer_wire_enum() {
         for (ty, wire, default, valid) in [
             ("u64", "integer", "default = 2", true),
             ("u64", "string", "default = '2'", true),
@@ -1073,6 +1354,7 @@ wire = "type"
     fn native_wire_types_require_matching_setter_types_and_defaults() {
         for (ty, wire_type, default, expected) in [
             ("u64", "integer", "0", json!(0)),
+            ("u64", "string", "8", json!(8)),
             ("bool", "boolean", "false", json!(false)),
             (
                 "json",
@@ -1236,6 +1518,19 @@ wire = "type"
                 .validate_wire(&ty, &Encoding::Scalar, Some(&def))
                 .is_err()
         );
+
+        let string_wire: Param =
+            toml::from_str("name = 'period'\nty = 'enum:Kind'\nwire_type = 'string'\ndefault = 0")
+                .unwrap();
+        let mut string_def = def;
+        string_def.variants[0].wire = "0".into();
+        string_wire
+            .validate_wire(&ty, &Encoding::Scalar, Some(&string_def))
+            .unwrap();
+        assert_eq!(
+            string_wire.input_default(&ty, &Encoding::Scalar).unwrap(),
+            Some(json!("0"))
+        );
     }
 
     #[test]
@@ -1296,6 +1591,7 @@ platforms = ["pc"]
             model: Some(model.into()),
             list,
             payload,
+            sort_by_requested_ids: None,
         });
         api
     }
@@ -1397,6 +1693,7 @@ envelope = "weapi"
                     model: None,
                     list: false,
                     payload: Payload::Top,
+                    sort_by_requested_ids: None,
                 });
             }
             let spec = empty_spec(

@@ -12,19 +12,16 @@ pub struct PlaylistDetailParams {
 
     NCM 参数名: `id`*/
     pub playlist_id: u64,
-    /** 请求的歌曲数量上限，默认 `100000`。
-
-    NCM 参数名: `n`*/
-    pub track_limit: Option<u64>,
-    /** 返回最近收藏该歌单的用户数，默认 `8`。
+    /** 返回最近收藏该歌单的用户数，默认 `8`。传入数值 `0` 时使用默认值，字符串 `"0"` 会按原值发送。
 
     NCM 参数名: `s`*/
-    pub client_version: Option<u64>,
+    pub recent_subscriber_count: Option<u64>,
 }
 impl RequestParams for PlaylistDetailParams {
     #[allow(unused_mut)]
     fn encode(&self) -> Result<ParamsMap, Error> {
         let mut params = ParamsMap::new();
+        params.insert("n".to_string(), serde_json::Value::from(100000u64));
         {
             let value = &self.playlist_id;
             params.insert(
@@ -32,19 +29,14 @@ impl RequestParams for PlaylistDetailParams {
                 serde_json::Value::String(value.to_string()),
             );
         }
-        match &self.track_limit {
-            Some(value) => {
-                params.insert("n".to_string(), serde_json::Value::from(*value));
+        match &self.recent_subscriber_count {
+            Some(value) if *value != 0 => {
+                params.insert(
+                    "s".to_string(),
+                    serde_json::Value::String(value.to_string()),
+                );
             }
-            None => {
-                params.insert("n".to_string(), serde_json::Value::from(100000u64));
-            }
-        }
-        match &self.client_version {
-            Some(value) => {
-                params.insert("s".to_string(), serde_json::Value::from(*value));
-            }
-            None => {
+            _ => {
                 params.insert("s".to_string(), serde_json::Value::from(8u64));
             }
         }
@@ -76,14 +68,9 @@ impl<const PLAYLIST_ID_SET: bool> PlaylistDetail<PLAYLIST_ID_SET> {
     pub fn params(&self) -> &PlaylistDetailParams {
         &self.params
     }
-    /// 请求的歌曲数量上限，默认 `100000`。 （可选）
-    pub fn track_limit(mut self, value: u64) -> Self {
-        self.params.track_limit = Some(value);
-        self
-    }
-    /// 返回最近收藏该歌单的用户数，默认 `8`。 （可选）
-    pub fn client_version(mut self, value: u64) -> Self {
-        self.params.client_version = Some(value);
+    /// 返回最近收藏该歌单的用户数，默认 `8`。传入数值 `0` 时使用默认值，字符串 `"0"` 会按原值发送。 （可选）
+    pub fn recent_subscriber_count(mut self, value: u64) -> Self {
+        self.params.recent_subscriber_count = Some(value);
         self
     }
 }

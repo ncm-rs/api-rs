@@ -79,4 +79,4 @@ wire = "trackIds"
 * `playlist_type` `string` (optional) - 歌单类型
 * `creator` `object` (optional) - 创建者
 * `track_ids` `PlaylistTrackId[]` (optional) - 歌曲 id 列表，可能比 `tracks` 更完整
-* `tracks` `Song[]` (optional) - 歌曲详情，受 `track_limit` 限制
+* `tracks` `Song[]` (optional) - 歌曲详情，歌单详情接口请求上限为 100000 首

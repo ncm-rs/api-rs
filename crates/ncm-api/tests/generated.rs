@@ -7,11 +7,11 @@ use std::sync::{Arc, Mutex};
 use bytes::Bytes;
 use http::{HeaderMap, Response};
 use ncm_api::Client;
+#[cfg(feature = "api-song")]
+use ncm_api::Level;
 #[cfg(feature = "api-search")]
 use ncm_api::SearchType;
 use ncm_api::prelude::*;
-#[cfg(feature = "api-song")]
-use ncm_api::{ImmerseType, Level};
 
 #[derive(Clone, Debug)]
 struct Captured {
@@ -212,14 +212,13 @@ async fn pc_endpoint_uses_pc_fingerprint() {
 
 #[cfg(feature = "api-song")]
 #[tokio::test]
-async fn optional_enum_is_omitted_until_set() {
+async fn immersive_audio_defaults_only_for_sky() {
     let (log, client, mut session) = setup(r#"{"code":200,"data":[]}"#);
 
     let _ = client
         .song_url_v1()
         .ids([1u64])
         .level(Level::Sky)
-        .immerse_type(ImmerseType::C51)
         .envelope(EnvelopeId::Eapi)
         .execute(&mut session)
         .await
@@ -230,6 +229,26 @@ async fn optional_enum_is_omitted_until_set() {
     assert_eq!(payload["encodeType"], "flac");
 }
 
+#[cfg(feature = "api-song")]
+#[tokio::test]
+async fn vivid_forces_mp3_even_when_another_encoding_is_requested() {
+    let (log, client, mut session) = setup(r#"{"code":200,"data":[]}"#);
+
+    let _ = client
+        .song_url_v1()
+        .ids([1u64])
+        .level(Level::Vivid)
+        .encode_type("flac")
+        .envelope(EnvelopeId::Eapi)
+        .execute(&mut session)
+        .await
+        .unwrap();
+
+    let payload = eapi_payload(&log.lock().unwrap()[0].body);
+    assert_eq!(payload["encodeType"], "mp3");
+    assert!(payload.get("immerseType").is_none());
+}
+
 #[cfg(feature = "api-comment")]
 #[tokio::test]
 async fn comment_add_combines_the_resource_type_and_id_before_sealing() {
@@ -238,7 +257,7 @@ async fn comment_add_combines_the_resource_type_and_id_before_sealing() {
     let builder = client
         .comment_add()
         .resource_type(0u64)
-        .resource_id(33894312u64)
+        .resource_id("33894312")
         .content("hello")
         .header_str("X-antiCheatToken", "test-token");
     assert!(!builder.prepare().unwrap().idempotent);
@@ -269,7 +288,7 @@ fn comment_add_rejects_unknown_resource_types_during_preparation() {
         let error = client
             .comment_add()
             .resource_type(resource_type)
-            .resource_id(17)
+            .resource_id("17")
             .content("fixture")
             .prepare()
             .unwrap_err();
@@ -302,21 +321,74 @@ async fn enum_param_uses_wire_value() {
 
 #[cfg(feature = "api-playlist")]
 #[tokio::test]
-async fn playlist_detail_accepts_a_custom_track_limit() {
+async fn playlist_detail_uses_the_upstream_track_limit() {
     let (log, client, mut session) = setup(r#"{"code":200,"playlist":{"id":17}}"#);
     client
         .playlist_detail()
         .playlist_id(17)
-        .track_limit(42)
-        .client_version(2)
+        .recent_subscriber_count(2)
         .execute(&mut session)
         .await
         .unwrap();
 
     let payload = eapi_payload(&log.lock().unwrap()[0].body);
     assert_eq!(payload["id"], "17");
-    assert_eq!(payload["n"], 42);
-    assert_eq!(payload["s"], 2);
+    assert_eq!(payload["n"], 100000);
+    assert_eq!(payload["s"], "2");
+}
+
+#[cfg(feature = "api-song")]
+#[tokio::test]
+async fn vivid_download_uses_the_upstream_platform_and_user_agent() {
+    let (log, client, mut session) =
+        setup(r#"{"code":200,"data":{"id":9,"url":"https://media.invalid/9"}}"#);
+    session.set_cookie("os", "pc");
+    session.set_cookie("appver", "old-version");
+    client
+        .song_download_url()
+        .song_id(9)
+        .level(Level::Vivid)
+        .execute(&mut session)
+        .await
+        .unwrap();
+
+    let captured = log.lock().unwrap();
+    assert_eq!(captured.len(), 1);
+    assert_eq!(
+        captured[0].headers[http::header::USER_AGENT],
+        "NeteaseMusic 9.0.90/5038 (iPhone; iOS 16.2; zh_CN)"
+    );
+    let cookie = captured[0].headers[http::header::COOKIE].to_str().unwrap();
+    assert!(cookie.contains("os=android"), "{cookie}");
+    assert!(cookie.contains("appver=9.5.61"), "{cookie}");
+    assert!(!cookie.contains("old-version"), "{cookie}");
+    let payload = eapi_payload(&captured[0].body);
+    assert_eq!(payload["header"]["os"], "android");
+    assert_eq!(payload["header"]["appver"], "9.5.61");
+    assert_eq!(session.cookies["os"], "pc");
+    assert_eq!(session.cookies["appver"], "old-version");
+}
+
+#[cfg(all(feature = "api-playlist", feature = "api-search"))]
+#[test]
+fn numeric_zero_uses_upstream_falsy_defaults() {
+    let playlist = Client::new()
+        .playlist_detail()
+        .playlist_id(17)
+        .recent_subscriber_count(0)
+        .prepare()
+        .unwrap();
+    assert_eq!(playlist.params["s"], 8);
+
+    let search = Client::new()
+        .search_get()
+        .keyword("fixture")
+        .search_type(SearchType::Song)
+        .limit(0)
+        .offset(0)
+        .prepare()
+        .unwrap();
+    assert_eq!(search.params["limit"], 30);
 }
 
 #[cfg(feature = "api-user")]
@@ -394,7 +466,7 @@ async fn anti_cheat_endpoint_requires_a_provider() {
     let error = client
         .comment_add()
         .resource_type(0u64)
-        .resource_id(1u64)
+        .resource_id("1")
         .content("hi")
         .envelope(EnvelopeId::Eapi)
         .execute(&mut session)
@@ -429,7 +501,7 @@ async fn anti_cheat_provider_injects_header() {
     let _ = client
         .comment_add()
         .resource_type(0u64)
-        .resource_id(1u64)
+        .resource_id("1")
         .content("x")
         .envelope(EnvelopeId::Eapi)
         .execute(&mut session)

@@ -409,6 +409,54 @@ fn api_tokens(api: &Api) -> Result<TokenStream, String> {
     // request falls back to the `pc` fingerprint.
     let platform_name = api.platforms.first().map(String::as_str).unwrap_or("pc");
     let platform = platform_expr(platform_name)?;
+    let platform_override = api
+        .platform_override_when
+        .as_ref()
+        .map(|rule| {
+            let condition = builder_condition_expr(api, &rule.param, &rule.equals)?;
+            let value = platform_expr(&rule.value)?;
+            Ok::<_, String>(quote! {
+                fn platform(&self) -> Platform {
+                    if #condition { #value } else { Self::PLATFORM }
+                }
+            })
+        })
+        .transpose()?;
+    let mut spec_override_stmts = Vec::new();
+    if let Some(rule) = &api.user_agent_override_when {
+        let condition = builder_condition_expr(api, &rule.param, &rule.equals)?;
+        let value = rule.value.as_str().unwrap();
+        spec_override_stmts.push(quote! {
+            if #condition {
+                spec.headers.insert(
+                    http::header::USER_AGENT,
+                    http::HeaderValue::from_static(#value),
+                );
+            }
+        });
+    }
+    if let Some(rule) = &api.cookie_overrides_when {
+        let condition = builder_condition_expr(api, &rule.param, &rule.equals)?;
+        let overrides = rule.values.iter().map(|(name, value)| {
+            quote! { spec.cookie_overrides.insert(#name.to_owned(), #value.to_owned()); }
+        });
+        spec_override_stmts.push(quote! {
+            if #condition {
+                #(#overrides)*
+            }
+        });
+    }
+    let spec_overrides = (!spec_override_stmts.is_empty()).then(|| {
+        quote! {
+            fn apply_spec_overrides(
+                &self,
+                spec: &mut ncm_core::CallSpec,
+            ) -> Result<(), Error> {
+                #(#spec_override_stmts)*
+                Ok(())
+            }
+        }
+    });
     let decode: syn::Expr = match api.kind() {
         "json" => syn::parse_str("DecodeKind::Json").unwrap(),
         "redirect" => syn::parse_str("DecodeKind::Redirect").unwrap(),
@@ -429,6 +477,36 @@ fn api_tokens(api: &Api) -> Result<TokenStream, String> {
         Some("v3") => syn::parse_str("AntiCheat::V3").unwrap(),
         Some(other) => return Err(format!("{}: unknown anti_cheat {other:?}", api.id)),
     };
+
+    let response_postprocess = api
+        .response
+        .as_ref()
+        .and_then(|response| response.sort_by_requested_ids.as_ref())
+        .map(|param_name| {
+            let param_field = format_ident!("{}", to_snake(param_name));
+            quote! {
+                fn postprocess_response(
+                    params: &Self::Params,
+                    response: &mut ncm_core::ApiResponse<Self::Response>,
+                ) {
+                    let requested_ids = &params.#param_field;
+                    let sort_items = |items: &mut #response_ty| {
+                        items.sort_by_key(|item| {
+                            requested_ids
+                                .iter()
+                                .position(|id| *id == item.id)
+                                .map_or(0, |index| index + 1)
+                        });
+                    };
+                    if let Some(items) = response.data.as_mut() {
+                        sort_items(items);
+                    }
+                    if let Some(items) = response.result.as_mut() {
+                        sort_items(items);
+                    }
+                }
+            }
+        });
 
     let params = api.typed_params()?;
 
@@ -460,6 +538,36 @@ fn api_tokens(api: &Api) -> Result<TokenStream, String> {
         .filter(|(param, _, _)| api.prefix_selector_max(&param.name).is_none())
         .map(|(param, encoding, ty)| encode_stmt(param, encoding, ty))
         .collect::<Vec<_>>();
+    let conditional_stmts = params
+        .iter()
+        .filter_map(|(param, _, _)| {
+            let wire = param.wire_name();
+            if let Some(condition) = &param.only_when {
+                Some(
+                    condition_expr(api, &condition.param, &condition.equals).map(|condition| {
+                        quote! {
+                            if !(#condition) {
+                                params.remove(#wire);
+                            }
+                        }
+                    }),
+                )
+            } else if let Some(rule) = &param.override_when {
+                let value = wire_literal(&rule.value);
+                Some(
+                    condition_expr(api, &rule.param, &rule.equals).map(|condition| {
+                        quote! {
+                            if #condition {
+                                params.insert(#wire.to_string(), #value);
+                            }
+                        }
+                    }),
+                )
+            } else {
+                None
+            }
+        })
+        .collect::<Result<Vec<_>, _>>()?;
     let fixed_params = api.fixed_params.iter().map(|(name, value)| {
         let value = wire_literal(value);
         quote! { params.insert(#name.to_string(), #value); }
@@ -587,6 +695,7 @@ fn api_tokens(api: &Api) -> Result<TokenStream, String> {
                 let mut params = ParamsMap::new();
                 #(#fixed_params)*
                 #(#encode_stmts)*
+                #(#conditional_stmts)*
                 Ok(params)
             }
         }
@@ -638,6 +747,9 @@ fn api_tokens(api: &Api) -> Result<TokenStream, String> {
             const ANTI_CHEAT: AntiCheat = #anti_cheat;
             const IDEMPOTENT: bool = #idempotent;
 
+            #platform_override
+            #spec_overrides
+
             fn params(&self) -> &Self::Params {
                 &self.params
             }
@@ -665,6 +777,8 @@ fn api_tokens(api: &Api) -> Result<TokenStream, String> {
             fn client(&self) -> &ClientHandle {
                 &self.client
             }
+
+            #response_postprocess
         }
     })
 }
@@ -852,6 +966,40 @@ fn encode_stmt(param: &crate::ir::Param, encoding: &Encoding, ty: &Ty) -> TokenS
                 params.insert(#wire_name.to_string(), #expr);
             }
         }
+    }
+}
+
+fn condition_expr(api: &crate::ir::Api, name: &str, equals: &str) -> Result<TokenStream, String> {
+    let param = api
+        .param
+        .iter()
+        .find(|param| param.name == name)
+        .ok_or_else(|| format!("unknown condition parameter {name:?}"))?;
+    let field = format_ident!("{}", to_snake(name));
+    match Ty::parse(&param.ty)? {
+        Ty::Enum(_) | Ty::String => Ok(quote!(self.#field.as_str() == #equals)),
+        _ => Err(format!(
+            "condition parameter {name:?} must be a string or enum"
+        )),
+    }
+}
+
+fn builder_condition_expr(
+    api: &crate::ir::Api,
+    name: &str,
+    equals: &str,
+) -> Result<TokenStream, String> {
+    let param = api
+        .param
+        .iter()
+        .find(|param| param.name == name)
+        .ok_or_else(|| format!("unknown condition parameter {name:?}"))?;
+    let field = format_ident!("{}", to_snake(name));
+    match Ty::parse(&param.ty)? {
+        Ty::Enum(_) | Ty::String => Ok(quote!(self.params.#field.as_str() == #equals)),
+        _ => Err(format!(
+            "condition parameter {name:?} must be a required string or enum"
+        )),
     }
 }
 
@@ -1292,6 +1440,38 @@ fn http_routes_tokens(spec: &Spec) -> Result<TokenStream, String> {
             let upstream_method = api.method();
             let envelope = &api.envelope;
             let platform = api.platforms.first().map(String::as_str).unwrap_or("pc");
+            let platform_rules = api
+                .platform_override_when
+                .iter()
+                .map(|rule| {
+                    let selector = &rule.param;
+                    let equals = &rule.equals;
+                    let value = &rule.value;
+                    quote! { ConditionalPlatformRule { selector: #selector, equals: #equals, value: #value } }
+                })
+                .collect::<Vec<_>>();
+            let user_agent_rules = api
+                .user_agent_override_when
+                .iter()
+                .map(|rule| {
+                    let selector = &rule.param;
+                    let equals = &rule.equals;
+                    let value = rule.value.as_str().unwrap();
+                    quote! { ConditionalUserAgentRule { selector: #selector, equals: #equals, value: #value } }
+                })
+                .collect::<Vec<_>>();
+            let cookie_rules = api
+                .cookie_overrides_when
+                .iter()
+                .map(|rule| {
+                    let selector = &rule.param;
+                    let equals = &rule.equals;
+                    let values = rule.values.iter().map(|(name, value)| {
+                        quote! { (#name, #value) }
+                    });
+                    quote! { ConditionalCookieRule { selector: #selector, equals: #equals, values: &[#(#values),*] } }
+                })
+                .collect::<Vec<_>>();
             let host = match api.host {
                 None => "envelope",
                 Some(crate::ir::Host::ClientLog) => "clientlog",
@@ -1308,6 +1488,41 @@ fn http_routes_tokens(spec: &Spec) -> Result<TokenStream, String> {
                     quote! { (#name, #json) }
                 })
                 .collect::<Vec<_>>();
+            let conditional_rules = api
+                .typed_params()?
+                .into_iter()
+                .filter_map(|(param, _, _)| {
+                    let wire = param.wire_name();
+                    if let Some(condition) = &param.only_when {
+                        let selector = &condition.param;
+                        let equals = &condition.equals;
+                        Some(quote! {
+                            ConditionalWireRule {
+                                wire: #wire,
+                                selector: #selector,
+                                equals: #equals,
+                                remove_on_mismatch: true,
+                                override_value: None,
+                            }
+                        })
+                    } else if let Some(rule) = &param.override_when {
+                        let selector = &rule.param;
+                        let equals = &rule.equals;
+                        let value = serde_json::to_string(&rule.value).unwrap();
+                        Some(quote! {
+                            ConditionalWireRule {
+                                wire: #wire,
+                                selector: #selector,
+                                equals: #equals,
+                                remove_on_mismatch: false,
+                                override_value: Some(#value),
+                            }
+                        })
+                    } else {
+                        None
+                    }
+                })
+                .collect::<Vec<_>>();
             Ok(quote! {
                 HttpRoute {
                     id: #id,
@@ -1317,11 +1532,15 @@ fn http_routes_tokens(spec: &Spec) -> Result<TokenStream, String> {
                     upstream_method: #upstream_method,
                     envelope: #envelope,
                     platform: #platform,
+                    platform_rules: &[#(#platform_rules),*],
+                    user_agent_rules: &[#(#user_agent_rules),*],
+                    cookie_rules: &[#(#cookie_rules),*],
                     host: #host,
                     decode: #decode,
                     anti_cheat: #anti_cheat,
                     idempotent: #idempotent,
                     fixed_params: &[#(#fixed_params),*],
+                    conditional_rules: &[#(#conditional_rules),*],
                     params: &[#(#params),*],
                 }
             })
@@ -1352,6 +1571,35 @@ fn http_routes_tokens(spec: &Spec) -> Result<TokenStream, String> {
             pub prefix_selector: Option<&'static str>,
             pub prefixes: &'static [&'static str],
         }
+        /// A condition that removes or overrides one outgoing wire field.
+        pub struct ConditionalWireRule {
+            pub wire: &'static str,
+            pub selector: &'static str,
+            pub equals: &'static str,
+            pub remove_on_mismatch: bool,
+            pub override_value: Option<&'static str>,
+        }
+
+        /// A platform override selected by an API input.
+        pub struct ConditionalPlatformRule {
+            pub selector: &'static str,
+            pub equals: &'static str,
+            pub value: &'static str,
+        }
+
+        /// A User-Agent override selected by an API input.
+        pub struct ConditionalUserAgentRule {
+            pub selector: &'static str,
+            pub equals: &'static str,
+            pub value: &'static str,
+        }
+
+        /// Cookie values overridden for one request when an input matches.
+        pub struct ConditionalCookieRule {
+            pub selector: &'static str,
+            pub equals: &'static str,
+            pub values: &'static [(&'static str, &'static str)],
+        }
 
         /// One HTTP route exposed by the local server.
         pub struct HttpRoute {
@@ -1362,12 +1610,16 @@ fn http_routes_tokens(spec: &Spec) -> Result<TokenStream, String> {
             pub upstream_method: &'static str,
             pub envelope: &'static str,
             pub platform: &'static str,
+            pub platform_rules: &'static [ConditionalPlatformRule],
+            pub user_agent_rules: &'static [ConditionalUserAgentRule],
+            pub cookie_rules: &'static [ConditionalCookieRule],
             pub host: &'static str,
             pub decode: &'static str,
             pub anti_cheat: &'static str,
             pub idempotent: bool,
             /// Fixed wire fields encoded as `(wire_name, json_value)`.
             pub fixed_params: &'static [(&'static str, &'static str)],
+            pub conditional_rules: &'static [ConditionalWireRule],
             pub params: &'static [HttpParam],
         }
 

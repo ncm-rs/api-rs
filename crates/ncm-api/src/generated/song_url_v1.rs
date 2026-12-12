@@ -10,15 +10,13 @@ use ncm_core::{
 pub struct SongUrlV1Params {
     /// 音乐 id，可传多个。
     pub ids: Vec<u64>,
-    /// 音质等级：`standard`、`exhigh`、`lossless`、`hires`、`jymaster`、`sky`。
+    /// 音质等级：`standard`、`exhigh`、`lossless`、`hires`、`jyeffect`、`dolby`、`vivid`、`jymaster`、`sky`。
     pub level: Level,
-    /// 随请求发给上游的解锁选项。
-    pub unblock: Option<bool>,
-    /** 空间音频类型，使用 `level=sky` 时可指定 `c51`。省略时由上游处理。
+    /** `level=sky` 时使用的空间音频类型，默认 `c51`。其他音质不发送此参数。
 
     NCM 参数名: `immerseType`*/
     pub immerse_type: Option<ImmerseType>,
-    /** 编码类型，默认 `flac`。
+    /** 编码类型，默认 `flac`；`level=vivid` 时强制使用 `mp3`。
 
     NCM 参数名: `encodeType`*/
     pub encode_type: Option<String>,
@@ -41,17 +39,16 @@ impl RequestParams for SongUrlV1Params {
                 serde_json::Value::String(value.as_str().to_string()),
             );
         }
-        if let Some(value) = &self.unblock {
-            params.insert(
-                "unblock".to_string(),
-                serde_json::Value::String(value.to_string()),
-            );
-        }
-        if let Some(value) = &self.immerse_type {
-            params.insert(
-                "immerseType".to_string(),
-                serde_json::Value::String(value.as_str().to_string()),
-            );
+        match &self.immerse_type {
+            Some(value) => {
+                params.insert(
+                    "immerseType".to_string(),
+                    serde_json::Value::String(value.as_str().to_string()),
+                );
+            }
+            None => {
+                params.insert("immerseType".to_string(), serde_json::Value::from("c51"));
+            }
         }
         match &self.encode_type {
             Some(value) => {
@@ -63,6 +60,12 @@ impl RequestParams for SongUrlV1Params {
             None => {
                 params.insert("encodeType".to_string(), serde_json::Value::from("flac"));
             }
+        }
+        if !(self.level.as_str() == "sky") {
+            params.remove("immerseType");
+        }
+        if self.level.as_str() == "vivid" {
+            params.insert("encodeType".to_string(), serde_json::Value::from("mp3"));
         }
         Ok(params)
     }
@@ -92,17 +95,12 @@ impl<const IDS_SET: bool, const LEVEL_SET: bool> SongUrlV1<IDS_SET, LEVEL_SET> {
     pub fn params(&self) -> &SongUrlV1Params {
         &self.params
     }
-    /// 随请求发给上游的解锁选项。 （可选）
-    pub fn unblock(mut self, value: bool) -> Self {
-        self.params.unblock = Some(value);
-        self
-    }
-    /// 空间音频类型，使用 `level=sky` 时可指定 `c51`。省略时由上游处理。 （可选）
+    /// `level=sky` 时使用的空间音频类型，默认 `c51`。其他音质不发送此参数。 （可选）
     pub fn immerse_type(mut self, value: ImmerseType) -> Self {
         self.params.immerse_type = Some(value);
         self
     }
-    /// 编码类型，默认 `flac`。 （可选）
+    /// 编码类型，默认 `flac`；`level=vivid` 时强制使用 `mp3`。 （可选）
     pub fn encode_type<S: Into<String>>(mut self, value: S) -> Self {
         self.params.encode_type = Some(value.into());
         self
@@ -127,7 +125,7 @@ impl<const LEVEL_SET: bool> SongUrlV1<false, LEVEL_SET> {
     }
 }
 impl<const IDS_SET: bool> SongUrlV1<IDS_SET, false> {
-    /// 音质等级：`standard`、`exhigh`、`lossless`、`hires`、`jymaster`、`sky`。
+    /// 音质等级：`standard`、`exhigh`、`lossless`、`hires`、`jyeffect`、`dolby`、`vivid`、`jymaster`、`sky`。
     pub fn level(mut self, value: Level) -> SongUrlV1<IDS_SET, true> {
         self.params.level = value;
         let Self {

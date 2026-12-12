@@ -53,7 +53,7 @@ wire = "uid"
 [params.period]
 wire = "type"
 ty = "enum:ListeningPeriod"
-wire_type = "integer"
+wire_type = "string"
 default = 0
 ```
 -->

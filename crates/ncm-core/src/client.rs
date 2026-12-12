@@ -969,6 +969,7 @@ impl RawCall {
             platform: None,
             host: self.host,
             params: self.params.clone(),
+            cookie_overrides: Default::default(),
             headers: self.headers.clone(),
             decode: self.decode,
             anti_cheat: self.anti_cheat,

@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 use serde::Deserialize;
 
 use crate::ir::{
-    Api, EnumDef, EnumVariant, Host, Http, Model, ModelField, Param, PrefixBy, Response, Ty,
-    WireType,
+    Api, ConditionalCookies, ConditionalPlatform, ConditionalValue, EnumDef, EnumVariant, Host,
+    Http, Model, ModelField, Param, PrefixBy, Response, Ty, WireCondition, WireType,
 };
 
 type Enums = BTreeMap<String, EnumDef>;
@@ -22,6 +22,12 @@ struct DocMeta {
     path: String,
     envelope: String,
     platforms: Vec<String>,
+    #[serde(default)]
+    platform_override_when: Option<ConditionalPlatform>,
+    #[serde(default)]
+    user_agent_override_when: Option<ConditionalValue>,
+    #[serde(default)]
+    cookie_overrides_when: Option<ConditionalCookies>,
     #[serde(default)]
     host: Option<Host>,
     #[serde(default)]
@@ -65,6 +71,10 @@ struct ParamMeta {
     default_on_falsy: bool,
     #[serde(default)]
     trim_nonempty: bool,
+    #[serde(default)]
+    only_when: Option<WireCondition>,
+    #[serde(default)]
+    override_when: Option<ConditionalValue>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -76,6 +86,8 @@ struct ResponseMeta {
     list: bool,
     #[serde(default)]
     payload: crate::ir::Payload,
+    #[serde(default)]
+    sort_by_requested_ids: Option<String>,
 }
 
 struct Bullet {
@@ -226,6 +238,8 @@ fn parse_section(path: &Path, category: &str, id: &str, lines: &[&str]) -> Resul
             default: over.and_then(|over| over.default.clone()),
             default_on_falsy: over.is_some_and(|over| over.default_on_falsy),
             trim_nonempty: over.is_some_and(|over| over.trim_nonempty),
+            only_when: over.and_then(|over| over.only_when.clone()),
+            override_when: over.and_then(|over| over.override_when.clone()),
             doc: Some(bullet.doc.clone()).filter(|doc| !doc.is_empty()),
         });
     }
@@ -235,6 +249,7 @@ fn parse_section(path: &Path, category: &str, id: &str, lines: &[&str]) -> Resul
             model: response.model,
             list: response.list,
             payload: response.payload,
+            sort_by_requested_ids: response.sort_by_requested_ids,
         }),
         None => returns,
     };
@@ -246,6 +261,9 @@ fn parse_section(path: &Path, category: &str, id: &str, lines: &[&str]) -> Resul
         kind: Some(meta.kind.unwrap_or_else(|| "json".into())),
         category: Some(category.to_owned()),
         platforms: meta.platforms,
+        platform_override_when: meta.platform_override_when,
+        user_agent_override_when: meta.user_agent_override_when,
+        cookie_overrides_when: meta.cookie_overrides_when,
         host: meta.host,
         envelope: meta.envelope,
         auth: meta.auth,
@@ -519,6 +537,7 @@ fn parse_returns(rest: &str) -> Result<Option<Response>, String> {
         model: Some(model.to_owned()),
         list,
         payload: crate::ir::Payload::default(),
+        sort_by_requested_ids: None,
     }))
 }
 

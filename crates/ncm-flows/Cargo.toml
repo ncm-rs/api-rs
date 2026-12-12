@@ -17,6 +17,7 @@ ncm-crypto = { path = "../ncm-crypto", default-features = false }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
+http.workspace = true
 
 [dev-dependencies]
 sha2 = "0.10"

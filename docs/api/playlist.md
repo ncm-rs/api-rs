@@ -12,18 +12,17 @@ auth = "anonymous"
 http.route = "/playlist/detail"
 http.method = "GET"
 
+[fixed_params]
+n = 100000
+
 [params.playlist_id]
 wire = "id"
 
-[params.track_limit]
-wire = "n"
-wire_type = "integer"
-default = 100000
-
-[params.client_version]
+[params.recent_subscriber_count]
 wire = "s"
-wire_type = "integer"
+wire_type = "string"
 default = 8
+default_on_falsy = true
 
 [response]
 model = "PlaylistDetailData"
@@ -32,8 +31,7 @@ payload = "top"
 -->
 
 * `playlist_id` `number` - 歌单 id
-* `track_limit` `number` (optional) - 请求的歌曲数量上限，默认 `100000`。
-* `client_version` `number` (optional) - 返回最近收藏该歌单的用户数，默认 `8`。
+* `recent_subscriber_count` `number` (optional) - 返回最近收藏该歌单的用户数，默认 `8`。传入数值 `0` 时使用默认值，字符串 `"0"` 会按原值发送。
 
 **Returns** `Promise<PlaylistDetailData>`
 

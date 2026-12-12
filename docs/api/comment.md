@@ -20,6 +20,7 @@ bubbleId = "-1"
 
 [params.resource_id]
 wire = "threadId"
+wire_type = "string"
 
 [params.resource_id.prefix_by]
 selector = "resource_type"
@@ -28,7 +29,7 @@ prefixes = ["R_SO_4_", "R_MV_5_", "A_PL_0_", "R_AL_3_", "A_DJ_1_", "R_VI_62_", "
 -->
 
 * `resource_type` `number` - 资源类型 0 歌曲 / 1 MV / 2 歌单 / 3 专辑 / 4 电台 / 5 视频 / 6 动态 / 7 声音
-* `resource_id` `number` - 资源的无符号整数 ID。Rust 和 FFI 使用 `u64`，只能传入数字 ID。api-enhanced 的 `id` 还接受文本。
+* `resource_id` `string` - 资源 ID。生成的类型接受任意字符串，并按资源类型前缀组合为 `threadId`。
 * `content` `string` - 评论内容
 
 **Returns** `Promise<unknown>`

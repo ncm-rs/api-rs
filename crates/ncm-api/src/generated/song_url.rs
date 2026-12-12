@@ -43,7 +43,7 @@ impl RequestParams for SongUrlParams {
         Ok(params)
     }
 }
-/// 按码率获取播放地址，结果保持服务端响应的顺序。请求多首歌时可按返回条目的 `id` 关联。
+/// 按码率获取播放地址，结果按请求中的歌曲 id 顺序返回。
 #[derive(Clone)]
 pub struct SongUrl<const IDS_SET: bool = false> {
     client: ClientHandle,
@@ -123,5 +123,25 @@ impl RequestBuilder for SongUrl<true> {
     }
     fn client(&self) -> &ClientHandle {
         &self.client
+    }
+    fn postprocess_response(
+        params: &Self::Params,
+        response: &mut ncm_core::ApiResponse<Self::Response>,
+    ) {
+        let requested_ids = &params.ids;
+        let sort_items = |items: &mut Vec<SongUrlItem>| {
+            items.sort_by_key(|item| {
+                requested_ids
+                    .iter()
+                    .position(|id| *id == item.id)
+                    .map_or(0, |index| index + 1)
+            });
+        };
+        if let Some(items) = response.data.as_mut() {
+            sort_items(items);
+        }
+        if let Some(items) = response.result.as_mut() {
+            sort_items(items);
+        }
     }
 }

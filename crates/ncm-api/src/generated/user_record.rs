@@ -32,7 +32,7 @@ impl RequestParams for UserRecordParams {
             Some(value) => {
                 params.insert(
                     "type".to_string(),
-                    serde_json::Value::from(serde_json::from_str::<u64>(value.as_str())?),
+                    serde_json::Value::String(value.as_str().to_string()),
                 );
             }
             None => {

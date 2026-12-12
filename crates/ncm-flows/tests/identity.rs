@@ -120,7 +120,7 @@ async fn cold_registration_exchanges_keys_before_storing_the_anonymous_token() {
 #[tokio::test]
 async fn register_anonymous_derives_username_and_stores_music_a() {
     let device_id = "0".repeat(52);
-    let expected_username = STANDARD.encode(format!("{device_id} n38B6--x1JyE8DL_mQ-Z3Q=="));
+    let expected_username = STANDARD.encode(format!("{device_id} n38B6++x1JyE8DL/mQ+Z3Q=="));
     let encrypted = aes128_ecb_encrypt(
         EAPI_KEY,
         br#"{"code":200,"token":"anon-token","data":{"token":"nested-token"}}"#,

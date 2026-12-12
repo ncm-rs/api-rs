@@ -12,15 +12,14 @@ pub struct SongDownloadUrlParams {
 
     NCM 参数名: `id`*/
     pub song_id: u64,
-    /// 音质等级。
+    /// 音质等级。`vivid` 会覆盖请求 Cookie 中的 `os=android`、`appver=9.5.61`，并使用上游 EAPI User-Agent。
     pub level: Level,
-    /// 随请求发给上游的解锁选项。
-    pub unblock: Option<bool>,
 }
 impl RequestParams for SongDownloadUrlParams {
     #[allow(unused_mut)]
     fn encode(&self) -> Result<ParamsMap, Error> {
         let mut params = ParamsMap::new();
+        params.insert("immerseType".to_string(), serde_json::Value::from("c51"));
         {
             let value = &self.song_id;
             params.insert(
@@ -33,12 +32,6 @@ impl RequestParams for SongDownloadUrlParams {
             params.insert(
                 "level".to_string(),
                 serde_json::Value::String(value.as_str().to_string()),
-            );
-        }
-        if let Some(value) = &self.unblock {
-            params.insert(
-                "unblock".to_string(),
-                serde_json::Value::String(value.to_string()),
             );
         }
         Ok(params)
@@ -69,11 +62,6 @@ impl<const SONG_ID_SET: bool, const LEVEL_SET: bool> SongDownloadUrl<SONG_ID_SET
     pub fn params(&self) -> &SongDownloadUrlParams {
         &self.params
     }
-    /// 随请求发给上游的解锁选项。 （可选）
-    pub fn unblock(mut self, value: bool) -> Self {
-        self.params.unblock = Some(value);
-        self
-    }
 }
 impl<const LEVEL_SET: bool> SongDownloadUrl<false, LEVEL_SET> {
     /// 音乐 id，只允许单个。
@@ -94,7 +82,7 @@ impl<const LEVEL_SET: bool> SongDownloadUrl<false, LEVEL_SET> {
     }
 }
 impl<const SONG_ID_SET: bool> SongDownloadUrl<SONG_ID_SET, false> {
-    /// 音质等级。
+    /// 音质等级。`vivid` 会覆盖请求 Cookie 中的 `os=android`、`appver=9.5.61`，并使用上游 EAPI User-Agent。
     pub fn level(mut self, value: Level) -> SongDownloadUrl<SONG_ID_SET, true> {
         self.params.level = value;
         let Self {
@@ -122,6 +110,30 @@ impl RequestBuilder for SongDownloadUrl<true, true> {
     const DECODE: DecodeKind = DecodeKind::Json;
     const ANTI_CHEAT: AntiCheat = AntiCheat::None;
     const IDEMPOTENT: bool = true;
+    fn platform(&self) -> Platform {
+        if self.params.level.as_str() == "vivid" {
+            Platform::Android
+        } else {
+            Self::PLATFORM
+        }
+    }
+    fn apply_spec_overrides(&self, spec: &mut ncm_core::CallSpec) -> Result<(), Error> {
+        if self.params.level.as_str() == "vivid" {
+            spec.headers.insert(
+                http::header::USER_AGENT,
+                http::HeaderValue::from_static(
+                    "NeteaseMusic 9.0.90/5038 (iPhone; iOS 16.2; zh_CN)",
+                ),
+            );
+        }
+        if self.params.level.as_str() == "vivid" {
+            spec.cookie_overrides
+                .insert("appver".to_owned(), "9.5.61".to_owned());
+            spec.cookie_overrides
+                .insert("os".to_owned(), "android".to_owned());
+        }
+        Ok(())
+    }
     fn params(&self) -> &Self::Params {
         &self.params
     }

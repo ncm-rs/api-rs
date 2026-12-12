@@ -50,6 +50,9 @@ pub trait RequestBuilder: Sized {
         Ok(())
     }
 
+    /// Adjust a typed response using the parameters of this request.
+    fn postprocess_response(_params: &Self::Params, _response: &mut ApiResponse<Self::Response>) {}
+
     fn label(&self) -> &'static str {
         Self::LABEL
     }
@@ -64,6 +67,11 @@ pub trait RequestBuilder: Sized {
 
     fn anti_cheat(&self) -> AntiCheat {
         Self::ANTI_CHEAT
+    }
+
+    /// Apply endpoint-specific request overrides after lowering the builder.
+    fn apply_spec_overrides(&self, _spec: &mut CallSpec) -> Result<(), Error> {
+        Ok(())
     }
 
     /// Override the envelope for this one call.
@@ -90,7 +98,7 @@ pub trait RequestBuilder: Sized {
     /// session mutation.
     fn prepare(&self) -> Result<CallSpec, Error> {
         self.validate()?;
-        Ok(CallSpec {
+        let mut spec = CallSpec {
             label: Cow::Borrowed(Self::LABEL),
             path: Cow::Borrowed(Self::PATH),
             method: Self::METHOD.clone(),
@@ -99,14 +107,17 @@ pub trait RequestBuilder: Sized {
                     .clone()
                     .unwrap_or(EnvelopeRef::Id(Self::ENVELOPE)),
             ),
-            platform: Some(Self::PLATFORM),
+            platform: Some(self.platform()),
             host: Self::HOST,
             params: self.params().encode()?,
+            cookie_overrides: Default::default(),
             headers: self.extra_headers_ref().clone(),
             decode: Self::DECODE,
             anti_cheat: Self::ANTI_CHEAT,
             idempotent: Self::IDEMPOTENT,
-        })
+        };
+        self.apply_spec_overrides(&mut spec)?;
+        Ok(spec)
     }
 
     /// Send against a shared session store; concurrent calls may overlap.
@@ -168,7 +179,9 @@ pub trait RequestBuilder: Sized {
         let client = self.client().clone();
         async move {
             let spec = self.prepare()?;
-            client.execute_store(store, spec).await
+            let mut response = client.execute_store(store, spec).await?;
+            Self::postprocess_response(self.params(), &mut response);
+            Ok(response)
         }
     }
 
@@ -183,7 +196,9 @@ pub trait RequestBuilder: Sized {
         let client = self.client().clone();
         async move {
             let spec = self.prepare()?;
-            client.execute(session, spec).await
+            let mut response = client.execute(session, spec).await?;
+            Self::postprocess_response(self.params(), &mut response);
+            Ok(response)
         }
     }
 }

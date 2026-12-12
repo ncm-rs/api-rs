@@ -10,10 +10,10 @@ use ncm_core::{
 pub struct CommentAddParams {
     /// 资源类型 0 歌曲 / 1 MV / 2 歌单 / 3 专辑 / 4 电台 / 5 视频 / 6 动态 / 7 声音
     pub resource_type: u64,
-    /** 资源的无符号整数 ID。Rust 和 FFI 使用 `u64`，只能传入数字 ID。api-enhanced 的 `id` 还接受文本。
+    /** 资源 ID。生成的类型接受任意字符串，并按资源类型前缀组合为 `threadId`。
 
     NCM 参数名: `threadId`*/
-    pub resource_id: u64,
+    pub resource_id: String,
     /// 评论内容
     pub content: String,
 }
@@ -112,9 +112,12 @@ impl<const RESOURCE_ID_SET: bool, const CONTENT_SET: bool>
 impl<const RESOURCE_TYPE_SET: bool, const CONTENT_SET: bool>
     CommentAdd<RESOURCE_TYPE_SET, false, CONTENT_SET>
 {
-    /// 资源的无符号整数 ID。Rust 和 FFI 使用 `u64`，只能传入数字 ID。api-enhanced 的 `id` 还接受文本。
-    pub fn resource_id(mut self, value: u64) -> CommentAdd<RESOURCE_TYPE_SET, true, CONTENT_SET> {
-        self.params.resource_id = value;
+    /// 资源 ID。生成的类型接受任意字符串，并按资源类型前缀组合为 `threadId`。
+    pub fn resource_id<S: Into<String>>(
+        mut self,
+        value: S,
+    ) -> CommentAdd<RESOURCE_TYPE_SET, true, CONTENT_SET> {
+        self.params.resource_id = value.into();
         let Self {
             client,
             params,

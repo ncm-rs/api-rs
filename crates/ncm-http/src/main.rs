@@ -324,11 +324,10 @@ fn build_params(route: &HttpRoute, inputs: &BTreeMap<String, Value>) -> Result<P
     for param in route.params {
         let value = match inputs.get(param.name) {
             Some(value) => {
-                let value = parse_param(param, value)?;
-                if param.default_on_falsy && is_falsy_value(param, &value) {
+                if param.default_on_falsy && is_falsy_value(value) {
                     parse_default(param)?
                 } else {
-                    Some(value)
+                    Some(parse_param(param, value)?)
                 }
             }
             None if param.required => {
@@ -380,9 +379,7 @@ fn build_params(route: &HttpRoute, inputs: &BTreeMap<String, Value>) -> Result<P
                 .and_then(|index| param.prefixes.get(index))
                 .copied()
                 .ok_or_else(|| format!("unsupported {selector_name} value {selector}"))?;
-            let id = value
-                .as_u64()
-                .ok_or_else(|| format!("parameter {:?} must be an unsigned integer", param.name))?;
+            let id = text(value, param)?;
             params.insert(
                 param.wire.to_owned(),
                 Value::String(format!("{prefix}{id}")),
@@ -390,6 +387,21 @@ fn build_params(route: &HttpRoute, inputs: &BTreeMap<String, Value>) -> Result<P
             continue;
         }
         params.insert(param.wire.to_owned(), encode_param(param, value)?);
+    }
+    for rule in route.conditional_rules {
+        let selected = parsed
+            .get(rule.selector)
+            .and_then(Value::as_str)
+            .is_some_and(|value| value == rule.equals);
+        if !selected && rule.remove_on_mismatch {
+            params.remove(rule.wire);
+        }
+        if selected && let Some(value) = rule.override_value {
+            let value: Value = serde_json::from_str(value).map_err(|error| {
+                format!("invalid conditional value for {:?}: {error}", rule.wire)
+            })?;
+            params.insert(rule.wire.to_owned(), value);
+        }
     }
     Ok(params)
 }
@@ -403,12 +415,13 @@ fn parse_default(param: &HttpParam) -> Result<Option<Value>, String> {
     parse_param(param, &value).map(Some)
 }
 
-fn is_falsy_value(param: &HttpParam, value: &Value) -> bool {
-    match param.ty {
-        "u64" => value.as_u64() == Some(0),
-        "string" => value.as_str().is_some_and(str::is_empty),
-        "enum" => value.as_str().is_some_and(|text| text.trim() == "0"),
-        _ => false,
+fn is_falsy_value(value: &Value) -> bool {
+    match value {
+        Value::Null => true,
+        Value::Bool(value) => !value,
+        Value::Number(value) => value.as_f64() == Some(0.0),
+        Value::String(value) => value.is_empty(),
+        Value::Array(_) | Value::Object(_) => false,
     }
 }
 
@@ -566,7 +579,17 @@ fn call_spec(route: &HttpRoute, params: ParamsMap) -> Result<CallSpec, String> {
         "ncbl" => EnvelopeId::Ncbl,
         other => return Err(format!("unknown envelope {other:?}")),
     };
-    let platform = match route.platform {
+    let platform_name = route
+        .platform_rules
+        .iter()
+        .find(|rule| {
+            params
+                .get(rule.selector)
+                .and_then(Value::as_str)
+                .is_some_and(|value| value == rule.equals)
+        })
+        .map_or(route.platform, |rule| rule.value);
+    let platform = match platform_name {
         "pc" => Platform::Pc,
         "android" => Platform::Android,
         "web" => Platform::Web,
@@ -590,6 +613,31 @@ fn call_spec(route: &HttpRoute, params: ParamsMap) -> Result<CallSpec, String> {
         "v3" => AntiCheat::V3,
         other => return Err(format!("unknown anti-cheat {other:?}")),
     };
+    let mut headers = HeaderMap::new();
+    if let Some(rule) = route.user_agent_rules.iter().find(|rule| {
+        params
+            .get(rule.selector)
+            .and_then(Value::as_str)
+            .is_some_and(|value| value == rule.equals)
+    }) {
+        headers.insert(
+            http::header::USER_AGENT,
+            http::HeaderValue::from_static(rule.value),
+        );
+    }
+    let mut cookie_overrides = BTreeMap::new();
+    for rule in route.cookie_rules.iter().filter(|rule| {
+        params
+            .get(rule.selector)
+            .and_then(Value::as_str)
+            .is_some_and(|value| value == rule.equals)
+    }) {
+        cookie_overrides.extend(
+            rule.values
+                .iter()
+                .map(|(name, value)| ((*name).to_owned(), (*value).to_owned())),
+        );
+    }
     Ok(CallSpec {
         label: Cow::Borrowed(route.id),
         path: Cow::Borrowed(route.path),
@@ -598,7 +646,8 @@ fn call_spec(route: &HttpRoute, params: ParamsMap) -> Result<CallSpec, String> {
         platform: Some(platform),
         host,
         params,
-        headers: HeaderMap::new(),
+        cookie_overrides,
+        headers,
         decode,
         anti_cheat,
         idempotent: route.idempotent,
@@ -691,15 +740,53 @@ mod tests {
         let route = route("comment.add");
         let mut inputs = BTreeMap::new();
         inputs.insert("resource_type".into(), Value::from(2));
-        inputs.insert("resource_id".into(), Value::from(17));
+        inputs.insert("resource_id".into(), Value::String("00017".into()));
         inputs.insert("content".into(), Value::String("hello".into()));
         let params = build_params(route, &inputs).unwrap();
-        assert_eq!(params["threadId"], "A_PL_0_17");
+        assert_eq!(params["threadId"], "A_PL_0_00017");
         assert_eq!(params["content"], "hello");
         assert_eq!(params["resourceType"], "0");
         assert_eq!(params["expressionPicId"], "-1");
         assert_eq!(params["bubbleId"], "-1");
         assert!(!params.contains_key("resource_type"));
+    }
+
+    #[test]
+    fn applies_song_quality_wire_conditions() {
+        let song_route = route("song.url.v1");
+        let mut inputs = BTreeMap::from([
+            ("ids".into(), json!([9, 4])),
+            ("level".into(), json!("sky")),
+        ]);
+        let params = build_params(song_route, &inputs).unwrap();
+        assert_eq!(params["immerseType"], "c51");
+        assert_eq!(params["encodeType"], "flac");
+
+        inputs.insert("level".into(), json!("vivid"));
+        inputs.insert("encode_type".into(), json!("flac"));
+        let params = build_params(song_route, &inputs).unwrap();
+        assert_eq!(params["encodeType"], "mp3");
+        assert!(!params.contains_key("immerseType"));
+
+        let download = route("song.download.url");
+        let inputs = BTreeMap::from([
+            ("song_id".into(), json!(9)),
+            ("level".into(), json!("vivid")),
+        ]);
+        let params = build_params(download, &inputs).unwrap();
+        assert_eq!(params["immerseType"], "c51");
+    }
+
+    #[test]
+    fn preserves_truthy_zero_query_strings_for_playlist_defaults() {
+        let route = route("playlist.detail");
+        let inputs = BTreeMap::from([
+            ("playlist_id".into(), json!(17)),
+            ("recent_subscriber_count".into(), json!("0")),
+        ]);
+        let params = build_params(route, &inputs).unwrap();
+        assert_eq!(params["n"], 100000);
+        assert_eq!(params["s"], "0");
     }
 
     #[test]
@@ -711,6 +798,10 @@ mod tests {
         inputs.insert("limit".into(), Value::from(0));
         let params = build_params(search, &inputs).unwrap();
         assert_eq!(params["limit"], 30);
+
+        inputs.insert("limit".into(), Value::String("0".into()));
+        let params = build_params(search, &inputs).unwrap();
+        assert_eq!(params["limit"], 0);
 
         let upload = route("device.info.center.upload");
         let mut blank = BTreeMap::new();
@@ -740,5 +831,24 @@ mod tests {
             Some(EnvelopeRef::Id(EnvelopeId::Ncbl))
         ));
         assert_eq!(spec.host, RequestHost::ClientLog3);
+    }
+
+    #[test]
+    fn vivid_download_uses_android_profile_and_upstream_user_agent() {
+        let route = route("song.download.url");
+        let inputs = BTreeMap::from([
+            ("song_id".into(), json!(9)),
+            ("level".into(), json!("vivid")),
+        ]);
+        let params = build_params(route, &inputs).unwrap();
+        let spec = call_spec(route, params).unwrap();
+
+        assert_eq!(spec.platform, Some(Platform::Android));
+        assert_eq!(
+            spec.headers[http::header::USER_AGENT],
+            "NeteaseMusic 9.0.90/5038 (iPhone; iOS 16.2; zh_CN)"
+        );
+        assert_eq!(spec.cookie_overrides["os"], "android");
+        assert_eq!(spec.cookie_overrides["appver"], "9.5.61");
     }
 }

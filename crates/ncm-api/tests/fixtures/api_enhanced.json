@@ -1,6 +1,6 @@
 {
-  "source": "https://github.com/NeteaseCloudMusicApiEnhanced/api-enhanced",
-  "revision": "36b89371d093e687a8dd6c7181368b080181ecce",
+  "source": "https://github.com/MFC-Creations/NeteaseCloudMusicApi",
+  "revision": "faff6571924438f580a8ca1ac2f7b979c54d5fbf",
   "method": "POST",
   "deviceId": "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123",
   "cases": {
@@ -1255,14 +1255,14 @@
       "file": "module/playlist_detail.js",
       "query": {
         "id": "17",
-        "s": 2
+        "s": "2"
       },
       "request": {
         "path": "/api/v6/playlist/detail",
         "params": {
           "id": "17",
           "n": 100000,
-          "s": 2
+          "s": "2"
         },
         "envelope": "eapi",
         "antiCheat": "none",
@@ -1341,13 +1341,13 @@
       "file": "module/user_record.js",
       "query": {
         "uid": "37",
-        "type": 1
+        "type": "1"
       },
       "request": {
         "path": "/api/v1/play/record",
         "params": {
           "uid": "37",
-          "type": 1
+          "type": "1"
         },
         "envelope": "weapi",
         "antiCheat": "none",
@@ -2165,23 +2165,14 @@
           "mobilename": "fixture-model"
         }
       },
-      "contexts": {
-        "PLV": {
-          "mode": "order",
-          "status": "front"
-        },
-        "PLD": {
-          "end": "playend",
-          "status": "front"
-        }
-      },
+      "contexts": {},
       "timeMs": 1700000000123,
       "uploads": [
         {
           "stage": "PLV",
-          "hostRecord": "1700000000\u0001_plv\u0001{\"bitrate\":999,\"bitrate_level\":\"lossless\",\"channel\":\"netease\",\"id\":\"9\",\"mode\":\"order\",\"resource_time\":30.25,\"source\":\"playlist\",\"sourceId\":\"0037\",\"sourcetype\":\"track\",\"status\":\"front\",\"type\":\"song\",\"vipType\":\"11\"}",
-          "hostSize": 641,
-          "hostSha256": "d603c7bd5fb87c1fdf03fd5480c99259930e72e69f6f7775b29017417b7da2a3",
+          "hostRecord": "1700000000\u0001_plv\u0001{\"_addrefer\":\"[F:63][1700000000123#933#3.2.0#123456#c9156c3][e][2][23][cell_pc_songlist_song:2|page_pc_songlist_songflow|page_mine_like_music][9:song:x:x|:::|0037:list::]\",\"_multirefers\":[\"[F:26][s][18][_ai]\",\"[F:26][s][12][_ai]\",\"[F:63][1700000000123#933#3.2.0#123456#c9156c3][e][2][8][cell_pc_main_tab_entrance:6|page_pc_main_tab][我喜欢的音乐:spm::|:::]\",\"[F:26][s][5][_ai]\",\"[F:26][s][0][_ai]\"],\"alg\":\"\",\"app_mode\":2,\"bitrate\":999,\"bitrate_level\":\"lossless\",\"channel\":\"netease\",\"curStartChannel\":\"\",\"download\":0,\"fee\":1,\"file\":4,\"id\":\"9\",\"is_heart\":0,\"is_listentogether\":0,\"libra_abt\":\"\",\"mode\":\"circulation\",\"musiceffect_id\":\"\",\"resource_ratio\":\"\",\"resource_time\":30.25,\"rightSource\":0,\"source\":\"playlist\",\"sourceId\":\"0037\",\"sourcetype\":\"track\",\"status\":\"front\",\"type\":\"song\",\"vipType\":\"11\"}",
+          "hostSize": 965,
+          "hostSha256": "b17521e7d2e48fd6775a5e4d02a73ad9d05919bf5ff56c201cf6aaa14e442b48",
           "method": "POST",
           "url": "https://clientlog3.music.163.com/api/clientlog/encrypt/upload?multiupload=true",
           "headers": {
@@ -2206,9 +2197,9 @@
         },
         {
           "stage": "PLD",
-          "hostRecord": "1700000000\u0001_pld\u0001{\"bitrate\":999,\"bitrate_level\":\"lossless\",\"channel\":\"netease\",\"end\":\"playend\",\"id\":\"9\",\"realtime\":30.25,\"resource_time\":30.25,\"source\":\"playlist\",\"sourceId\":\"0037\",\"sourcetype\":\"track\",\"status\":\"front\",\"time\":30.25,\"type\":\"song\",\"vipType\":\"11\"}",
-          "hostSize": 650,
-          "hostSha256": "8715cdc71e6bd0316cd8f461d56dceca3ae76ffca13583abc2e221d0d4b8ef5f",
+          "hostRecord": "1700000000\u0001_pld\u0001{\"_addrefer\":\"[F:63][1700000000123#616#3.2.0#123456#c9156c3][e][2][92][btn_pc_cover_play|cell_pc_songlist_song:6|page_pc_songlist_songflow|page_mine_like_music][:::|9:song:x:x|:::|0037:list::]\",\"_multirefers\":[\"[F:26][s][87][_ai]\",\"[F:26][s][81][_ai]\",\"[F:26][s][75][_ai]\",\"[F:26][s][69][_ai]\",\"[F:26][s][63][_ai]\"],\"alg\":\"\",\"app_mode\":1,\"bitrate\":999,\"bitrate_level\":\"lossless\",\"channel\":\"netease\",\"curStartChannel\":\"\",\"displayMode\":\"classic\",\"download\":0,\"end\":\"interrupt\",\"fee\":8,\"file\":4,\"id\":\"9\",\"is_heart\":0,\"is_listentogether\":0,\"libra_abt\":\"\",\"lyriceffect\":\"default\",\"mode\":\"circulation\",\"musiceffect_id\":\"1001\",\"realtime\":30.25,\"resource_ratio\":\"\",\"resource_time\":30.25,\"rightSource\":0,\"source\":\"playlist\",\"sourceId\":\"0037\",\"sourcetype\":\"track\",\"status\":\"front\",\"time\":30.25,\"type\":\"song\",\"vipType\":\"11\"}",
+          "hostSize": 957,
+          "hostSha256": "0ec8929f86d514369281cda59f138bf4e61223893b1d5c16892de581ad4f67b7",
           "method": "POST",
           "url": "https://clientlog3.music.163.com/api/clientlog/encrypt/upload?multiupload=true",
           "headers": {
@@ -2265,9 +2256,9 @@
       "uploads": [
         {
           "stage": "PLV",
-          "hostRecord": "1700000000\u0001_plv\u0001{\"bitrate\":320,\"bitrate_level\":\"exhigh\",\"channel\":\"netease\",\"id\":\"37\",\"resource_time\":12,\"source\":\"list\",\"sourceId\":\"37\",\"sourcetype\":\"track\",\"type\":\"song\"}",
-          "hostSize": 573,
-          "hostSha256": "616326e464f0e6dbee6118ef9561f1a0dc89f96b3bc0d426f2a545c969911625",
+          "hostRecord": "1700000000\u0001_plv\u0001{\"_addrefer\":\"[F:63][1700000000123#933#3.1.35#205293#c9156c3][e][2][23][cell_pc_songlist_song:2|page_pc_songlist_songflow|page_mine_like_music][37:song:x:x|:::|37:list::]\",\"_multirefers\":[\"[F:26][s][18][_ai]\",\"[F:26][s][12][_ai]\",\"[F:63][1700000000123#933#3.1.35#205293#c9156c3][e][2][8][cell_pc_main_tab_entrance:6|page_pc_main_tab][我喜欢的音乐:spm::|:::]\",\"[F:26][s][5][_ai]\",\"[F:26][s][0][_ai]\"],\"alg\":\"\",\"app_mode\":2,\"bitrate\":320,\"bitrate_level\":\"exhigh\",\"channel\":\"netease\",\"curStartChannel\":\"\",\"download\":0,\"fee\":1,\"file\":4,\"id\":\"37\",\"is_heart\":0,\"is_listentogether\":0,\"libra_abt\":\"\",\"mode\":\"circulation\",\"musiceffect_id\":\"\",\"resource_ratio\":\"\",\"resource_time\":12,\"rightSource\":0,\"source\":\"list\",\"sourceId\":\"37\",\"sourcetype\":\"track\",\"status\":\"front\",\"type\":\"song\",\"vipType\":\"\"}",
+          "hostSize": 924,
+          "hostSha256": "2724ba731b8c127301cfeeb6f533ef9366050d0fe6c161dff3badc49c513f567",
           "method": "POST",
           "url": "https://clientlog3.music.163.com/api/clientlog/encrypt/upload?multiupload=true",
           "headers": {
@@ -2293,9 +2284,9 @@
         },
         {
           "stage": "PLD",
-          "hostRecord": "1700000000\u0001_pld\u0001{\"bitrate\":320,\"bitrate_level\":\"exhigh\",\"channel\":\"netease\",\"id\":\"37\",\"realtime\":12,\"resource_time\":12,\"source\":\"list\",\"sourceId\":\"37\",\"sourcetype\":\"track\",\"time\":12,\"type\":\"song\"}",
-          "hostSize": 579,
-          "hostSha256": "61a58bb6350d112fb4ac03af4498cf5c8ecc3010e16a7b6c4190730f1125223c",
+          "hostRecord": "1700000000\u0001_pld\u0001{\"_addrefer\":\"[F:63][1700000000123#616#3.1.35#205293#c9156c3][e][2][92][btn_pc_cover_play|cell_pc_songlist_song:6|page_pc_songlist_songflow|page_mine_like_music][:::|37:song:x:x|:::|37:list::]\",\"_multirefers\":[\"[F:26][s][87][_ai]\",\"[F:26][s][81][_ai]\",\"[F:26][s][75][_ai]\",\"[F:26][s][69][_ai]\",\"[F:26][s][63][_ai]\"],\"alg\":\"\",\"app_mode\":1,\"bitrate\":320,\"bitrate_level\":\"exhigh\",\"channel\":\"netease\",\"curStartChannel\":\"\",\"displayMode\":\"classic\",\"download\":0,\"end\":\"interrupt\",\"fee\":8,\"file\":4,\"id\":\"37\",\"is_heart\":0,\"is_listentogether\":0,\"libra_abt\":\"\",\"lyriceffect\":\"default\",\"mode\":\"circulation\",\"musiceffect_id\":\"1001\",\"realtime\":12,\"resource_ratio\":\"\",\"resource_time\":12,\"rightSource\":0,\"source\":\"list\",\"sourceId\":\"37\",\"sourcetype\":\"track\",\"status\":\"front\",\"time\":12,\"type\":\"song\",\"vipType\":\"\"}",
+          "hostSize": 912,
+          "hostSha256": "f3eedca94c1115fa30a9d6e5a96f005659b61b19ae3d28ff54f96ddda93158f4",
           "method": "POST",
           "url": "https://clientlog3.music.163.com/api/clientlog/encrypt/upload?multiupload=true",
           "headers": {
@@ -2404,23 +2395,14 @@
           "mobilename": "fixture-model"
         }
       },
-      "contexts": {
-        "PLV": {
-          "mode": "order",
-          "status": "front"
-        },
-        "PLD": {
-          "end": "playend",
-          "status": "front"
-        }
-      },
+      "contexts": {},
       "timeMs": 1700000000123,
       "uploads": [
         {
           "stage": "PLV",
-          "hostRecord": "1700000000\u0001_plv\u0001{\"bitrate\":999,\"bitrate_level\":\"lossless\",\"channel\":\"netease\",\"id\":\"9\",\"mode\":\"order\",\"resource_time\":30.25,\"source\":\"playlist\",\"sourceId\":\"0037\",\"sourcetype\":\"track\",\"status\":\"front\",\"type\":\"song\",\"vipType\":\"11\"}",
-          "hostSize": 641,
-          "hostSha256": "d603c7bd5fb87c1fdf03fd5480c99259930e72e69f6f7775b29017417b7da2a3",
+          "hostRecord": "1700000000\u0001_plv\u0001{\"_addrefer\":\"[F:63][1700000000123#933#3.2.0#123456#c9156c3][e][2][23][cell_pc_songlist_song:2|page_pc_songlist_songflow|page_mine_like_music][9:song:x:x|:::|0037:list::]\",\"_multirefers\":[\"[F:26][s][18][_ai]\",\"[F:26][s][12][_ai]\",\"[F:63][1700000000123#933#3.2.0#123456#c9156c3][e][2][8][cell_pc_main_tab_entrance:6|page_pc_main_tab][我喜欢的音乐:spm::|:::]\",\"[F:26][s][5][_ai]\",\"[F:26][s][0][_ai]\"],\"alg\":\"\",\"app_mode\":2,\"bitrate\":999,\"bitrate_level\":\"lossless\",\"channel\":\"netease\",\"curStartChannel\":\"\",\"download\":0,\"fee\":1,\"file\":4,\"id\":\"9\",\"is_heart\":0,\"is_listentogether\":0,\"libra_abt\":\"\",\"mode\":\"circulation\",\"musiceffect_id\":\"\",\"resource_ratio\":\"\",\"resource_time\":30.25,\"rightSource\":0,\"source\":\"playlist\",\"sourceId\":\"0037\",\"sourcetype\":\"track\",\"status\":\"front\",\"type\":\"song\",\"vipType\":\"11\"}",
+          "hostSize": 965,
+          "hostSha256": "b17521e7d2e48fd6775a5e4d02a73ad9d05919bf5ff56c201cf6aaa14e442b48",
           "method": "POST",
           "url": "https://clientlog3.music.163.com/api/clientlog/encrypt/upload?multiupload=true",
           "headers": {
@@ -2488,23 +2470,14 @@
           "mobilename": "fixture-model"
         }
       },
-      "contexts": {
-        "PLV": {
-          "mode": "order",
-          "status": "front"
-        },
-        "PLD": {
-          "end": "playend",
-          "status": "front"
-        }
-      },
+      "contexts": {},
       "timeMs": 1700000000123,
       "uploads": [
         {
           "stage": "PLV",
-          "hostRecord": "1700000000\u0001_plv\u0001{\"bitrate\":999,\"bitrate_level\":\"lossless\",\"channel\":\"netease\",\"id\":\"9\",\"mode\":\"order\",\"resource_time\":30.25,\"source\":\"playlist\",\"sourceId\":\"0037\",\"sourcetype\":\"track\",\"status\":\"front\",\"type\":\"song\",\"vipType\":\"11\"}",
-          "hostSize": 641,
-          "hostSha256": "d603c7bd5fb87c1fdf03fd5480c99259930e72e69f6f7775b29017417b7da2a3",
+          "hostRecord": "1700000000\u0001_plv\u0001{\"_addrefer\":\"[F:63][1700000000123#933#3.2.0#123456#c9156c3][e][2][23][cell_pc_songlist_song:2|page_pc_songlist_songflow|page_mine_like_music][9:song:x:x|:::|0037:list::]\",\"_multirefers\":[\"[F:26][s][18][_ai]\",\"[F:26][s][12][_ai]\",\"[F:63][1700000000123#933#3.2.0#123456#c9156c3][e][2][8][cell_pc_main_tab_entrance:6|page_pc_main_tab][我喜欢的音乐:spm::|:::]\",\"[F:26][s][5][_ai]\",\"[F:26][s][0][_ai]\"],\"alg\":\"\",\"app_mode\":2,\"bitrate\":999,\"bitrate_level\":\"lossless\",\"channel\":\"netease\",\"curStartChannel\":\"\",\"download\":0,\"fee\":1,\"file\":4,\"id\":\"9\",\"is_heart\":0,\"is_listentogether\":0,\"libra_abt\":\"\",\"mode\":\"circulation\",\"musiceffect_id\":\"\",\"resource_ratio\":\"\",\"resource_time\":30.25,\"rightSource\":0,\"source\":\"playlist\",\"sourceId\":\"0037\",\"sourcetype\":\"track\",\"status\":\"front\",\"type\":\"song\",\"vipType\":\"11\"}",
+          "hostSize": 965,
+          "hostSha256": "b17521e7d2e48fd6775a5e4d02a73ad9d05919bf5ff56c201cf6aaa14e442b48",
           "method": "POST",
           "url": "https://clientlog3.music.163.com/api/clientlog/encrypt/upload?multiupload=true",
           "headers": {
@@ -2529,9 +2502,9 @@
         },
         {
           "stage": "PLD",
-          "hostRecord": "1700000000\u0001_pld\u0001{\"bitrate\":999,\"bitrate_level\":\"lossless\",\"channel\":\"netease\",\"end\":\"playend\",\"id\":\"9\",\"realtime\":30.25,\"resource_time\":30.25,\"source\":\"playlist\",\"sourceId\":\"0037\",\"sourcetype\":\"track\",\"status\":\"front\",\"time\":30.25,\"type\":\"song\",\"vipType\":\"11\"}",
-          "hostSize": 650,
-          "hostSha256": "8715cdc71e6bd0316cd8f461d56dceca3ae76ffca13583abc2e221d0d4b8ef5f",
+          "hostRecord": "1700000000\u0001_pld\u0001{\"_addrefer\":\"[F:63][1700000000123#616#3.2.0#123456#c9156c3][e][2][92][btn_pc_cover_play|cell_pc_songlist_song:6|page_pc_songlist_songflow|page_mine_like_music][:::|9:song:x:x|:::|0037:list::]\",\"_multirefers\":[\"[F:26][s][87][_ai]\",\"[F:26][s][81][_ai]\",\"[F:26][s][75][_ai]\",\"[F:26][s][69][_ai]\",\"[F:26][s][63][_ai]\"],\"alg\":\"\",\"app_mode\":1,\"bitrate\":999,\"bitrate_level\":\"lossless\",\"channel\":\"netease\",\"curStartChannel\":\"\",\"displayMode\":\"classic\",\"download\":0,\"end\":\"interrupt\",\"fee\":8,\"file\":4,\"id\":\"9\",\"is_heart\":0,\"is_listentogether\":0,\"libra_abt\":\"\",\"lyriceffect\":\"default\",\"mode\":\"circulation\",\"musiceffect_id\":\"1001\",\"realtime\":30.25,\"resource_ratio\":\"\",\"resource_time\":30.25,\"rightSource\":0,\"source\":\"playlist\",\"sourceId\":\"0037\",\"sourcetype\":\"track\",\"status\":\"front\",\"time\":30.25,\"type\":\"song\",\"vipType\":\"11\"}",
+          "hostSize": 957,
+          "hostSha256": "0ec8929f86d514369281cda59f138bf4e61223893b1d5c16892de581ad4f67b7",
           "method": "POST",
           "url": "https://clientlog3.music.163.com/api/clientlog/encrypt/upload?multiupload=true",
           "headers": {

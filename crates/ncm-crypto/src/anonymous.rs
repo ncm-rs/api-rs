@@ -1,5 +1,5 @@
 use base64::Engine;
-use base64::engine::general_purpose::{STANDARD, URL_SAFE};
+use base64::engine::general_purpose::STANDARD;
 use md5::{Digest, Md5};
 
 /// Client key used to derive the anonymous username from `deviceId`.
@@ -8,8 +8,8 @@ const USERNAME_KEY: &[u8] = b"3go8&$8*3*3h0k(2)2";
 /// Derive `username` for `POST /api/register/anonimous`.
 ///
 /// XOR the UTF-8 bytes of the device ID with the repeating client key.
-/// Encode their MD5 digest with padded URL-safe Base64. The outer
-/// `"<deviceId> <digest>"` uses padded standard Base64.
+/// Encode their MD5 digest and the outer `"<deviceId> <digest>"` with padded
+/// standard Base64.
 pub fn anonymous_username(device_id: &str) -> String {
     let xored: Vec<u8> = device_id
         .as_bytes()
@@ -17,7 +17,7 @@ pub fn anonymous_username(device_id: &str) -> String {
         .enumerate()
         .map(|(index, byte)| byte ^ USERNAME_KEY[index % USERNAME_KEY.len()])
         .collect();
-    let hash = URL_SAFE.encode(Md5::digest(&xored));
+    let hash = STANDARD.encode(Md5::digest(&xored));
     STANDARD.encode(format!("{device_id} {hash}"))
 }
 
@@ -35,18 +35,18 @@ mod tests {
     }
 
     #[test]
-    fn inner_digest_uses_padded_url_safe_base64() {
+    fn inner_digest_uses_padded_standard_base64() {
         let device_id = "0".repeat(52);
         let username = anonymous_username(&device_id);
         let decoded = String::from_utf8(STANDARD.decode(username).unwrap()).unwrap();
-        assert_eq!(decoded, format!("{device_id} n38B6--x1JyE8DL_mQ-Z3Q=="));
+        assert_eq!(decoded, format!("{device_id} n38B6++x1JyE8DL/mQ+Z3Q=="));
     }
 
     #[test]
-    fn non_ascii_device_ids_use_utf8_bytes_and_standard_outer_base64() {
+    fn non_ascii_device_ids_use_utf8_bytes_and_standard_base64() {
         assert_eq!(
             anonymous_username("测试?ÿ"),
-            "5rWL6K+VP8O/IGxDSVE2ZG9RamtRem4xTUlfWXl0Y1E9PQ=="
+            "5rWL6K+VP8O/IGxDSVE2ZG9RamtRem4xTUkvWXl0Y1E9PQ=="
         );
     }
 }

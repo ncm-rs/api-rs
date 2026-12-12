@@ -193,6 +193,7 @@ default = 999000
 [response]
 model = "SongUrlItem"
 list = true
+sort_by_requested_ids = "ids"
 ```
 -->
 
@@ -201,7 +202,7 @@ list = true
 
 **Returns** `Promise<SongUrlItem[]>`
 
-按码率获取播放地址，结果保持服务端响应的顺序。请求多首歌时可按返回条目的 `id` 关联。
+按码率获取播放地址，结果按请求中的歌曲 id 顺序返回。
 
 ## `song.url.v1()`
 
@@ -223,10 +224,13 @@ ty = "enum:Level"
 [params.immerse_type]
 wire = "immerseType"
 ty = "enum:ImmerseType"
+default = "c51"
+only_when = { param = "level", equals = "sky" }
 
 [params.encode_type]
 wire = "encodeType"
 default = "flac"
+override_when = { param = "level", equals = "vivid", value = "mp3" }
 
 [response]
 model = "SongUrlItem"
@@ -235,10 +239,9 @@ list = true
 -->
 
 * `ids` `number[]` - 音乐 id，可传多个。
-* `level` `string` - 音质等级：`standard`、`exhigh`、`lossless`、`hires`、`jymaster`、`sky`。
-* `unblock` `boolean` (optional) - 随请求发给上游的解锁选项。
-* `immerse_type` `string` (optional) - 空间音频类型，使用 `level=sky` 时可指定 `c51`。省略时由上游处理。
-* `encode_type` `string` (optional) - 编码类型，默认 `flac`。
+* `level` `string` - 音质等级：`standard`、`exhigh`、`lossless`、`hires`、`jyeffect`、`dolby`、`vivid`、`jymaster`、`sky`。
+* `immerse_type` `string` (optional) - `level=sky` 时使用的空间音频类型，默认 `c51`。其他音质不发送此参数。
+* `encode_type` `string` (optional) - 编码类型，默认 `flac`；`level=vivid` 时强制使用 `mp3`。
 
 **Returns** `Promise<SongUrlItem[]>`
 
@@ -318,6 +321,12 @@ envelope = "eapi"
 platforms = ["pc"]
 auth = "anonymous"
 http.method = "GET"
+platform_override_when = { param = "level", equals = "vivid", value = "android" }
+user_agent_override_when = { param = "level", equals = "vivid", value = "NeteaseMusic 9.0.90/5038 (iPhone; iOS 16.2; zh_CN)" }
+cookie_overrides_when = { param = "level", equals = "vivid", values = { os = "android", appver = "9.5.61" } }
+
+[fixed_params]
+immerseType = "c51"
 
 [params.song_id]
 wire = "id"
@@ -332,9 +341,7 @@ list = false
 -->
 
 * `song_id` `number` - 音乐 id，只允许单个。
-* `level` `string` - 音质等级。
-* `unblock` `boolean` (optional) - 随请求发给上游的解锁选项。
-
+* `level` `string` - 音质等级。`vivid` 会覆盖请求 Cookie 中的 `os=android`、`appver=9.5.61`，并使用上游 EAPI User-Agent。
 **Returns** `Promise<SongUrlItem>`
 
 获取单曲下载地址。

@@ -73,6 +73,7 @@ fn spec(path: &str, envelope: EnvelopeId, params: &[(&str, &str)]) -> CallSpec {
             .iter()
             .map(|(k, v)| ((*k).to_string(), (*v).into()))
             .collect(),
+        cookie_overrides: Default::default(),
         headers: HeaderMap::new(),
         decode: DecodeKind::Json,
         anti_cheat: AntiCheat::None,

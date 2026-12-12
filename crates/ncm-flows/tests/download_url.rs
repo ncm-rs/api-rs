@@ -10,6 +10,8 @@ use serde_json::Value;
 struct Captured {
     uri: String,
     body: String,
+    cookie: String,
+    user_agent: String,
 }
 
 fn eapi_payload(body: &str) -> Value {
@@ -38,6 +40,18 @@ fn capture(body: &'static str) -> (Arc<Mutex<Vec<Captured>>>, MockTransport) {
         sink.lock().unwrap().push(Captured {
             uri: request.uri().to_string(),
             body: String::from_utf8_lossy(request.body()).to_string(),
+            cookie: request
+                .headers()
+                .get(http::header::COOKIE)
+                .and_then(|value| value.to_str().ok())
+                .unwrap_or_default()
+                .to_owned(),
+            user_agent: request
+                .headers()
+                .get(http::header::USER_AGENT)
+                .and_then(|value| value.to_str().ok())
+                .unwrap_or_default()
+                .to_owned(),
         });
         Response::new(Bytes::from(body))
     });
@@ -67,7 +81,8 @@ async fn download_url_is_one_eapi_call() {
     let payload = eapi_payload(&captured[0].body);
     assert_eq!(payload["id"], "33894312");
     assert_eq!(payload["level"], "exhigh");
-    assert_eq!(payload["unblock"], "true");
+    assert_eq!(payload["immerseType"], "c51");
+    assert!(payload.get("unblock").is_none());
 }
 
 #[tokio::test]
@@ -139,4 +154,42 @@ async fn works_when_client_defaults_to_android() {
         .await
         .unwrap();
     assert_eq!(url, "http://cdn.example/x.mp3");
+}
+
+#[tokio::test]
+async fn vivid_download_uses_android_cookie_overrides() {
+    let (log, transport) =
+        capture(r#"{"code":200,"data":{"id":1,"url":"http://cdn.example/x.mp3"}}"#);
+    let client = client(transport);
+    let mut session = session();
+    session.set_cookie("os", "pc");
+    session.set_cookie("appver", "old-version");
+
+    ncm_flows::song::download_url(&client, &mut session, 1, Level::Vivid, None)
+        .await
+        .unwrap();
+
+    let captured = log.lock().unwrap();
+    assert_eq!(captured.len(), 1);
+    let payload = eapi_payload(&captured[0].body);
+    assert_eq!(payload["header"]["os"], "android");
+    assert_eq!(payload["header"]["appver"], "9.5.61");
+    assert_eq!(
+        captured[0].user_agent,
+        "NeteaseMusic 9.0.90/5038 (iPhone; iOS 16.2; zh_CN)"
+    );
+    assert!(
+        captured[0]
+            .cookie
+            .split("; ")
+            .any(|value| value == "os=android")
+    );
+    assert!(
+        captured[0]
+            .cookie
+            .split("; ")
+            .any(|value| value == "appver=9.5.61")
+    );
+    assert!(session.cookies["os"] == "pc");
+    assert!(session.cookies["appver"] == "old-version");
 }

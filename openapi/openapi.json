@@ -3437,7 +3437,7 @@
             }
           },
           {
-            "description": "音质等级。",
+            "description": "音质等级。`vivid` 会覆盖请求 Cookie 中的 `os=android`、`appver=9.5.61`，并使用上游 EAPI User-Agent。",
             "in": "query",
             "name": "level",
             "required": true,
@@ -3455,15 +3455,6 @@
                 "sky"
               ],
               "type": "string"
-            }
-          },
-          {
-            "description": "随请求发给上游的解锁选项。",
-            "in": "query",
-            "name": "unblock",
-            "required": false,
-            "schema": {
-              "type": "boolean"
             }
           }
         ],
@@ -3609,7 +3600,7 @@
     },
     "/api/song/enhance/player/url": {
       "get": {
-        "description": "按码率获取播放地址，结果保持服务端响应的顺序。请求多首歌时可按返回条目的 `id` 关联。",
+        "description": "按码率获取播放地址，结果按请求中的歌曲 id 顺序返回。",
         "operationId": "song_url",
         "parameters": [
           {
@@ -3809,7 +3800,7 @@
             }
           },
           {
-            "description": "音质等级：`standard`、`exhigh`、`lossless`、`hires`、`jymaster`、`sky`。",
+            "description": "音质等级：`standard`、`exhigh`、`lossless`、`hires`、`jyeffect`、`dolby`、`vivid`、`jymaster`、`sky`。",
             "in": "query",
             "name": "level",
             "required": true,
@@ -3830,20 +3821,12 @@
             }
           },
           {
-            "description": "随请求发给上游的解锁选项。",
-            "in": "query",
-            "name": "unblock",
-            "required": false,
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "description": "空间音频类型，使用 `level=sky` 时可指定 `c51`。省略时由上游处理。",
+            "description": "`level=sky` 时使用的空间音频类型，默认 `c51`。其他音质不发送此参数。",
             "in": "query",
             "name": "immerse_type",
             "required": false,
             "schema": {
+              "default": "c51",
               "enum": [
                 "c51",
                 "c512",
@@ -3857,7 +3840,7 @@
             }
           },
           {
-            "description": "编码类型，默认 `flac`。",
+            "description": "编码类型，默认 `flac`；`level=vivid` 时强制使用 `mp3`。",
             "in": "query",
             "name": "encode_type",
             "required": false,
@@ -4425,16 +4408,13 @@
             }
           },
           {
-            "description": "资源的无符号整数 ID。Rust 和 FFI 使用 `u64`，只能传入数字 ID。api-enhanced 的 `id` 还接受文本。",
+            "description": "资源 ID。生成的类型接受任意字符串，并按资源类型前缀组合为 `threadId`。",
             "in": "query",
             "name": "resource_id",
             "required": true,
             "schema": {
-              "format": "uint64",
-              "minimum": 0,
-              "type": "integer",
-              "x-ncm-name": "threadId",
-              "x-ncm-type": "u64"
+              "type": "string",
+              "x-ncm-name": "threadId"
             }
           },
           {
@@ -4456,11 +4436,8 @@
                     "type": "string"
                   },
                   "resource_id": {
-                    "format": "uint64",
-                    "minimum": 0,
-                    "type": "integer",
-                    "x-ncm-name": "threadId",
-                    "x-ncm-type": "u64"
+                    "type": "string",
+                    "x-ncm-name": "threadId"
                   },
                   "resource_type": {
                     "format": "uint64",
@@ -4485,11 +4462,8 @@
                     "type": "string"
                   },
                   "resource_id": {
-                    "format": "uint64",
-                    "minimum": 0,
-                    "type": "integer",
-                    "x-ncm-name": "threadId",
-                    "x-ncm-type": "u64"
+                    "type": "string",
+                    "x-ncm-name": "threadId"
                   },
                   "resource_type": {
                     "format": "uint64",
@@ -5797,23 +5771,9 @@
             }
           },
           {
-            "description": "请求的歌曲数量上限，默认 `100000`。",
+            "description": "返回最近收藏该歌单的用户数，默认 `8`。传入数值 `0` 时使用默认值，字符串 `\"0\"` 会按原值发送。",
             "in": "query",
-            "name": "track_limit",
-            "required": false,
-            "schema": {
-              "default": 100000,
-              "format": "uint64",
-              "minimum": 0,
-              "type": "integer",
-              "x-ncm-name": "n",
-              "x-ncm-type": "u64"
-            }
-          },
-          {
-            "description": "返回最近收藏该歌单的用户数，默认 `8`。",
-            "in": "query",
-            "name": "client_version",
+            "name": "recent_subscriber_count",
             "required": false,
             "schema": {
               "default": 8,

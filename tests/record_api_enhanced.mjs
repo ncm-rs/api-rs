@@ -1,5 +1,5 @@
-// Run with Node and a local api-enhanced clone containing the pinned revision.
-// node tests/record_api_enhanced.mjs /path/to/api-enhanced
+// Run with Node and a local NeteaseCloudMusicApi clone containing the pinned revision.
+// node tests/record_api_enhanced.mjs /path/to/NeteaseCloudMusicApi
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
@@ -7,9 +7,9 @@ import { posix } from 'node:path'
 import { runInNewContext } from 'node:vm'
 import * as zlib from 'node:zlib'
 
-const revision = '36b89371d093e687a8dd6c7181368b080181ecce'
+const revision = 'faff6571924438f580a8ca1ac2f7b979c54d5fbf'
 const clone = process.argv[2]
-if (!clone) throw new Error('Expected the path to an api-enhanced clone')
+if (!clone) throw new Error('Expected the path to a NeteaseCloudMusicApi clone')
 const deviceId = '0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123'
 
 // Read committed blobs so a dirty checkout cannot change the reference.
@@ -130,10 +130,10 @@ const examples = [
   ['search_suggest_mobile', { keyword: '', keywords: '新版建议' },
     reply({ code: 200, data: { suggests: [{ keyword: 'fixture' }] } })],
   ['playlist_detail', { id: '17' }, playlist],
-  ['playlist_detail.explicit', { id: '17', s: 2 }, playlist],
+  ['playlist_detail.explicit', { id: '17', s: '2' }, playlist],
   ['user_account', {}, reply({ code: 301, msg: 'fixture login required' })],
   ['user_record', { uid: '37' }, reply({ code: 200, allData: [{ song: { id: 9 }, playCount: 2 }] })],
-  ['user_record.week', { uid: '37', type: 1 }, reply({ code: 200, weekData: [{ song: { id: 9 }, playCount: 1 }] })],
+  ['user_record.week', { uid: '37', type: '1' }, reply({ code: 200, weekData: [{ song: { id: 9 }, playCount: 1 }] })],
   ['record_recent_song', { limit: 0 }, reply({ code: 200, data: { total: 0, list: [] } })],
   ['record_recent_song.explicit', { limit: 6 }, reply({ code: 200, data: { total: 1, list: [{ resourceId: '9' }] } })],
   ['device_list', { excStatus: 1 }, reply({ code: 200, data: [{ deviceName: 'fixture', deviceKey: 'fixture-device' }] })],
@@ -162,6 +162,18 @@ function capture(path, params, options) {
     cookie: options.cookie ?? null,
     ...(options.domain && { domain: options.domain }),
   }
+}
+
+function sortObjectKeys(value) {
+  if (Array.isArray(value)) return value.map(sortObjectKeys)
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value)
+        .sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0)
+        .map(([key, child]) => [key, sortObjectKeys(child)]),
+    )
+  }
+  return value
 }
 
 for (const [id, query, reply, caseDeviceId] of examples) {
@@ -256,9 +268,7 @@ for (const [id, query, failAt] of [
 ]) {
   const file = 'module/scrobble_v1.js'
   const uploads = []
-  const contexts = query === desktop
-    ? { PLV: { mode: 'order', status: 'front' }, PLD: { end: 'playend', status: 'front' } }
-    : {}
+  const contexts = {}
   imports.set('axios', async ({ method, url, headers, data }) => {
     const upload = uploads.at(-1)
     const boundary = headers['Content-Type'].split('boundary=')[1]
@@ -276,15 +286,9 @@ for (const [id, query, failAt] of [
   })
   const codec = load('util/ncbl.js', globals)
   imports.set('../util/ncbl', { ...codec, doUpload: async (ctx, meta, record, cookie, stage) => {
-    // The host reports the playback it observed. Use the original module's
-    // track fields and timestamps, plus only the supplied player context.
+    // Keep every upstream field. serde_json::Map sorts object keys before upload.
     const [timestamp, action, json] = record.split('\x01')
-    const original = JSON.parse(json)
-    const trackKeys = ['id', 'type', 'sourceId', 'source', 'sourcetype', 'resource_time', 'bitrate', 'bitrate_level', 'channel']
-    if (original.vipType) trackKeys.push('vipType')
-    if (stage === 'PLD') trackKeys.push('time', 'realtime')
-    const fields = { ...contexts[stage], ...Object.fromEntries(trackKeys.map(k => [k, original[k]])) }
-    const sorted = Object.fromEntries(Object.entries(fields).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0))
+    const sorted = sortObjectKeys(JSON.parse(json))
     const hostRecord = [timestamp, action, JSON.stringify(sorted)].join('\x01')
     const hostPacket = codec.encryptNCBL(meta, hostRecord)
     uploads.push({ stage, hostRecord, hostSize: hostPacket.length,
@@ -295,6 +299,6 @@ for (const [id, query, failAt] of [
   cases[id] = { file, query, contexts, timeMs: ncblTime, uploads, returned }
 }
 
-const fixture = { source: 'https://github.com/NeteaseCloudMusicApiEnhanced/api-enhanced', revision, method, deviceId, cases }
+const fixture = { source: 'https://github.com/MFC-Creations/NeteaseCloudMusicApi', revision, method, deviceId, cases }
 writeFileSync(new URL('../crates/ncm-api/tests/fixtures/api_enhanced.json', import.meta.url),
   JSON.stringify(fixture, null, 2) + '\n')

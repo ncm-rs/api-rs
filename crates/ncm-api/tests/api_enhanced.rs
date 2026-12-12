@@ -474,7 +474,7 @@ async fn listening_rank_preserves_the_requested_period() {
                 .user_id(case.query["uid"].as_str().unwrap().parse().unwrap());
             if let Some(period) = case.query.get("type") {
                 builder = builder
-                    .period(ncm_api::ListeningPeriod::from_wire(&period.to_string()).unwrap());
+                    .period(ncm_api::ListeningPeriod::from_wire(period.as_str().unwrap()).unwrap());
             }
             builder
         })
@@ -497,7 +497,7 @@ async fn recent_songs_limit_matches_upstream() {
 
 #[cfg(feature = "api-song")]
 #[tokio::test]
-async fn song_url_id_encoding_bitrate_and_result_order() {
+async fn song_url_id_encoding_bitrate_and_request_order() {
     for name in ["song_url", "song_url.explicit"] {
         let case = &FIXTURES.cases[name];
         let expected = case.params_with(json!({"ids": "[\"9\",\"4\"]"}), json!({"id": "9,4"}));
@@ -516,22 +516,18 @@ async fn song_url_id_encoding_bitrate_and_result_order() {
         let rust_ids: Vec<_> = items.iter().map(|song| song.id).collect();
         let returned = &case.returned.as_ref().unwrap()["body"]["data"];
         assert_eq!(returned, &json!([{"id": 9}, {"id": 4}]));
-        assert_eq!(rust_ids, [4, 9]);
+        assert_eq!(rust_ids, case.ids());
     }
 }
 
 #[cfg(feature = "api-song")]
 #[tokio::test]
-async fn song_url_v1_level_defaults_and_provider_branch() {
+async fn song_url_v1_level_defaults() {
     let case = &FIXTURES.cases["song_url_v1.sky"];
-    let expected = case.params_with(json!({"immerseType": "c51"}), json!({"unblock": "false"}));
-    let (client, mut session) = replay(case, &expected);
-    let builder = client
-        .song_url_v1()
-        .ids(case.ids())
-        .level(case.level())
-        .unblock(case.text("unblock").parse().unwrap());
-    compare(case, &builder, Platform::Android, &expected);
+    let expected = case.params();
+    let (client, mut session) = replay(case, expected);
+    let builder = client.song_url_v1().ids(case.ids()).level(case.level());
+    compare(case, &builder, Platform::Android, expected);
     let items = builder
         .execute(&mut session)
         .await
@@ -548,38 +544,21 @@ async fn song_url_v1_level_defaults_and_provider_branch() {
 
     let case = &FIXTURES.cases["song_url_v1.vivid"];
     let builder = client.song_url_v1().ids(case.ids()).level(case.level());
-    let expected = case.params_with(json!({"encodeType": "mp3"}), json!({"encodeType": "flac"}));
-    compare(case, &builder, Platform::Android, &expected);
-
-    let case = &FIXTURES.cases["song_url_v1.unblock"];
-    assert!(case.request.is_none());
-    let returned = &case.returned.as_ref().unwrap()["body"]["data"][0];
-    assert_eq!(returned["url"], "https://media.invalid/fixture");
-    let spec = client
-        .song_url_v1()
-        .ids(case.ids())
-        .level(case.level())
-        .unblock(case.text("unblock").parse().unwrap())
-        .prepare()
-        .unwrap();
-    assert_eq!(spec.path, "/api/song/enhance/player/url/v1");
-    assert_eq!(
-        json!(spec.params),
-        json!({"ids":"[9]", "level":"standard", "encodeType":"flac", "unblock":"true"})
-    );
+    let expected = case.params();
+    compare(case, &builder, Platform::Android, expected);
 }
 
 #[cfg(feature = "api-song")]
 #[tokio::test]
 async fn download_url_v1_immersion_and_profile() {
     let case = &FIXTURES.cases["song_download_url_v1"];
-    let expected = case.params_with(json!({"immerseType": "c51"}), json!({}));
-    let (client, mut session) = replay(case, &expected);
+    let expected = case.params();
+    let (client, mut session) = replay(case, expected);
     let builder = client
         .song_download_url()
         .song_id(case.song_id())
         .level(case.level());
-    compare(case, &builder, Platform::Pc, &expected);
+    compare(case, &builder, Platform::Android, expected);
     let item = builder
         .execute(&mut session)
         .await
@@ -771,10 +750,14 @@ async fn playlist_detail_optional_pagination() {
     })
     .await;
     check_passthrough("playlist_detail.explicit", |client, case| {
+        let recent_subscriber_count = case.query["s"]
+            .as_u64()
+            .or_else(|| case.query["s"].as_str()?.parse().ok())
+            .unwrap();
         client
             .playlist_detail()
             .playlist_id(case.text("id").parse().unwrap())
-            .client_version(case.query["s"].as_u64().unwrap())
+            .recent_subscriber_count(recent_subscriber_count)
     })
     .await;
 }
@@ -817,7 +800,7 @@ async fn comment_add_resource_identifiers_and_code_only_success() {
         let (client, mut session) = replay(case, case.params());
         let builder = client
             .comment_add()
-            .resource_id(case.text("id").parse().unwrap())
+            .resource_id(case.text("id").to_owned())
             .resource_type(kind as u64)
             .content(case.text("content"));
         compare(case, &builder, Platform::Android, case.params());
@@ -855,11 +838,8 @@ async fn registration_username_and_response_cookie() {
     let base64 = &FIXTURES.cases["register_anonimous.base64"];
     // The inner digest contains both alphabet-dependent characters. The outer
     // username uses padded standard Base64 in both profiles.
-    let expected = base64.params_with(
-        json!({"username": "MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCBuMzhCNisreDFKeUU4REwvbVErWjNRPT0="}),
-        json!({"username": "MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMCBuMzhCNi0teDFKeUU4RExfbVEtWjNRPT0="}),
-    );
-    for (case, expected) in [(default, default.params()), (base64, &expected)] {
+    for case in [default, base64] {
+        let expected = case.params();
         let (client, mut session) = replay(case, expected);
         let builder = client
             .register_anonimous()

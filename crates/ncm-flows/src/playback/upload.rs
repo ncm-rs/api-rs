@@ -71,10 +71,19 @@ pub async fn scrobble_v1<'a>(
 ) -> Result<ScrobbleV1Receipt, ScrobbleError> {
     let mut session = session.into();
     let started_at = client.now_ms();
+    let plv_reference_ms = client.now_ms();
+    let pld_reference_ms = client.now_ms();
     let mut random_id = [0; 3];
     client.fill_random(&mut random_id);
-    let logs = DesktopLog::prepare(session.snapshot(), started_at, random_id, args)
-        .map_err(|error| ScrobbleError::failed("PLV", error.into(), None))?;
+    let logs = DesktopLog::prepare(
+        session.snapshot(),
+        started_at,
+        plv_reference_ms,
+        pld_reference_ms,
+        random_id,
+        args,
+    )
+    .map_err(|error| ScrobbleError::failed("PLV", error.into(), None))?;
     let request = |record: &str, file_name: &str| {
         client
             .playback_upload()

@@ -178,7 +178,7 @@ impl Client {
     pub fn song_detail(&self) -> generated::song_detail::SongDetail {
         generated::song_detail::SongDetail::new(self.handle())
     }
-    /// 按码率获取播放地址，结果保持服务端响应的顺序。请求多首歌时可按返回条目的 `id` 关联。
+    /// 按码率获取播放地址，结果按请求中的歌曲 id 顺序返回。
     #[cfg(feature = "api-song")]
     pub fn song_url(&self) -> generated::song_url::SongUrl {
         generated::song_url::SongUrl::new(self.handle())

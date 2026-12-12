@@ -364,3 +364,346 @@ payload = "top"
 }
 ```
 </details>
+
+## `playlist.count()`
+
+<!--
+```TOML ncm
+summary = "消息计数"
+path = "/api/pl/count"
+envelope = "weapi"
+platforms = ["pc"]
+auth = "unknown"
+http.route = "/playlist/count"
+http.method = "GET"
+```
+-->
+
+**Returns** `Promise<unknown>`
+
+消息计数。
+
+## `playlist.category.list()`
+
+<!--
+```TOML ncm
+summary = "歌单分类列表"
+path = "/api/playlist/category/list"
+envelope = "eapi"
+platforms = ["pc"]
+auth = "unknown"
+http.route = "/playlist/category/list"
+http.method = "GET"
+
+[fixed_params]
+newStyle = true
+
+[params.cat]
+default = "全部"
+default_on_falsy = true
+
+[params.limit]
+wire_type = "integer"
+default = 24
+default_on_falsy = true
+
+[response]
+model = "PlaylistCategoryListData"
+payload = "top"
+```
+-->
+
+* `cat` `string` (optional) - 查询条件，默认 `全部`；传入空串时使用默认值。
+* `limit` `number` (optional) - 返回数量，默认 `24`；传入数值 `0` 时使用默认值。
+
+**Returns** `Promise<PlaylistCategoryListData>`
+
+歌单分类列表。
+
+<details>
+<summary>Example: 歌单分类首页</summary>
+
+```json
+{
+  "code": 200,
+  "playlistIds": [
+    316223640,
+    311867735,
+    2238665869,
+    2226210869,
+    18480969427,
+    18428485896,
+    18512323217,
+    18107455612
+  ],
+  "playlists": [
+    {
+      "id": 316223640,
+      "name": "电子·中国风 I 感受角徵宫商的荡气回肠",
+      "coverImgId": 109951164854408530,
+      "coverImgId_str": "109951164854408532",
+      "coverImgUrl": "http://p3.music.126.net/6imPsFlxX3iXwK_2TZGuQA==/109951164854408532.jpg",
+      "trackCount": 525,
+      "playCount": 29852352,
+      "commentCount": 4130,
+      "shareCount": 13157,
+      "subscribedCount": 721536,
+      "createTime": 1457770364617,
+      "updateTime": 1586387701883,
+      "trackUpdateTime": 1797017426478,
+      "trackNumberUpdateTime": 1586387701883,
+      "description": "采用“宫调式”为主旋律的中国风音乐具有一种浑然天成的优美与大气，而电子乐却恰恰相反，他给人们的印象往往具有狂放不羁的节拍和曲奏。两者之间虽有极大反差，却能反应出一种独特的音乐氛围:\"中国风\"的优美中和了\"电子\"的狂野，而\"电子\"的节拍和曲奏使\"中国风\"的大气锦上添花，显得荡气回肠。所以两者相结合，总能给你带来无法抗拒的体验。\n\n-\n\n* 封面 来自电影《太极》系列海报/宣传图\n\n* 标题 “角徵宫商” 同指 五音“宫、商、角、徵、羽”，四音节可使读起来更上口一些\n\n* 非学院派“中国风”",
+      "tags": [
+        "电子",
+        "古风",
+        "民族"
+      ],
+      "ordered": true,
+      "privacy": 0,
+      "highQuality": true,
+      "specialType": 0,
+      "status": 0,
+      "subscribed": null,
+      "playlistType": "UGC",
+      "tracks": null
+    }
+  ]
+}
+```
+</details>
+
+## `playlist.detail.dynamic()`
+
+<!--
+```TOML ncm
+summary = "歌单动态信息"
+path = "/api/playlist/detail/dynamic"
+envelope = "eapi"
+platforms = ["pc"]
+auth = "unknown"
+http.route = "/playlist/detail/dynamic"
+http.method = "GET"
+
+[fixed_params]
+n = 100000
+
+[params.playlist_id]
+wire = "id"
+
+[params.s]
+wire_type = "integer"
+default = 8
+default_on_falsy = true
+
+[response]
+model = "PlaylistDynamicInfo"
+payload = "top"
+```
+-->
+
+* `playlist_id` `number` - 歌单 id。
+* `s` `number` (optional) - 查询条件，默认 `8`；传入数值 `0` 时使用默认值。
+
+**Returns** `Promise<PlaylistDynamicInfo>`
+
+歌单动态信息。
+
+<details>
+<summary>Example: 歌单动态信息</summary>
+
+```json
+{
+  "code": 200,
+  "bookedCount": 1099,
+  "commentCount": 14,
+  "followed": false,
+  "gradeStatus": "NONE",
+  "playCount": 37227,
+  "remarkName": null,
+  "remixVideo": null,
+  "shareCount": 9,
+  "subscribed": false
+}
+```
+</details>
+
+## `playlist.detail.rcmd.get()`
+
+<!--
+```TOML ncm
+summary = "相关歌单推荐"
+path = "/api/playlist/detail/rcmd/get"
+envelope = "eapi"
+platforms = ["pc"]
+auth = "unknown"
+http.route = "/playlist/detail/rcmd/get"
+http.method = "GET"
+
+[fixed_params]
+scene = "playlist_head"
+newStyle = "true"
+
+[params.playlist_id]
+wire = "playlistId"
+
+[response]
+model = "PlaylistRecommendationsData"
+```
+-->
+
+* `playlist_id` `number` - 歌单 id。
+
+**Returns** `Promise<PlaylistRecommendationsData>`
+
+相关歌单推荐。
+
+<details>
+<summary>Example: 相关歌单推荐</summary>
+
+```json
+{
+  "code": 200,
+  "message": "success",
+  "data": {
+    "jumpUrl": "orpheus://playlistCollection",
+    "rcmdTitle": "喜欢这个歌单的用户也听了",
+    "recPlaylist": [
+      {
+        "alg": "alg_similar_tag",
+        "playlist": {
+          "id": 514947114,
+          "action": "orpheus://playlist/514947114?type=0&uiPlaylistType=UGC",
+          "coverImgUrl": "http://p1.music.126.net/UDpjFEHmXInxGd_xMAI12w==/109951162811986419.jpg",
+          "name": "华语民谣 I 孤独的心诠释诗意和远方",
+          "playCount": 31334382,
+          "specialType": 0
+        }
+      }
+    ]
+  }
+}
+```
+</details>
+
+## `playlist.highquality.tags()`
+
+<!--
+```TOML ncm
+summary = "精品歌单标签列表"
+path = "/api/playlist/highquality/tags"
+envelope = "weapi"
+platforms = ["pc"]
+auth = "unknown"
+http.route = "/playlist/highquality/tags"
+http.method = "GET"
+
+[response]
+model = "PlaylistHighQualityTagsData"
+payload = "top"
+```
+-->
+
+**Returns** `Promise<PlaylistHighQualityTagsData>`
+
+精品歌单标签列表。
+
+<details>
+<summary>Example: 精品歌单标签</summary>
+
+```json
+{
+  "code": 200,
+  "tags": [
+    {
+      "id": 5001,
+      "name": "华语",
+      "category": 0,
+      "hot": false,
+      "type": 0
+    }
+  ]
+}
+```
+</details>
+
+## `playlist.mylike()`
+
+<!--
+```TOML ncm
+summary = "我喜欢的歌单"
+path = "/api/mlog/playlist/mylike/bytime/get"
+envelope = "weapi"
+platforms = ["pc"]
+auth = "unknown"
+http.route = "/playlist/mylike"
+http.method = "GET"
+
+[params.time]
+default = "-1"
+default_on_falsy = true
+
+[params.limit]
+default = "12"
+default_on_falsy = true
+```
+-->
+
+* `time` `string` (optional) - 时间，默认 `-1`；传入空串时使用默认值。
+* `limit` `number` (optional) - 返回数量，默认 `12`；传入数值 `0` 时使用默认值。
+
+**Returns** `Promise<unknown>`
+
+我喜欢的歌单。
+
+## `playlist.subscribers()`
+
+<!--
+```TOML ncm
+summary = "歌单收藏者"
+path = "/api/playlist/subscribers"
+envelope = "eapi"
+platforms = ["pc"]
+auth = "unknown"
+http.route = "/playlist/subscribers"
+http.method = "GET"
+
+[params.playlist_id]
+wire = "id"
+
+[params.limit]
+wire_type = "integer"
+default = 20
+default_on_falsy = true
+
+[params.offset]
+wire_type = "integer"
+default = 0
+default_on_falsy = true
+```
+-->
+
+* `playlist_id` `number` - 歌单 id。
+* `limit` `number` (optional) - 返回数量，默认 `20`；传入数值 `0` 时使用默认值。
+* `offset` `number` (optional) - 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+
+**Returns** `Promise<unknown>`
+
+歌单收藏者。
+
+## `playlist.video.recent()`
+
+<!--
+```TOML ncm
+summary = "最近播放的视频歌单"
+path = "/api/playlist/video/recent"
+envelope = "weapi"
+platforms = ["pc"]
+auth = "unknown"
+http.route = "/playlist/video/recent"
+http.method = "GET"
+```
+-->
+
+**Returns** `Promise<unknown>`
+
+最近播放的视频歌单。

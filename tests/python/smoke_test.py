@@ -64,6 +64,18 @@ DATA_ROUTES = {
     ),
     "/eapi/playlist/catalogue": ("playlist_catlist", ()),
     "/weapi/playlist/hottags": ("playlist_hot", ()),
+    "/eapi/artist/head/info/get": (
+        "artist_detail",
+        (ncm_ffi.ArtistDetailArgs(artist_id=37),),
+    ),
+    "/eapi/v1/artist/songs": (
+        "artist_songs",
+        (ncm_ffi.ArtistSongsArgs(artist_id=37, order=None, offset=None, limit=None),),
+    ),
+    "/weapi/album/detail/dynamic": (
+        "album_detail_dynamic",
+        (ncm_ffi.AlbumDetailDynamicArgs(album_id=3),),
+    ),
     "/weapi/user/level": ("user_level", ()),
     "/weapi/v1/play/record": (
         "user_record",

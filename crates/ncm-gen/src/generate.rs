@@ -948,6 +948,10 @@ fn encode_stmt(param: &crate::ir::Param, encoding: &Encoding, ty: &Ty) -> TokenS
                 quote!(Some(value) if value.as_str().trim() != "0"),
                 quote!(_),
             ),
+            (true, Ty::Json) => (
+                quote!(Some(value) if !(value.is_null() || value.as_bool() == Some(false) || value.as_f64() == Some(0.0) || value.as_str() == Some(""))),
+                quote!(_),
+            ),
             _ => (quote!(Some(value)), quote!(None)),
         };
         quote! {

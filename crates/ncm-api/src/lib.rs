@@ -40,6 +40,144 @@ impl Client {
     pub fn handle(&self) -> ClientHandle {
         self.inner.handle()
     }
+    /// 初始化名字。
+    #[cfg(feature = "api-activate")]
+    pub fn activate_init_profile(&self) -> generated::activate_init_profile::ActivateInitProfile {
+        generated::activate_init_profile::ActivateInitProfile::new(self.handle())
+    }
+    /// 获取专辑动态信息。
+    #[cfg(feature = "api-album")]
+    pub fn album_detail_dynamic(&self) -> generated::album_detail_dynamic::AlbumDetailDynamic {
+        generated::album_detail_dynamic::AlbumDetailDynamic::new(self.handle())
+    }
+    /// 获取当前登录用户收藏的专辑。
+    #[cfg(feature = "api-album")]
+    pub fn album_sublist(&self) -> generated::album_sublist::AlbumSublist {
+        generated::album_sublist::AlbumSublist::new(self.handle())
+    }
+    /// 数字专辑详情。
+    #[cfg(feature = "api-album")]
+    pub fn album_detail(&self) -> generated::album_detail::AlbumDetail {
+        generated::album_detail::AlbumDetail::new(self.handle())
+    }
+    /// 数字专辑-新碟上架。
+    #[cfg(feature = "api-album")]
+    pub fn album_list(&self) -> generated::album_list::AlbumList {
+        generated::album_list::AlbumList::new(self.handle())
+    }
+    /// 数字专辑-语种风格馆。
+    #[cfg(feature = "api-album")]
+    pub fn album_list_style(&self) -> generated::album_list_style::AlbumListStyle {
+        generated::album_list_style::AlbumListStyle::new(self.handle())
+    }
+    /// 全部新碟。
+    #[cfg(feature = "api-album")]
+    pub fn album_new(&self) -> generated::album_new::AlbumNew {
+        generated::album_new::AlbumNew::new(self.handle())
+    }
+    /// 最新专辑。
+    #[cfg(feature = "api-album")]
+    pub fn album_newest(&self) -> generated::album_newest::AlbumNewest {
+        generated::album_newest::AlbumNewest::new(self.handle())
+    }
+    /// 获取专辑歌曲的音质。
+    #[cfg(feature = "api-album")]
+    pub fn album_privilege(&self) -> generated::album_privilege::AlbumPrivilege {
+        generated::album_privilege::AlbumPrivilege::new(self.handle())
+    }
+    /// 获取歌手资料。
+    #[cfg(feature = "api-artist")]
+    pub fn artist_detail(&self) -> generated::artist_detail::ArtistDetail {
+        generated::artist_detail::ArtistDetail::new(self.handle())
+    }
+    /// 获取歌手动态信息。
+    #[cfg(feature = "api-artist")]
+    pub fn artist_detail_dynamic(&self) -> generated::artist_detail_dynamic::ArtistDetailDynamic {
+        generated::artist_detail_dynamic::ArtistDetailDynamic::new(self.handle())
+    }
+    /// 获取歌手热门歌曲。
+    #[cfg(feature = "api-artist")]
+    pub fn artist_top_song(&self) -> generated::artist_top_song::ArtistTopSong {
+        generated::artist_top_song::ArtistTopSong::new(self.handle())
+    }
+    /// 分页获取歌手粉丝。
+    #[cfg(feature = "api-artist")]
+    pub fn artist_fans(&self) -> generated::artist_fans::ArtistFans {
+        generated::artist_fans::ArtistFans::new(self.handle())
+    }
+    /// 获取歌手粉丝数量。
+    #[cfg(feature = "api-artist")]
+    pub fn artist_follow_count(&self) -> generated::artist_follow_count::ArtistFollowCount {
+        generated::artist_follow_count::ArtistFollowCount::new(self.handle())
+    }
+    /// 分页获取歌手歌曲。
+    #[cfg(feature = "api-artist")]
+    pub fn artist_songs(&self) -> generated::artist_songs::ArtistSongs {
+        generated::artist_songs::ArtistSongs::new(self.handle())
+    }
+    /// 获取当前登录用户关注的歌手。
+    #[cfg(feature = "api-artist")]
+    pub fn artist_sublist(&self) -> generated::artist_sublist::ArtistSublist {
+        generated::artist_sublist::ArtistSublist::new(self.handle())
+    }
+    /// 歌手介绍。
+    #[cfg(feature = "api-artist")]
+    pub fn artist_desc(&self) -> generated::artist_desc::ArtistDesc {
+        generated::artist_desc::ArtistDesc::new(self.handle())
+    }
+    /// 歌手 MV。
+    #[cfg(feature = "api-artist")]
+    pub fn artist_mv(&self) -> generated::artist_mv::ArtistMv {
+        generated::artist_mv::ArtistMv::new(self.handle())
+    }
+    /// 广播电台 - 分类/地区信息。
+    #[cfg(feature = "api-broadcast")]
+    pub fn broadcast_category_region_get(
+        &self,
+    ) -> generated::broadcast_category_region_get::BroadcastCategoryRegionGet {
+        generated::broadcast_category_region_get::BroadcastCategoryRegionGet::new(self.handle())
+    }
+    /// 广播电台 - 电台信息。
+    #[cfg(feature = "api-broadcast")]
+    pub fn broadcast_channel_currentinfo(
+        &self,
+    ) -> generated::broadcast_channel_currentinfo::BroadcastChannelCurrentinfo {
+        generated::broadcast_channel_currentinfo::BroadcastChannelCurrentinfo::new(self.handle())
+    }
+    /// 广播电台 - 全部电台。
+    #[cfg(feature = "api-broadcast")]
+    pub fn broadcast_channel_list(
+        &self,
+    ) -> generated::broadcast_channel_list::BroadcastChannelList {
+        generated::broadcast_channel_list::BroadcastChannelList::new(self.handle())
+    }
+    /// 发送验证码。
+    #[cfg(feature = "api-captcha")]
+    pub fn captcha_sent(&self) -> generated::captcha_sent::CaptchaSent {
+        generated::captcha_sent::CaptchaSent::new(self.handle())
+    }
+    /// 校验验证码。
+    #[cfg(feature = "api-captcha")]
+    pub fn captcha_verify(&self) -> generated::captcha_verify::CaptchaVerify {
+        generated::captcha_verify::CaptchaVerify::new(self.handle())
+    }
+    /// 检测手机号码是否已注册。
+    #[cfg(feature = "api-cellphone")]
+    pub fn cellphone_existence_check(
+        &self,
+    ) -> generated::cellphone_existence_check::CellphoneExistenceCheck {
+        generated::cellphone_existence_check::CellphoneExistenceCheck::new(self.handle())
+    }
+    /// 获取云盘歌词。
+    #[cfg(feature = "api-cloud")]
+    pub fn cloud_lyric_get(&self) -> generated::cloud_lyric_get::CloudLyricGet {
+        generated::cloud_lyric_get::CloudLyricGet::new(self.handle())
+    }
+    /// 云盘歌曲匹配纠正。
+    #[cfg(feature = "api-cloud")]
+    pub fn cloud_match(&self) -> generated::cloud_match::CloudMatch {
+        generated::cloud_match::CloudMatch::new(self.handle())
+    }
     /** 发送评论需要登录态和易盾 v3 token。`code = 200` 表示发送成功。响应只含 `{"code":200}` 时，Rust 的 `into_optional_result()` 返回 `Ok(None)`，FFI 返回 JSON 文本 `null`。
     有业务数据时，优先返回 `data`，其次返回 `result`。两者都省略时，顶层业务字段作为一个对象返回。业务码为 `301` 时需要重新登录。*/
     #[cfg(feature = "api-comment")]
@@ -58,6 +196,16 @@ impl Client {
     ) -> generated::comment_hotwall_square_info::CommentHotwallSquareInfo {
         generated::comment_hotwall_square_info::CommentHotwallSquareInfo::new(self.handle())
     }
+    /// 国家编码列表。
+    #[cfg(feature = "api-countries")]
+    pub fn countries_code_list(&self) -> generated::countries_code_list::CountriesCodeList {
+        generated::countries_code_list::CountriesCodeList::new(self.handle())
+    }
+    /// 获取达人用户信息。
+    #[cfg(feature = "api-creator")]
+    pub fn creator_authinfo_get(&self) -> generated::creator_authinfo_get::CreatorAuthinfoGet {
+        generated::creator_authinfo_get::CreatorAuthinfoGet::new(self.handle())
+    }
     /// 查询当前登录账号的设备列表。
     #[cfg(feature = "api-device")]
     pub fn device_list(&self) -> generated::device_list::DeviceList {
@@ -70,6 +218,402 @@ impl Client {
         &self,
     ) -> generated::device_info_center_upload::DeviceInfoCenterUpload {
         generated::device_info_center_upload::DeviceInfoCenterUpload::new(self.handle())
+    }
+    /// 电台 Banner。
+    #[cfg(feature = "api-dj")]
+    pub fn dj_banner(&self) -> generated::dj_banner::DjBanner {
+        generated::dj_banner::DjBanner::new(self.handle())
+    }
+    /// 电台非热门类型。
+    #[cfg(feature = "api-dj")]
+    pub fn dj_category_excludehot(
+        &self,
+    ) -> generated::dj_category_excludehot::DjCategoryExcludehot {
+        generated::dj_category_excludehot::DjCategoryExcludehot::new(self.handle())
+    }
+    /// 电台推荐类型。
+    #[cfg(feature = "api-dj")]
+    pub fn dj_category_recommend(&self) -> generated::dj_category_recommend::DjCategoryRecommend {
+        generated::dj_category_recommend::DjCategoryRecommend::new(self.handle())
+    }
+    /// 电台分类列表。
+    #[cfg(feature = "api-dj")]
+    pub fn dj_catelist(&self) -> generated::dj_catelist::DjCatelist {
+        generated::dj_catelist::DjCatelist::new(self.handle())
+    }
+    /// 电台详情。
+    #[cfg(feature = "api-dj")]
+    pub fn dj_detail(&self) -> generated::dj_detail::DjDetail {
+        generated::dj_detail::DjDetail::new(self.handle())
+    }
+    /// DIFM电台 - 分类。
+    #[cfg(feature = "api-dj")]
+    pub fn dj_difm_all_style_channel(
+        &self,
+    ) -> generated::dj_difm_all_style_channel::DjDifmAllStyleChannel {
+        generated::dj_difm_all_style_channel::DjDifmAllStyleChannel::new(self.handle())
+    }
+    /// DIFM电台 - 播放列表。
+    #[cfg(feature = "api-dj")]
+    pub fn dj_difm_playing_tracks_list(
+        &self,
+    ) -> generated::dj_difm_playing_tracks_list::DjDifmPlayingTracksList {
+        generated::dj_difm_playing_tracks_list::DjDifmPlayingTracksList::new(self.handle())
+    }
+    /// 热门电台。
+    #[cfg(feature = "api-dj")]
+    pub fn dj_hot(&self) -> generated::dj_hot::DjHot {
+        generated::dj_hot::DjHot::new(self.handle())
+    }
+    /// 付费电台。
+    #[cfg(feature = "api-dj")]
+    pub fn dj_paygift(&self) -> generated::dj_paygift::DjPaygift {
+        generated::dj_paygift::DjPaygift::new(self.handle())
+    }
+    /// 电台个性推荐。
+    #[cfg(feature = "api-dj")]
+    pub fn dj_personalize_recommend(
+        &self,
+    ) -> generated::dj_personalize_recommend::DjPersonalizeRecommend {
+        generated::dj_personalize_recommend::DjPersonalizeRecommend::new(self.handle())
+    }
+    /// 电台节目列表。
+    #[cfg(feature = "api-dj")]
+    pub fn dj_program(&self) -> generated::dj_program::DjProgram {
+        generated::dj_program::DjProgram::new(self.handle())
+    }
+    /// 电台节目详情。
+    #[cfg(feature = "api-dj")]
+    pub fn dj_program_detail(&self) -> generated::dj_program_detail::DjProgramDetail {
+        generated::dj_program_detail::DjProgramDetail::new(self.handle())
+    }
+    /// 电台节目榜。
+    #[cfg(feature = "api-dj")]
+    pub fn dj_program_toplist(&self) -> generated::dj_program_toplist::DjProgramToplist {
+        generated::dj_program_toplist::DjProgramToplist::new(self.handle())
+    }
+    /// 电台24小时节目榜。
+    #[cfg(feature = "api-dj")]
+    pub fn dj_program_toplist_hours(
+        &self,
+    ) -> generated::dj_program_toplist_hours::DjProgramToplistHours {
+        generated::dj_program_toplist_hours::DjProgramToplistHours::new(self.handle())
+    }
+    /// 类别热门电台。
+    #[cfg(feature = "api-dj")]
+    pub fn dj_radio_hot(&self) -> generated::dj_radio_hot::DjRadioHot {
+        generated::dj_radio_hot::DjRadioHot::new(self.handle())
+    }
+    /// 电台推荐。
+    #[cfg(feature = "api-dj")]
+    pub fn dj_recommend(&self) -> generated::dj_recommend::DjRecommend {
+        generated::dj_recommend::DjRecommend::new(self.handle())
+    }
+    /// 精选电台分类。
+    #[cfg(feature = "api-dj")]
+    pub fn dj_recommend_type(&self) -> generated::dj_recommend_type::DjRecommendType {
+        generated::dj_recommend_type::DjRecommendType::new(self.handle())
+    }
+    /// 已订阅电台列表。
+    #[cfg(feature = "api-dj")]
+    pub fn dj_sublist(&self) -> generated::dj_sublist::DjSublist {
+        generated::dj_sublist::DjSublist::new(self.handle())
+    }
+    /// 电台订阅者列表。
+    #[cfg(feature = "api-dj")]
+    pub fn dj_subscriber(&self) -> generated::dj_subscriber::DjSubscriber {
+        generated::dj_subscriber::DjSubscriber::new(self.handle())
+    }
+    /// 电台今日优选。
+    #[cfg(feature = "api-dj")]
+    pub fn dj_today_perfered(&self) -> generated::dj_today_perfered::DjTodayPerfered {
+        generated::dj_today_perfered::DjTodayPerfered::new(self.handle())
+    }
+    /// 电台24小时主播榜。
+    #[cfg(feature = "api-dj")]
+    pub fn dj_toplist_hours(&self) -> generated::dj_toplist_hours::DjToplistHours {
+        generated::dj_toplist_hours::DjToplistHours::new(self.handle())
+    }
+    /// 电台新人榜。
+    #[cfg(feature = "api-dj")]
+    pub fn dj_toplist_newcomer(&self) -> generated::dj_toplist_newcomer::DjToplistNewcomer {
+        generated::dj_toplist_newcomer::DjToplistNewcomer::new(self.handle())
+    }
+    /// 付费精品。
+    #[cfg(feature = "api-dj")]
+    pub fn dj_toplist_pay(&self) -> generated::dj_toplist_pay::DjToplistPay {
+        generated::dj_toplist_pay::DjToplistPay::new(self.handle())
+    }
+    /// 电台最热主播榜。
+    #[cfg(feature = "api-dj")]
+    pub fn dj_toplist_popular(&self) -> generated::dj_toplist_popular::DjToplistPopular {
+        generated::dj_toplist_popular::DjToplistPopular::new(self.handle())
+    }
+    /// 粉丝年龄比例。
+    #[cfg(feature = "api-fanscenter")]
+    pub fn fanscenter_basicinfo_age_get(
+        &self,
+    ) -> generated::fanscenter_basicinfo_age_get::FanscenterBasicinfoAgeGet {
+        generated::fanscenter_basicinfo_age_get::FanscenterBasicinfoAgeGet::new(self.handle())
+    }
+    /// 粉丝性别比例。
+    #[cfg(feature = "api-fanscenter")]
+    pub fn fanscenter_basicinfo_gender_get(
+        &self,
+    ) -> generated::fanscenter_basicinfo_gender_get::FanscenterBasicinfoGenderGet {
+        generated::fanscenter_basicinfo_gender_get::FanscenterBasicinfoGenderGet::new(self.handle())
+    }
+    /// 粉丝省份比例。
+    #[cfg(feature = "api-fanscenter")]
+    pub fn fanscenter_basicinfo_province_get(
+        &self,
+    ) -> generated::fanscenter_basicinfo_province_get::FanscenterBasicinfoProvinceGet {
+        generated::fanscenter_basicinfo_province_get::FanscenterBasicinfoProvinceGet::new(
+            self.handle(),
+        )
+    }
+    /// 粉丝数量。
+    #[cfg(feature = "api-fanscenter")]
+    pub fn fanscenter_overview_get(
+        &self,
+    ) -> generated::fanscenter_overview_get::FanscenterOverviewGet {
+        generated::fanscenter_overview_get::FanscenterOverviewGet::new(self.handle())
+    }
+    /// 粉丝来源。
+    #[cfg(feature = "api-fanscenter")]
+    pub fn fanscenter_trend_list(&self) -> generated::fanscenter_trend_list::FanscenterTrendList {
+        generated::fanscenter_trend_list::FanscenterTrendList::new(self.handle())
+    }
+    /// 历史推荐歌曲。
+    #[cfg(feature = "api-history")]
+    pub fn history_recommend_songs(
+        &self,
+    ) -> generated::history_recommend_songs::HistoryRecommendSongs {
+        generated::history_recommend_songs::HistoryRecommendSongs::new(self.handle())
+    }
+    /// 历史每日推荐歌曲详情。
+    #[cfg(feature = "api-history")]
+    pub fn history_recommend_songs_detail(
+        &self,
+    ) -> generated::history_recommend_songs_detail::HistoryRecommendSongsDetail {
+        generated::history_recommend_songs_detail::HistoryRecommendSongsDetail::new(self.handle())
+    }
+    /// 首页内容。
+    #[cfg(feature = "api-homepage")]
+    pub fn homepage_block_page(&self) -> generated::homepage_block_page::HomepageBlockPage {
+        generated::homepage_block_page::HomepageBlockPage::new(self.handle())
+    }
+    /// 首页-发现 dragon ball（需要登录或游客登录）。
+    #[cfg(feature = "api-homepage")]
+    pub fn homepage_dragon_ball(&self) -> generated::homepage_dragon_ball::HomepageDragonBall {
+        generated::homepage_dragon_ball::HomepageDragonBall::new(self.handle())
+    }
+    /// 热门话题。
+    #[cfg(feature = "api-hot")]
+    pub fn hot_topic(&self) -> generated::hot_topic::HotTopic {
+        generated::hot_topic::HotTopic::new(self.handle())
+    }
+    /// 听歌足迹 - 今日收听。
+    #[cfg(feature = "api-listen")]
+    pub fn listen_data_today_song(&self) -> generated::listen_data_today_song::ListenDataTodaySong {
+        generated::listen_data_today_song::ListenDataTodaySong::new(self.handle())
+    }
+    /// 听歌足迹 - 总收听时长。
+    #[cfg(feature = "api-listen")]
+    pub fn listen_data_total(&self) -> generated::listen_data_total::ListenDataTotal {
+        generated::listen_data_total::ListenDataTotal::new(self.handle())
+    }
+    /// 一起听 发送心跳。
+    #[cfg(feature = "api-listentogether")]
+    pub fn listentogether_heatbeat(
+        &self,
+    ) -> generated::listentogether_heatbeat::ListentogetherHeatbeat {
+        generated::listentogether_heatbeat::ListentogetherHeatbeat::new(self.handle())
+    }
+    /// 一起听 房间情况。
+    #[cfg(feature = "api-listentogether")]
+    pub fn listentogether_room_check(
+        &self,
+    ) -> generated::listentogether_room_check::ListentogetherRoomCheck {
+        generated::listentogether_room_check::ListentogetherRoomCheck::new(self.handle())
+    }
+    /// 一起听状态。
+    #[cfg(feature = "api-listentogether")]
+    pub fn listentogether_status(&self) -> generated::listentogether_status::ListentogetherStatus {
+        generated::listentogether_status::ListentogetherStatus::new(self.handle())
+    }
+    /// 一起听 当前列表获取。
+    #[cfg(feature = "api-listentogether")]
+    pub fn listentogether_sync_playlist_get(
+        &self,
+    ) -> generated::listentogether_sync_playlist_get::ListentogetherSyncPlaylistGet {
+        generated::listentogether_sync_playlist_get::ListentogetherSyncPlaylistGet::new(
+            self.handle(),
+        )
+    }
+    /// 获取歌词。
+    #[cfg(feature = "api-lyric")]
+    pub fn lyric_get(&self) -> generated::lyric_get::LyricGet {
+        generated::lyric_get::LyricGet::new(self.handle())
+    }
+    /// 获取新版歌词（含逐字歌词）。
+    #[cfg(feature = "api-lyric")]
+    pub fn lyric_new(&self) -> generated::lyric_new::LyricNew {
+        generated::lyric_new::LyricNew::new(self.handle())
+    }
+    /// 将mlog id转为video id。
+    #[cfg(feature = "api-mlog")]
+    pub fn mlog_to_video(&self) -> generated::mlog_to_video::MlogToVideo {
+        generated::mlog_to_video::MlogToVideo::new(self.handle())
+    }
+    /// mlog链接。
+    #[cfg(feature = "api-mlog")]
+    pub fn mlog_url(&self) -> generated::mlog_url::MlogUrl {
+        generated::mlog_url::MlogUrl::new(self.handle())
+    }
+    /// @我。
+    #[cfg(feature = "api-msg")]
+    pub fn msg_forwards(&self) -> generated::msg_forwards::MsgForwards {
+        generated::msg_forwards::MsgForwards::new(self.handle())
+    }
+    /// 私信列表。
+    #[cfg(feature = "api-msg")]
+    pub fn msg_private(&self) -> generated::msg_private::MsgPrivate {
+        generated::msg_private::MsgPrivate::new(self.handle())
+    }
+    /// 私信历史。
+    #[cfg(feature = "api-msg")]
+    pub fn msg_private_history(&self) -> generated::msg_private_history::MsgPrivateHistory {
+        generated::msg_private_history::MsgPrivateHistory::new(self.handle())
+    }
+    /// 最近联系。
+    #[cfg(feature = "api-msg")]
+    pub fn msg_recentcontact(&self) -> generated::msg_recentcontact::MsgRecentcontact {
+        generated::msg_recentcontact::MsgRecentcontact::new(self.handle())
+    }
+    /// 回忆坐标。
+    #[cfg(feature = "api-music")]
+    pub fn music_first_listen_info(
+        &self,
+    ) -> generated::music_first_listen_info::MusicFirstListenInfo {
+        generated::music_first_listen_info::MusicFirstListenInfo::new(self.handle())
+    }
+    /// 账号云豆数。
+    #[cfg(feature = "api-musician")]
+    pub fn musician_cloudbean(&self) -> generated::musician_cloudbean::MusicianCloudbean {
+        generated::musician_cloudbean::MusicianCloudbean::new(self.handle())
+    }
+    /// 领取云豆。
+    #[cfg(feature = "api-musician")]
+    pub fn musician_cloudbean_obtain(
+        &self,
+    ) -> generated::musician_cloudbean_obtain::MusicianCloudbeanObtain {
+        generated::musician_cloudbean_obtain::MusicianCloudbeanObtain::new(self.handle())
+    }
+    /// 音乐人数据概况。
+    #[cfg(feature = "api-musician")]
+    pub fn musician_data_overview(
+        &self,
+    ) -> generated::musician_data_overview::MusicianDataOverview {
+        generated::musician_data_overview::MusicianDataOverview::new(self.handle())
+    }
+    /// 音乐人歌曲播放趋势。
+    #[cfg(feature = "api-musician")]
+    pub fn musician_play_trend(&self) -> generated::musician_play_trend::MusicianPlayTrend {
+        generated::musician_play_trend::MusicianPlayTrend::new(self.handle())
+    }
+    /// 获取音乐人任务。
+    #[cfg(feature = "api-musician")]
+    pub fn musician_tasks(&self) -> generated::musician_tasks::MusicianTasks {
+        generated::musician_tasks::MusicianTasks::new(self.handle())
+    }
+    /// 获取音乐人任务(新)。
+    #[cfg(feature = "api-musician")]
+    pub fn musician_tasks_new(&self) -> generated::musician_tasks_new::MusicianTasksNew {
+        generated::musician_tasks_new::MusicianTasksNew::new(self.handle())
+    }
+    /// 获取音乐人VIP任务。
+    #[cfg(feature = "api-musician")]
+    pub fn musician_vip_tasks(&self) -> generated::musician_vip_tasks::MusicianVipTasks {
+        generated::musician_vip_tasks::MusicianVipTasks::new(self.handle())
+    }
+    /// MV 详情。
+    #[cfg(feature = "api-mv")]
+    pub fn mv_detail(&self) -> generated::mv_detail::MvDetail {
+        generated::mv_detail::MvDetail::new(self.handle())
+    }
+    /// 网易出品。
+    #[cfg(feature = "api-mv")]
+    pub fn mv_exclusive_rcmd(&self) -> generated::mv_exclusive_rcmd::MvExclusiveRcmd {
+        generated::mv_exclusive_rcmd::MvExclusiveRcmd::new(self.handle())
+    }
+    /// 最新 MV。
+    #[cfg(feature = "api-mv")]
+    pub fn mv_first(&self) -> generated::mv_first::MvFirst {
+        generated::mv_first::MvFirst::new(self.handle())
+    }
+    /// MV 收藏列表。
+    #[cfg(feature = "api-mv")]
+    pub fn mv_sublist(&self) -> generated::mv_sublist::MvSublist {
+        generated::mv_sublist::MvSublist::new(self.handle())
+    }
+    /// MV 播放链接。
+    #[cfg(feature = "api-mv")]
+    pub fn mv_url(&self) -> generated::mv_url::MvUrl {
+        generated::mv_url::MvUrl::new(self.handle())
+    }
+    /// 昵称是否重复。
+    #[cfg(feature = "api-nickname")]
+    pub fn nickname_check(&self) -> generated::nickname_check::NicknameCheck {
+        generated::nickname_check::NicknameCheck::new(self.handle())
+    }
+    /// 私人 FM。
+    #[cfg(feature = "api-personal")]
+    pub fn personal_fm(&self) -> generated::personal_fm::PersonalFm {
+        generated::personal_fm::PersonalFm::new(self.handle())
+    }
+    /// 私人 FM 模式。
+    #[cfg(feature = "api-personal")]
+    pub fn personal_fm_mode(&self) -> generated::personal_fm_mode::PersonalFmMode {
+        generated::personal_fm_mode::PersonalFmMode::new(self.handle())
+    }
+    /// 推荐歌单。
+    #[cfg(feature = "api-personalized")]
+    pub fn personalized_get(&self) -> generated::personalized_get::PersonalizedGet {
+        generated::personalized_get::PersonalizedGet::new(self.handle())
+    }
+    /// 推荐电台。
+    #[cfg(feature = "api-personalized")]
+    pub fn personalized_djprogram(
+        &self,
+    ) -> generated::personalized_djprogram::PersonalizedDjprogram {
+        generated::personalized_djprogram::PersonalizedDjprogram::new(self.handle())
+    }
+    /// 推荐 MV。
+    #[cfg(feature = "api-personalized")]
+    pub fn personalized_mv(&self) -> generated::personalized_mv::PersonalizedMv {
+        generated::personalized_mv::PersonalizedMv::new(self.handle())
+    }
+    /// 推荐新歌。
+    #[cfg(feature = "api-personalized")]
+    pub fn personalized_newsong(&self) -> generated::personalized_newsong::PersonalizedNewsong {
+        generated::personalized_newsong::PersonalizedNewsong::new(self.handle())
+    }
+    /// 独家放送。
+    #[cfg(feature = "api-personalized")]
+    pub fn personalized_privatecontent(
+        &self,
+    ) -> generated::personalized_privatecontent::PersonalizedPrivatecontent {
+        generated::personalized_privatecontent::PersonalizedPrivatecontent::new(self.handle())
+    }
+    /// 独家放送列表。
+    #[cfg(feature = "api-personalized")]
+    pub fn personalized_privatecontent_list(
+        &self,
+    ) -> generated::personalized_privatecontent_list::PersonalizedPrivatecontentList {
+        generated::personalized_privatecontent_list::PersonalizedPrivatecontentList::new(
+            self.handle(),
+        )
     }
     /// 向客户端日志服务提交一次播放事件请求。两步听歌打卡使用 `ncm_flows::playback::scrobble`，由调用方传入实际播放的歌曲、来源和播放时长（秒）。上游通用 `/weblog` 模块默认使用另一套信封和域名。
     #[cfg(feature = "api-playback")]
@@ -100,6 +644,118 @@ impl Client {
     #[cfg(feature = "api-playlist")]
     pub fn playlist_hot(&self) -> generated::playlist_hot::PlaylistHot {
         generated::playlist_hot::PlaylistHot::new(self.handle())
+    }
+    /// 消息计数。
+    #[cfg(feature = "api-playlist")]
+    pub fn playlist_count(&self) -> generated::playlist_count::PlaylistCount {
+        generated::playlist_count::PlaylistCount::new(self.handle())
+    }
+    /// 歌单分类列表。
+    #[cfg(feature = "api-playlist")]
+    pub fn playlist_category_list(
+        &self,
+    ) -> generated::playlist_category_list::PlaylistCategoryList {
+        generated::playlist_category_list::PlaylistCategoryList::new(self.handle())
+    }
+    /// 歌单动态信息。
+    #[cfg(feature = "api-playlist")]
+    pub fn playlist_detail_dynamic(
+        &self,
+    ) -> generated::playlist_detail_dynamic::PlaylistDetailDynamic {
+        generated::playlist_detail_dynamic::PlaylistDetailDynamic::new(self.handle())
+    }
+    /// 相关歌单推荐。
+    #[cfg(feature = "api-playlist")]
+    pub fn playlist_detail_rcmd_get(
+        &self,
+    ) -> generated::playlist_detail_rcmd_get::PlaylistDetailRcmdGet {
+        generated::playlist_detail_rcmd_get::PlaylistDetailRcmdGet::new(self.handle())
+    }
+    /// 精品歌单标签列表。
+    #[cfg(feature = "api-playlist")]
+    pub fn playlist_highquality_tags(
+        &self,
+    ) -> generated::playlist_highquality_tags::PlaylistHighqualityTags {
+        generated::playlist_highquality_tags::PlaylistHighqualityTags::new(self.handle())
+    }
+    /// 我喜欢的歌单。
+    #[cfg(feature = "api-playlist")]
+    pub fn playlist_mylike(&self) -> generated::playlist_mylike::PlaylistMylike {
+        generated::playlist_mylike::PlaylistMylike::new(self.handle())
+    }
+    /// 歌单收藏者。
+    #[cfg(feature = "api-playlist")]
+    pub fn playlist_subscribers(&self) -> generated::playlist_subscribers::PlaylistSubscribers {
+        generated::playlist_subscribers::PlaylistSubscribers::new(self.handle())
+    }
+    /// 最近播放的视频歌单。
+    #[cfg(feature = "api-playlist")]
+    pub fn playlist_video_recent(&self) -> generated::playlist_video_recent::PlaylistVideoRecent {
+        generated::playlist_video_recent::PlaylistVideoRecent::new(self.handle())
+    }
+    /// 云随机播放。
+    #[cfg(feature = "api-playmode")]
+    pub fn playmode_song_vector(&self) -> generated::playmode_song_vector::PlaymodeSongVector {
+        generated::playmode_song_vector::PlaymodeSongVector::new(self.handle())
+    }
+    /// 推荐节目。
+    #[cfg(feature = "api-program")]
+    pub fn program_recommend(&self) -> generated::program_recommend::ProgramRecommend {
+        generated::program_recommend::ProgramRecommend::new(self.handle())
+    }
+    /// 最近听歌列表。
+    #[cfg(feature = "api-recent")]
+    pub fn recent_listen_list(&self) -> generated::recent_listen_list::RecentListenList {
+        generated::recent_listen_list::RecentListenList::new(self.handle())
+    }
+    /// 推荐歌单（需要登录）。
+    #[cfg(feature = "api-recommend")]
+    pub fn recommend_resource(&self) -> generated::recommend_resource::RecommendResource {
+        generated::recommend_resource::RecommendResource::new(self.handle())
+    }
+    /// 每日推荐歌曲（需要登录）。
+    #[cfg(feature = "api-recommend")]
+    pub fn recommend_songs(&self) -> generated::recommend_songs::RecommendSongs {
+        generated::recommend_songs::RecommendSongs::new(self.handle())
+    }
+    /// 不喜欢推荐歌曲。
+    #[cfg(feature = "api-recommend")]
+    pub fn recommend_songs_dislike(
+        &self,
+    ) -> generated::recommend_songs_dislike::RecommendSongsDislike {
+        generated::recommend_songs_dislike::RecommendSongsDislike::new(self.handle())
+    }
+    /// 最近播放-专辑。
+    #[cfg(feature = "api-record")]
+    pub fn record_recent_album(&self) -> generated::record_recent_album::RecordRecentAlbum {
+        generated::record_recent_album::RecordRecentAlbum::new(self.handle())
+    }
+    /// 最近播放-电台。
+    #[cfg(feature = "api-record")]
+    pub fn record_recent_dj(&self) -> generated::record_recent_dj::RecordRecentDj {
+        generated::record_recent_dj::RecordRecentDj::new(self.handle())
+    }
+    /// 最近播放-歌单。
+    #[cfg(feature = "api-record")]
+    pub fn record_recent_playlist(
+        &self,
+    ) -> generated::record_recent_playlist::RecordRecentPlaylist {
+        generated::record_recent_playlist::RecordRecentPlaylist::new(self.handle())
+    }
+    /// 最近播放-歌曲。
+    #[cfg(feature = "api-record")]
+    pub fn record_recent_song(&self) -> generated::record_recent_song::RecordRecentSong {
+        generated::record_recent_song::RecordRecentSong::new(self.handle())
+    }
+    /// 最近播放-视频。
+    #[cfg(feature = "api-record")]
+    pub fn record_recent_video(&self) -> generated::record_recent_video::RecordRecentVideo {
+        generated::record_recent_video::RecordRecentVideo::new(self.handle())
+    }
+    /// 最近播放-声音。
+    #[cfg(feature = "api-record")]
+    pub fn record_recent_voice(&self) -> generated::record_recent_voice::RecordRecentVoice {
+        generated::record_recent_voice::RecordRecentVoice::new(self.handle())
     }
     /// 发送匿名注册请求。响应体的 `token` 对应 `MUSIC_A`。需要自动派生用户名并保存身份时，使用 `ncm_flows::identity::register_anonymous`。新会话会先完成 xeapi 握手，再发送注册请求。
     #[cfg(feature = "api-register")]
@@ -173,6 +829,41 @@ impl Client {
     pub fn search_suggest_mobile(&self) -> generated::search_suggest_mobile::SearchSuggestMobile {
         generated::search_suggest_mobile::SearchSuggestMobile::new(self.handle())
     }
+    /// 乐谱列表。
+    #[cfg(feature = "api-sheet")]
+    pub fn sheet_list(&self) -> generated::sheet_list::SheetList {
+        generated::sheet_list::SheetList::new(self.handle())
+    }
+    /// 乐谱预览。
+    #[cfg(feature = "api-sheet")]
+    pub fn sheet_preview(&self) -> generated::sheet_preview::SheetPreview {
+        generated::sheet_preview::SheetPreview::new(self.handle())
+    }
+    /// 相似歌手。
+    #[cfg(feature = "api-simi")]
+    pub fn simi_artist(&self) -> generated::simi_artist::SimiArtist {
+        generated::simi_artist::SimiArtist::new(self.handle())
+    }
+    /// 相似 MV。
+    #[cfg(feature = "api-simi")]
+    pub fn simi_mv(&self) -> generated::simi_mv::SimiMv {
+        generated::simi_mv::SimiMv::new(self.handle())
+    }
+    /// 相似歌单。
+    #[cfg(feature = "api-simi")]
+    pub fn simi_playlist(&self) -> generated::simi_playlist::SimiPlaylist {
+        generated::simi_playlist::SimiPlaylist::new(self.handle())
+    }
+    /// 相似歌曲。
+    #[cfg(feature = "api-simi")]
+    pub fn simi_song(&self) -> generated::simi_song::SimiSong {
+        generated::simi_song::SimiSong::new(self.handle())
+    }
+    /// 相似用户。
+    #[cfg(feature = "api-simi")]
+    pub fn simi_user(&self) -> generated::simi_user::SimiUser {
+        generated::simi_user::SimiUser::new(self.handle())
+    }
     /// 按 id 批量查询歌曲详情。返回对象保留同级的 `songs` 和 `privileges` 字段，分别包含歌曲详情和播放权限。
     #[cfg(feature = "api-song")]
     pub fn song_detail(&self) -> generated::song_detail::SongDetail {
@@ -208,6 +899,158 @@ impl Client {
     pub fn song_wiki_summary(&self) -> generated::song_wiki_summary::SongWikiSummary {
         generated::song_wiki_summary::SongWikiSummary::new(self.handle())
     }
+    /// 会员下载歌曲记录。
+    #[cfg(feature = "api-song")]
+    pub fn song_downlist(&self) -> generated::song_downlist::SongDownlist {
+        generated::song_downlist::SongDownlist::new(self.handle())
+    }
+    /// 会员本月下载歌曲记录。
+    #[cfg(feature = "api-song")]
+    pub fn song_monthdownlist(&self) -> generated::song_monthdownlist::SongMonthdownlist {
+        generated::song_monthdownlist::SongMonthdownlist::new(self.handle())
+    }
+    /// 已购单曲。
+    #[cfg(feature = "api-song")]
+    pub fn song_purchased(&self) -> generated::song_purchased::SongPurchased {
+        generated::song_purchased::SongPurchased::new(self.handle())
+    }
+    /// 歌曲红心数量。
+    #[cfg(feature = "api-song")]
+    pub fn song_red_count(&self) -> generated::song_red_count::SongRedCount {
+        generated::song_red_count::SongRedCount::new(self.handle())
+    }
+    /// 已购买单曲。
+    #[cfg(feature = "api-song")]
+    pub fn song_singledownlist(&self) -> generated::song_singledownlist::SongSingledownlist {
+        generated::song_singledownlist::SongSingledownlist::new(self.handle())
+    }
+    /// 曲风-专辑。
+    #[cfg(feature = "api-style")]
+    pub fn style_album(&self) -> generated::style_album::StyleAlbum {
+        generated::style_album::StyleAlbum::new(self.handle())
+    }
+    /// 曲风-歌手。
+    #[cfg(feature = "api-style")]
+    pub fn style_artist(&self) -> generated::style_artist::StyleArtist {
+        generated::style_artist::StyleArtist::new(self.handle())
+    }
+    /// 曲风详情。
+    #[cfg(feature = "api-style")]
+    pub fn style_detail(&self) -> generated::style_detail::StyleDetail {
+        generated::style_detail::StyleDetail::new(self.handle())
+    }
+    /// 曲风列表。
+    #[cfg(feature = "api-style")]
+    pub fn style_list(&self) -> generated::style_list::StyleList {
+        generated::style_list::StyleList::new(self.handle())
+    }
+    /// 曲风-歌单。
+    #[cfg(feature = "api-style")]
+    pub fn style_playlist(&self) -> generated::style_playlist::StylePlaylist {
+        generated::style_playlist::StylePlaylist::new(self.handle())
+    }
+    /// 曲风偏好。
+    #[cfg(feature = "api-style")]
+    pub fn style_preference(&self) -> generated::style_preference::StylePreference {
+        generated::style_preference::StylePreference::new(self.handle())
+    }
+    /// 曲风-歌曲。
+    #[cfg(feature = "api-style")]
+    pub fn style_song(&self) -> generated::style_song::StyleSong {
+        generated::style_song::StyleSong::new(self.handle())
+    }
+    /// 获取达人达标信息。
+    #[cfg(feature = "api-threshold")]
+    pub fn threshold_detail_get(&self) -> generated::threshold_detail_get::ThresholdDetailGet {
+        generated::threshold_detail_get::ThresholdDetailGet::new(self.handle())
+    }
+    /// 热门歌手。
+    #[cfg(feature = "api-top")]
+    pub fn top_artists(&self) -> generated::top_artists::TopArtists {
+        generated::top_artists::TopArtists::new(self.handle())
+    }
+    /// MV 排行榜。
+    #[cfg(feature = "api-top")]
+    pub fn top_mv(&self) -> generated::top_mv::TopMv {
+        generated::top_mv::TopMv::new(self.handle())
+    }
+    /// 精品歌单。
+    #[cfg(feature = "api-top")]
+    pub fn top_playlist_highquality(
+        &self,
+    ) -> generated::top_playlist_highquality::TopPlaylistHighquality {
+        generated::top_playlist_highquality::TopPlaylistHighquality::new(self.handle())
+    }
+    /// 新歌速递。
+    #[cfg(feature = "api-top")]
+    pub fn top_song(&self) -> generated::top_song::TopSong {
+        generated::top_song::TopSong::new(self.handle())
+    }
+    /// 话题详情。
+    #[cfg(feature = "api-topic")]
+    pub fn topic_detail(&self) -> generated::topic_detail::TopicDetail {
+        generated::topic_detail::TopicDetail::new(self.handle())
+    }
+    /// 话题详情热门动态。
+    #[cfg(feature = "api-topic")]
+    pub fn topic_detail_event_hot(&self) -> generated::topic_detail_event_hot::TopicDetailEventHot {
+        generated::topic_detail_event_hot::TopicDetailEventHot::new(self.handle())
+    }
+    /// 收藏的专栏。
+    #[cfg(feature = "api-topic")]
+    pub fn topic_sublist(&self) -> generated::topic_sublist::TopicSublist {
+        generated::topic_sublist::TopicSublist::new(self.handle())
+    }
+    /// 排行榜列表。
+    #[cfg(feature = "api-toplist")]
+    pub fn toplist_get(&self) -> generated::toplist_get::ToplistGet {
+        generated::toplist_get::ToplistGet::new(self.handle())
+    }
+    /// 排行榜详情。
+    #[cfg(feature = "api-toplist")]
+    pub fn toplist_detail(&self) -> generated::toplist_detail::ToplistDetail {
+        generated::toplist_detail::ToplistDetail::new(self.handle())
+    }
+    /// 所有榜单内容摘要v2。
+    #[cfg(feature = "api-toplist")]
+    pub fn toplist_detail_v2(&self) -> generated::toplist_detail_v2::ToplistDetailV2 {
+        generated::toplist_detail_v2::ToplistDetailV2::new(self.handle())
+    }
+    /// 专辑简要百科信息。
+    #[cfg(feature = "api-ugc")]
+    pub fn ugc_album_get(&self) -> generated::ugc_album_get::UgcAlbumGet {
+        generated::ugc_album_get::UgcAlbumGet::new(self.handle())
+    }
+    /// 歌手简要百科信息。
+    #[cfg(feature = "api-ugc")]
+    pub fn ugc_artist_get(&self) -> generated::ugc_artist_get::UgcArtistGet {
+        generated::ugc_artist_get::UgcArtistGet::new(self.handle())
+    }
+    /// 搜索歌手。
+    #[cfg(feature = "api-ugc")]
+    pub fn ugc_artist_search(&self) -> generated::ugc_artist_search::UgcArtistSearch {
+        generated::ugc_artist_search::UgcArtistSearch::new(self.handle())
+    }
+    /// 用户贡献内容。
+    #[cfg(feature = "api-ugc")]
+    pub fn ugc_detail(&self) -> generated::ugc_detail::UgcDetail {
+        generated::ugc_detail::UgcDetail::new(self.handle())
+    }
+    /// MV简要百科信息。
+    #[cfg(feature = "api-ugc")]
+    pub fn ugc_mv_get(&self) -> generated::ugc_mv_get::UgcMvGet {
+        generated::ugc_mv_get::UgcMvGet::new(self.handle())
+    }
+    /// 歌曲简要百科信息。
+    #[cfg(feature = "api-ugc")]
+    pub fn ugc_song_get(&self) -> generated::ugc_song_get::UgcSongGet {
+        generated::ugc_song_get::UgcSongGet::new(self.handle())
+    }
+    /// 用户贡献条目、积分、云贝数量。
+    #[cfg(feature = "api-ugc")]
+    pub fn ugc_user_devote(&self) -> generated::ugc_user_devote::UgcUserDevote {
+        generated::ugc_user_devote::UgcUserDevote::new(self.handle())
+    }
     /// 获取当前登录账号信息。
     #[cfg(feature = "api-user")]
     pub fn user_account(&self) -> generated::user_account::UserAccount {
@@ -222,6 +1065,219 @@ impl Client {
     #[cfg(feature = "api-user")]
     pub fn user_record(&self) -> generated::user_record::UserRecord {
         generated::user_record::UserRecord::new(self.handle())
+    }
+    /// 根据昵称获取用户ID。
+    #[cfg(feature = "api-user")]
+    pub fn user_get_ids(&self) -> generated::user_get_ids::UserGetIds {
+        generated::user_get_ids::UserGetIds::new(self.handle())
+    }
+    /// 喜欢音乐列表。
+    #[cfg(feature = "api-user")]
+    pub fn user_like_list(&self) -> generated::user_like_list::UserLikeList {
+        generated::user_like_list::UserLikeList::new(self.handle())
+    }
+    /// 设置。
+    #[cfg(feature = "api-user")]
+    pub fn user_setting(&self) -> generated::user_setting::UserSetting {
+        generated::user_setting::UserSetting::new(self.handle())
+    }
+    /// 用户创建的电台。
+    #[cfg(feature = "api-user")]
+    pub fn user_audio(&self) -> generated::user_audio::UserAudio {
+        generated::user_audio::UserAudio::new(self.handle())
+    }
+    /// 用户云盘数据。
+    #[cfg(feature = "api-user")]
+    pub fn user_cloud(&self) -> generated::user_cloud::UserCloud {
+        generated::user_cloud::UserCloud::new(self.handle())
+    }
+    /// 用户评论历史。
+    #[cfg(feature = "api-user")]
+    pub fn user_comment_history(&self) -> generated::user_comment_history::UserCommentHistory {
+        generated::user_comment_history::UserCommentHistory::new(self.handle())
+    }
+    /// 用户徽章。
+    #[cfg(feature = "api-user")]
+    pub fn user_medal(&self) -> generated::user_medal::UserMedal {
+        generated::user_medal::UserMedal::new(self.handle())
+    }
+    /// 用户是否互相关注。
+    #[cfg(feature = "api-user")]
+    pub fn user_mutualfollow_get(&self) -> generated::user_mutualfollow_get::UserMutualfollowGet {
+        generated::user_mutualfollow_get::UserMutualfollowGet::new(self.handle())
+    }
+    /// 用户歌单。
+    #[cfg(feature = "api-user")]
+    pub fn user_playlist(&self) -> generated::user_playlist::UserPlaylist {
+        generated::user_playlist::UserPlaylist::new(self.handle())
+    }
+    /// 更换绑定手机。
+    #[cfg(feature = "api-user")]
+    pub fn user_replacephone(&self) -> generated::user_replacephone::UserReplacephone {
+        generated::user_replacephone::UserReplacephone::new(self.handle())
+    }
+    /// 用户状态。
+    #[cfg(feature = "api-user")]
+    pub fn user_social_status(&self) -> generated::user_social_status::UserSocialStatus {
+        generated::user_social_status::UserSocialStatus::new(self.handle())
+    }
+    /// 用户状态 - 相同状态的用户。
+    #[cfg(feature = "api-user")]
+    pub fn user_social_status_rcmd(
+        &self,
+    ) -> generated::user_social_status_rcmd::UserSocialStatusRcmd {
+        generated::user_social_status_rcmd::UserSocialStatusRcmd::new(self.handle())
+    }
+    /// 用户状态 - 支持设置的状态。
+    #[cfg(feature = "api-user")]
+    pub fn user_social_status_support(
+        &self,
+    ) -> generated::user_social_status_support::UserSocialStatusSupport {
+        generated::user_social_status_support::UserSocialStatusSupport::new(self.handle())
+    }
+    /// 用户订阅数。
+    #[cfg(feature = "api-user")]
+    pub fn user_subcount(&self) -> generated::user_subcount::UserSubcount {
+        generated::user_subcount::UserSubcount::new(self.handle())
+    }
+    /// 视频分类列表。
+    #[cfg(feature = "api-video")]
+    pub fn video_category_list(&self) -> generated::video_category_list::VideoCategoryList {
+        generated::video_category_list::VideoCategoryList::new(self.handle())
+    }
+    /// 视频详情。
+    #[cfg(feature = "api-video")]
+    pub fn video_detail(&self) -> generated::video_detail::VideoDetail {
+        generated::video_detail::VideoDetail::new(self.handle())
+    }
+    /// 视频标签/分组下的视频。
+    #[cfg(feature = "api-video")]
+    pub fn video_group(&self) -> generated::video_group::VideoGroup {
+        generated::video_group::VideoGroup::new(self.handle())
+    }
+    /// 视频分组列表。
+    #[cfg(feature = "api-video")]
+    pub fn video_group_list(&self) -> generated::video_group_list::VideoGroupList {
+        generated::video_group_list::VideoGroupList::new(self.handle())
+    }
+    /// 全部视频列表。
+    #[cfg(feature = "api-video")]
+    pub fn video_timeline_all(&self) -> generated::video_timeline_all::VideoTimelineAll {
+        generated::video_timeline_all::VideoTimelineAll::new(self.handle())
+    }
+    /// 推荐视频。
+    #[cfg(feature = "api-video")]
+    pub fn video_timeline_recommend(
+        &self,
+    ) -> generated::video_timeline_recommend::VideoTimelineRecommend {
+        generated::video_timeline_recommend::VideoTimelineRecommend::new(self.handle())
+    }
+    /// 会员成长值。
+    #[cfg(feature = "api-vip")]
+    pub fn vip_growthpoint(&self) -> generated::vip_growthpoint::VipGrowthpoint {
+        generated::vip_growthpoint::VipGrowthpoint::new(self.handle())
+    }
+    /// 会员成长值领取记录。
+    #[cfg(feature = "api-vip")]
+    pub fn vip_growthpoint_details(
+        &self,
+    ) -> generated::vip_growthpoint_details::VipGrowthpointDetails {
+        generated::vip_growthpoint_details::VipGrowthpointDetails::new(self.handle())
+    }
+    /// 领取会员成长值。
+    #[cfg(feature = "api-vip")]
+    pub fn vip_growthpoint_get(&self) -> generated::vip_growthpoint_get::VipGrowthpointGet {
+        generated::vip_growthpoint_get::VipGrowthpointGet::new(self.handle())
+    }
+    /// 获取 VIP 信息。
+    #[cfg(feature = "api-vip")]
+    pub fn vip_info(&self) -> generated::vip_info::VipInfo {
+        generated::vip_info::VipInfo::new(self.handle())
+    }
+    /// 获取 VIP 信息 v2。
+    #[cfg(feature = "api-vip")]
+    pub fn vip_info_v2(&self) -> generated::vip_info_v2::VipInfoV2 {
+        generated::vip_info_v2::VipInfoV2::new(self.handle())
+    }
+    /// 会员任务列表。
+    #[cfg(feature = "api-vip")]
+    pub fn vip_tasks(&self) -> generated::vip_tasks::VipTasks {
+        generated::vip_tasks::VipTasks::new(self.handle())
+    }
+    /// 声音详情。
+    #[cfg(feature = "api-voice")]
+    pub fn voice_detail(&self) -> generated::voice_detail::VoiceDetail {
+        generated::voice_detail::VoiceDetail::new(self.handle())
+    }
+    /// 声音歌词。
+    #[cfg(feature = "api-voice")]
+    pub fn voice_lyric(&self) -> generated::voice_lyric::VoiceLyric {
+        generated::voice_lyric::VoiceLyric::new(self.handle())
+    }
+    /// 声音列表详情。
+    #[cfg(feature = "api-voicelist")]
+    pub fn voicelist_detail(&self) -> generated::voicelist_detail::VoicelistDetail {
+        generated::voicelist_detail::VoicelistDetail::new(self.handle())
+    }
+    /// 声音列表。
+    #[cfg(feature = "api-voicelist")]
+    pub fn voicelist_list(&self) -> generated::voicelist_list::VoicelistList {
+        generated::voicelist_list::VoicelistList::new(self.handle())
+    }
+    /// 我创建的播客声音。
+    #[cfg(feature = "api-voicelist")]
+    pub fn voicelist_my_created(&self) -> generated::voicelist_my_created::VoicelistMyCreated {
+        generated::voicelist_my_created::VoicelistMyCreated::new(self.handle())
+    }
+    /// 声音列表搜索。
+    #[cfg(feature = "api-voicelist")]
+    pub fn voicelist_search(&self) -> generated::voicelist_search::VoicelistSearch {
+        generated::voicelist_search::VoicelistSearch::new(self.handle())
+    }
+    /// 云贝数量。
+    #[cfg(feature = "api-yunbei")]
+    pub fn yunbei_get(&self) -> generated::yunbei_get::YunbeiGet {
+        generated::yunbei_get::YunbeiGet::new(self.handle())
+    }
+    /// 云贝支出记录。
+    #[cfg(feature = "api-yunbei")]
+    pub fn yunbei_expense(&self) -> generated::yunbei_expense::YunbeiExpense {
+        generated::yunbei_expense::YunbeiExpense::new(self.handle())
+    }
+    /// 云贝账户信息。
+    #[cfg(feature = "api-yunbei")]
+    pub fn yunbei_info(&self) -> generated::yunbei_info::YunbeiInfo {
+        generated::yunbei_info::YunbeiInfo::new(self.handle())
+    }
+    /// 云贝推歌。
+    #[cfg(feature = "api-yunbei")]
+    pub fn yunbei_rcmd_song(&self) -> generated::yunbei_rcmd_song::YunbeiRcmdSong {
+        generated::yunbei_rcmd_song::YunbeiRcmdSong::new(self.handle())
+    }
+    /// 云贝收入记录。
+    #[cfg(feature = "api-yunbei")]
+    pub fn yunbei_receipt(&self) -> generated::yunbei_receipt::YunbeiReceipt {
+        generated::yunbei_receipt::YunbeiReceipt::new(self.handle())
+    }
+    /// 云贝完成任务。
+    #[cfg(feature = "api-yunbei")]
+    pub fn yunbei_task_finish(&self) -> generated::yunbei_task_finish::YunbeiTaskFinish {
+        generated::yunbei_task_finish::YunbeiTaskFinish::new(self.handle())
+    }
+    /// 云贝所有任务列表。
+    #[cfg(feature = "api-yunbei")]
+    pub fn yunbei_tasks(&self) -> generated::yunbei_tasks::YunbeiTasks {
+        generated::yunbei_tasks::YunbeiTasks::new(self.handle())
+    }
+    /// 云贝待完成任务列表。
+    #[cfg(feature = "api-yunbei")]
+    pub fn yunbei_tasks_todo(&self) -> generated::yunbei_tasks_todo::YunbeiTasksTodo {
+        generated::yunbei_tasks_todo::YunbeiTasksTodo::new(self.handle())
+    }
+    /// 云贝今日签到信息。
+    #[cfg(feature = "api-yunbei")]
+    pub fn yunbei_today(&self) -> generated::yunbei_today::YunbeiToday {
+        generated::yunbei_today::YunbeiToday::new(self.handle())
     }
 }
 impl Default for Client {

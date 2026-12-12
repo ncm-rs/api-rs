@@ -84,7 +84,7 @@ HTML 注释内的 TOML fence 只放 bullet 表达不了的信息：
 
 `default` 是省略可选参数时发送的值，TOML 类型通常与线上类型一致。例如搜索的 `limit` 声明 `wire_type = "integer"`、`default = 30`，歌曲的 `encode_type` 声明 `default = "flac"`。`u64` 参数使用字符串 wire 时，数字默认值保留为数字发送，显式 setter 值编码为十进制字符串。可选参数未设置且没有默认值时省略。
 
-上游使用 `value || default` 时，可在已有 `default` 的可选参数上设置 `default_on_falsy = true`。数值参数传入 `0`、字符串参数传入空串、整数 wire 枚举传入取值为 `0` 的变体，都会发送默认值。字符串 `"0"` 会按原值发送。在参数 bullet 里写明触发默认值的条件。
+上游使用 `value || default` 时，可在已有 `default` 的可选参数上设置 `default_on_falsy = true`。数值参数传入 `0`、字符串参数传入空串、整数 wire 枚举传入取值为 `0` 的变体，都会发送默认值。JSON 参数的 `0`、`false`、`null` 和空串也会发送默认值，字符串 `"0"` 会按原值发送。在参数 bullet 里写明触发默认值的条件。
 
 参数仅在另一必填字符串或枚举参数取指定值时发送，可配置 `only_when = { param = "level", equals = "sky" }`。和 `default` 配合时，条件满足且未设置参数会发送默认值；条件不满足时字段会省略。`override_when = { param = "level", equals = "vivid", value = "mp3" }` 会在条件满足时强制替换该参数的 wire 值。条件枚举值和覆盖值都会由生成器校验。
 

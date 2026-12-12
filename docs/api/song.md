@@ -587,3 +587,153 @@ model = "SongWikiSummaryData"
 }
 ```
 </details>
+
+## `song.downlist()`
+
+<!--
+```TOML ncm
+summary = "会员下载歌曲记录"
+path = "/api/member/song/downlist"
+envelope = "eapi"
+platforms = ["pc"]
+auth = "unknown"
+http.route = "/song/downlist"
+http.method = "GET"
+
+[fixed_params]
+total = "true"
+
+[params.limit]
+default = "20"
+default_on_falsy = true
+
+[params.offset]
+default = "0"
+default_on_falsy = true
+```
+-->
+
+* `limit` `number` (optional) - 返回数量，默认 `20`；传入数值 `0` 时使用默认值。
+* `offset` `number` (optional) - 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+
+**Returns** `Promise<unknown>`
+
+会员下载歌曲记录。
+
+## `song.monthdownlist()`
+
+<!--
+```TOML ncm
+summary = "会员本月下载歌曲记录"
+path = "/api/member/song/monthdownlist"
+envelope = "eapi"
+platforms = ["pc"]
+auth = "unknown"
+http.route = "/song/monthdownlist"
+http.method = "GET"
+
+[fixed_params]
+total = "true"
+
+[params.limit]
+default = "20"
+default_on_falsy = true
+
+[params.offset]
+default = "0"
+default_on_falsy = true
+```
+-->
+
+* `limit` `number` (optional) - 返回数量，默认 `20`；传入数值 `0` 时使用默认值。
+* `offset` `number` (optional) - 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+
+**Returns** `Promise<unknown>`
+
+会员本月下载歌曲记录。
+
+## `song.purchased()`
+
+<!--
+```TOML ncm
+summary = "已购单曲"
+path = "/api/single/mybought/song/list"
+envelope = "weapi"
+platforms = ["pc"]
+auth = "unknown"
+http.route = "/song/purchased"
+http.method = "GET"
+
+[params.limit]
+wire_type = "integer"
+default = 20
+default_on_falsy = true
+
+[params.offset]
+wire_type = "integer"
+default = 0
+default_on_falsy = true
+```
+-->
+
+* `limit` `number` (optional) - 返回数量，默认 `20`；传入数值 `0` 时使用默认值。
+* `offset` `number` (optional) - 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+
+**Returns** `Promise<unknown>`
+
+已购单曲。
+
+## `song.red.count()`
+
+<!--
+```TOML ncm
+summary = "歌曲红心数量"
+path = "/api/song/red/count"
+envelope = "eapi"
+platforms = ["pc"]
+auth = "unknown"
+http.route = "/song/red/count"
+http.method = "GET"
+
+[params.song_id]
+wire = "songId"
+```
+-->
+
+* `song_id` `number` - 歌曲 id。
+
+**Returns** `Promise<unknown>`
+
+歌曲红心数量。
+
+## `song.singledownlist()`
+
+<!--
+```TOML ncm
+summary = "已购买单曲"
+path = "/api/member/song/singledownlist"
+envelope = "eapi"
+platforms = ["pc"]
+auth = "unknown"
+http.route = "/song/singledownlist"
+http.method = "GET"
+
+[fixed_params]
+total = "true"
+
+[params.limit]
+default = "20"
+default_on_falsy = true
+
+[params.offset]
+default = "0"
+default_on_falsy = true
+```
+-->
+
+* `limit` `number` (optional) - 返回数量，默认 `20`；传入数值 `0` 时使用默认值。
+* `offset` `number` (optional) - 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+
+**Returns** `Promise<unknown>`
+
+已购买单曲。

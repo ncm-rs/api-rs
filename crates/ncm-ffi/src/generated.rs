@@ -99,6 +99,219 @@ impl From<FfiSearchType> for ncm_api::SearchType {
         }
     }
 }
+/// 专辑动态信息。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct AlbumDynamicInfo {
+    /// 专辑关联的游戏信息
+    pub album_game_info: Option<String>,
+    /// 评论数
+    pub comment_count: Option<u64>,
+    /// 当前账号是否已收藏
+    pub is_sub: Option<bool>,
+    /// 点赞数
+    pub liked_count: Option<u64>,
+    /// 是否在售
+    pub on_sale: Option<bool>,
+    /// 分享数
+    pub share_count: Option<u64>,
+    /// 收藏数
+    pub sub_count: Option<u64>,
+    /// 收藏时间
+    pub sub_time: Option<u64>,
+}
+impl From<ncm_api::AlbumDynamicInfo> for AlbumDynamicInfo {
+    fn from(value: ncm_api::AlbumDynamicInfo) -> Self {
+        Self {
+            album_game_info: value.album_game_info.map(|value| value.to_string()),
+            comment_count: value.comment_count,
+            is_sub: value.is_sub,
+            liked_count: value.liked_count,
+            on_sale: value.on_sale,
+            share_count: value.share_count,
+            sub_count: value.sub_count,
+            sub_time: value.sub_time,
+        }
+    }
+}
+/// 数字专辑商品条目。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct AlbumProduct {
+    /// 专辑 id
+    pub album_id: u64,
+    /// 专辑名
+    pub album_name: Option<String>,
+    /// 专辑类型
+    pub album_type: Option<u64>,
+    /// 地区编号
+    pub area: Option<u64>,
+    /// 歌手名
+    pub artist_name: Option<String>,
+    /// 封面地址
+    pub cover_url: Option<String>,
+    /// 是否为新专辑
+    pub new_album: Option<bool>,
+    /// 商品价格
+    pub price: Option<String>,
+    /// 商品 id
+    pub product_id: Option<u64>,
+    /// 发布时间，Unix 毫秒
+    pub pub_time: Option<u64>,
+    /// 销量
+    pub sale_num: Option<u64>,
+    /// 销售类型
+    pub sale_type: Option<u64>,
+    /// 商品状态
+    pub status: Option<u64>,
+}
+impl From<ncm_api::AlbumProduct> for AlbumProduct {
+    fn from(value: ncm_api::AlbumProduct) -> Self {
+        Self {
+            album_id: value.album_id,
+            album_name: value.album_name,
+            album_type: value.album_type,
+            area: value.area,
+            artist_name: value.artist_name,
+            cover_url: value.cover_url,
+            new_album: value.new_album,
+            price: value.price.map(|value| value.to_string()),
+            product_id: value.product_id,
+            pub_time: value.pub_time,
+            sale_num: value.sale_num,
+            sale_type: value.sale_type,
+            status: value.status,
+        }
+    }
+}
+/// 数字专辑商品列表响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct AlbumProductsData {
+    /// 商品列表
+    pub products: Option<Vec<AlbumProduct>>,
+}
+impl From<ncm_api::AlbumProductsData> for AlbumProductsData {
+    fn from(value: ncm_api::AlbumProductsData) -> Self {
+        Self {
+            products: value
+                .products
+                .map(|items| items.into_iter().map(Into::into).collect()),
+        }
+    }
+}
+/// 新专辑条目。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct AlbumRelease {
+    /// 专辑 id
+    pub id: u64,
+    /// 专辑名
+    pub name: Option<String>,
+    /// 主要歌手
+    pub artist: Option<Artist>,
+    /// 歌手列表
+    pub artists: Option<Vec<Artist>>,
+    /// 模糊封面地址
+    pub blur_pic_url: Option<String>,
+    /// 封面地址
+    pub pic_url: Option<String>,
+    /// 发布时间，Unix 毫秒
+    pub publish_time: Option<u64>,
+    /// 歌曲数量
+    pub size: Option<u64>,
+    /// 专辑类型
+    pub kind: Option<String>,
+}
+impl From<ncm_api::AlbumRelease> for AlbumRelease {
+    fn from(value: ncm_api::AlbumRelease) -> Self {
+        Self {
+            id: value.id,
+            name: value.name,
+            artist: value.artist.map(Into::into),
+            artists: value
+                .artists
+                .map(|items| items.into_iter().map(Into::into).collect()),
+            blur_pic_url: value.blur_pic_url,
+            pic_url: value.pic_url,
+            publish_time: value.publish_time,
+            size: value.size,
+            kind: value.kind.map(|value| value.to_string()),
+        }
+    }
+}
+/// 新专辑列表响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct AlbumReleasesData {
+    /// 专辑列表
+    pub albums: Option<Vec<AlbumRelease>>,
+    /// 专辑总数
+    pub total: Option<u64>,
+}
+impl From<ncm_api::AlbumReleasesData> for AlbumReleasesData {
+    fn from(value: ncm_api::AlbumReleasesData) -> Self {
+        Self {
+            albums: value
+                .albums
+                .map(|items| items.into_iter().map(Into::into).collect()),
+            total: value.total,
+        }
+    }
+}
+/// 语种风格馆中的数字专辑条目。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct AlbumStyleProduct {
+    /// 专辑 id
+    pub album_id: u64,
+    /// 专辑名
+    pub album_name: Option<String>,
+    /// 歌手名
+    pub artist_name: Option<String>,
+    /// 歌手名列表
+    pub artist_names: Option<Vec<String>>,
+    /// 当前账号是否已购买
+    pub bought: Option<bool>,
+    /// 封面地址
+    pub cover_url: Option<String>,
+    /// 商品价格
+    pub price: Option<String>,
+    /// 销售展示类型
+    pub sale_display_type: Option<u64>,
+    /// 销量
+    pub sales: Option<u64>,
+    /// 专辑类型
+    pub kind: Option<u64>,
+}
+impl From<ncm_api::AlbumStyleProduct> for AlbumStyleProduct {
+    fn from(value: ncm_api::AlbumStyleProduct) -> Self {
+        Self {
+            album_id: value.album_id,
+            album_name: value.album_name,
+            artist_name: value.artist_name,
+            artist_names: value.artist_names,
+            bought: value.bought,
+            cover_url: value.cover_url,
+            price: value.price.map(|value| value.to_string()),
+            sale_display_type: value.sale_display_type,
+            sales: value.sales,
+            kind: value.kind,
+        }
+    }
+}
+/// 语种风格馆专辑列表响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct AlbumStyleProductsData {
+    /// 专辑列表
+    pub album_products: Option<Vec<AlbumStyleProduct>>,
+    /// 是否有下一页
+    pub has_next_page: Option<bool>,
+}
+impl From<ncm_api::AlbumStyleProductsData> for AlbumStyleProductsData {
+    fn from(value: ncm_api::AlbumStyleProductsData) -> Self {
+        Self {
+            album_products: value
+                .album_products
+                .map(|items| items.into_iter().map(Into::into).collect()),
+            has_next_page: value.has_next_page,
+        }
+    }
+}
 /// 歌曲详情里的专辑引用。
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct Album {
@@ -149,6 +362,243 @@ impl From<ncm_api::AnonymousRegisterData> for AnonymousRegisterData {
         }
     }
 }
+/// 歌手介绍响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct ArtistDescriptionData {
+    /// 歌手简介
+    pub brief_desc: Option<String>,
+    /// 介绍片段数
+    pub count: Option<u64>,
+    /// 介绍片段
+    pub introduction: Option<Vec<ArtistDescriptionSection>>,
+    /// 相关专题数据
+    pub topic_data: Option<String>,
+}
+impl From<ncm_api::ArtistDescriptionData> for ArtistDescriptionData {
+    fn from(value: ncm_api::ArtistDescriptionData) -> Self {
+        Self {
+            brief_desc: value.brief_desc,
+            count: value.count,
+            introduction: value
+                .introduction
+                .map(|items| items.into_iter().map(Into::into).collect()),
+            topic_data: value.topic_data.map(|value| value.to_string()),
+        }
+    }
+}
+/// 歌手介绍片段。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct ArtistDescriptionSection {
+    /// 片段标题
+    pub ti: Option<String>,
+    /// 片段内容
+    pub txt: Option<String>,
+}
+impl From<ncm_api::ArtistDescriptionSection> for ArtistDescriptionSection {
+    fn from(value: ncm_api::ArtistDescriptionSection) -> Self {
+        Self {
+            ti: value.ti,
+            txt: value.txt,
+        }
+    }
+}
+/// 歌手动态信息。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct ArtistDynamicInfo {
+    /// 演唱会信息
+    pub concert: Option<String>,
+    /// 当前账号是否已关注
+    pub followed: Option<bool>,
+    /// 推荐资源
+    pub rcmd_resource: Option<String>,
+    /// 视频分类数量
+    pub video_num: Option<String>,
+}
+impl From<ncm_api::ArtistDynamicInfo> for ArtistDynamicInfo {
+    fn from(value: ncm_api::ArtistDynamicInfo) -> Self {
+        Self {
+            concert: value.concert.map(|value| value.to_string()),
+            followed: value.followed,
+            rcmd_resource: value.rcmd_resource.map(|value| value.to_string()),
+            video_num: value.video_num.map(|value| value.to_string()),
+        }
+    }
+}
+/// 歌手关注与粉丝数量。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct ArtistFollowInfo {
+    /// 粉丝数
+    pub fans_cnt: Option<u64>,
+    /// 当前账号是否关注
+    pub follow: Option<bool>,
+    /// 关注数
+    pub follow_cnt: Option<u64>,
+    /// 关注日期
+    pub follow_day: Option<String>,
+    /// 当日关注数
+    pub follow_day_cnt: Option<u64>,
+    /// 当前账号是否关注
+    pub is_follow: Option<bool>,
+}
+impl From<ncm_api::ArtistFollowInfo> for ArtistFollowInfo {
+    fn from(value: ncm_api::ArtistFollowInfo) -> Self {
+        Self {
+            fans_cnt: value.fans_cnt,
+            follow: value.follow,
+            follow_cnt: value.follow_cnt,
+            follow_day: value.follow_day,
+            follow_day_cnt: value.follow_day_cnt,
+            is_follow: value.is_follow,
+        }
+    }
+}
+/// 歌手 MV 列表响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct ArtistMvData {
+    /// 是否还有更多结果
+    pub has_more: Option<bool>,
+    /// MV 列表
+    pub mvs: Option<Vec<ArtistMvItem>>,
+    /// 分页游标
+    pub time: Option<u64>,
+}
+impl From<ncm_api::ArtistMvData> for ArtistMvData {
+    fn from(value: ncm_api::ArtistMvData) -> Self {
+        Self {
+            has_more: value.has_more,
+            mvs: value
+                .mvs
+                .map(|items| items.into_iter().map(Into::into).collect()),
+            time: value.time,
+        }
+    }
+}
+/// 歌手 MV 条目。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct ArtistMvItem {
+    /// MV id
+    pub id: u64,
+    /// 歌手
+    pub artist: Option<Artist>,
+    /// 歌手名
+    pub artist_name: Option<String>,
+    /// 时长，单位毫秒
+    pub duration: Option<u64>,
+    /// 封面地址
+    pub imgurl: Option<String>,
+    /// MV 名
+    pub name: Option<String>,
+    /// 播放数
+    pub play_count: Option<u64>,
+    /// 发布时间
+    pub publish_time: Option<String>,
+    /// 当前账号是否已收藏
+    pub subed: Option<bool>,
+}
+impl From<ncm_api::ArtistMvItem> for ArtistMvItem {
+    fn from(value: ncm_api::ArtistMvItem) -> Self {
+        Self {
+            id: value.id,
+            artist: value.artist.map(Into::into),
+            artist_name: value.artist_name,
+            duration: value.duration,
+            imgurl: value.imgurl,
+            name: value.name,
+            play_count: value.play_count,
+            publish_time: value.publish_time,
+            subed: value.subed,
+        }
+    }
+}
+/// 歌手详情响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct ArtistProfileData {
+    /// 歌手资料
+    pub artist: Option<ArtistProfile>,
+    /// 是否在黑名单中
+    pub blacklist: Option<bool>,
+    /// 身份认证信息
+    pub identify: Option<String>,
+    /// 展示偏好
+    pub prefer_show: Option<u64>,
+    /// 是否展示私信入口
+    pub show_pri_msg: Option<bool>,
+    /// 视频数
+    pub video_count: Option<u64>,
+}
+impl From<ncm_api::ArtistProfileData> for ArtistProfileData {
+    fn from(value: ncm_api::ArtistProfileData) -> Self {
+        Self {
+            artist: value.artist.map(Into::into),
+            blacklist: value.blacklist,
+            identify: value.identify.map(|value| value.to_string()),
+            prefer_show: value.prefer_show,
+            show_pri_msg: value.show_pri_msg,
+            video_count: value.video_count,
+        }
+    }
+}
+/// 歌手资料条目。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct ArtistProfile {
+    /// 歌手 id
+    pub id: u64,
+    /// 歌手名
+    pub name: Option<String>,
+    /// 歌手别名
+    pub alias: Option<Vec<String>>,
+    /// 专辑数
+    pub album_size: Option<u64>,
+    /// 头像地址
+    pub avatar: Option<String>,
+    /// 歌手简介
+    pub brief_desc: Option<String>,
+    /// 封面地址
+    pub cover: Option<String>,
+    /// 歌曲数
+    pub music_size: Option<u64>,
+    /// MV 数
+    pub mv_size: Option<u64>,
+    /// 歌手译名
+    pub trans_names: Option<Vec<String>>,
+}
+impl From<ncm_api::ArtistProfile> for ArtistProfile {
+    fn from(value: ncm_api::ArtistProfile) -> Self {
+        Self {
+            id: value.id,
+            name: value.name,
+            alias: value.alias,
+            album_size: value.album_size,
+            avatar: value.avatar,
+            brief_desc: value.brief_desc,
+            cover: value.cover,
+            music_size: value.music_size,
+            mv_size: value.mv_size,
+            trans_names: value.trans_names,
+        }
+    }
+}
+/// 歌手歌曲列表响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct ArtistSongsData {
+    /// 是否还有更多结果
+    pub more: Option<bool>,
+    /// 歌曲列表
+    pub songs: Option<Vec<Song>>,
+    /// 歌曲总数
+    pub total: Option<u64>,
+}
+impl From<ncm_api::ArtistSongsData> for ArtistSongsData {
+    fn from(value: ncm_api::ArtistSongsData) -> Self {
+        Self {
+            more: value.more,
+            songs: value
+                .songs
+                .map(|items| items.into_iter().map(Into::into).collect()),
+            total: value.total,
+        }
+    }
+}
 /// 歌曲详情里的歌手引用。
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct Artist {
@@ -171,6 +621,149 @@ impl From<ncm_api::Artist> for Artist {
         }
     }
 }
+/// 广播分类与地区列表响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BroadcastCategoryRegionData {
+    /// 广播分类
+    pub category_list: Option<Vec<BroadcastCategory>>,
+    /// 广播地区
+    pub region_list: Option<Vec<BroadcastCategory>>,
+}
+impl From<ncm_api::BroadcastCategoryRegionData> for BroadcastCategoryRegionData {
+    fn from(value: ncm_api::BroadcastCategoryRegionData) -> Self {
+        Self {
+            category_list: value
+                .category_list
+                .map(|items| items.into_iter().map(Into::into).collect()),
+            region_list: value
+                .region_list
+                .map(|items| items.into_iter().map(Into::into).collect()),
+        }
+    }
+}
+/// 广播分类或地区。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BroadcastCategory {
+    /// 分类或地区 id
+    pub id: u64,
+    /// 名称
+    pub name: Option<String>,
+}
+impl From<ncm_api::BroadcastCategory> for BroadcastCategory {
+    fn from(value: ncm_api::BroadcastCategory) -> Self {
+        Self {
+            id: value.id,
+            name: value.name,
+        }
+    }
+}
+/// 广播电台当前节目响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BroadcastChannelInfoData {
+    /// 电台 id
+    pub id: u64,
+    /// 播音员
+    pub broadcaster: Option<String>,
+    /// 电台封面地址
+    pub channel_cover_url: Option<String>,
+    /// 电台名
+    pub channel_name: Option<String>,
+    /// 当前时间，Unix 毫秒
+    pub current_time: Option<u64>,
+    /// 节目时长
+    pub duration: Option<u64>,
+    /// 节目结束时间，Unix 毫秒
+    pub end_time: Option<u64>,
+    /// 播放地址
+    pub play_url: Option<String>,
+    /// 节目 id
+    pub program_id: Option<u64>,
+    /// 节目名
+    pub program_name: Option<String>,
+    /// 所属地区
+    pub region_name: Option<String>,
+    /// 节目开始时间，Unix 毫秒
+    pub start_time: Option<u64>,
+    /// 第三方电台 id
+    pub third_channel_id: Option<String>,
+    /// 第三方节目 id
+    pub third_program_id: Option<u64>,
+}
+impl From<ncm_api::BroadcastChannelInfoData> for BroadcastChannelInfoData {
+    fn from(value: ncm_api::BroadcastChannelInfoData) -> Self {
+        Self {
+            id: value.id,
+            broadcaster: value.broadcaster.map(|value| value.to_string()),
+            channel_cover_url: value.channel_cover_url,
+            channel_name: value.channel_name,
+            current_time: value.current_time,
+            duration: value.duration,
+            end_time: value.end_time,
+            play_url: value.play_url,
+            program_id: value.program_id,
+            program_name: value.program_name,
+            region_name: value.region_name,
+            start_time: value.start_time,
+            third_channel_id: value.third_channel_id,
+            third_program_id: value.third_program_id,
+        }
+    }
+}
+/// 广播电台分页响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BroadcastChannelListData {
+    /// 是否还有更多结果
+    pub has_more: Option<bool>,
+    /// 电台列表
+    pub list: Option<Vec<BroadcastChannel>>,
+    /// 电台总数
+    pub total: Option<u64>,
+}
+impl From<ncm_api::BroadcastChannelListData> for BroadcastChannelListData {
+    fn from(value: ncm_api::BroadcastChannelListData) -> Self {
+        Self {
+            has_more: value.has_more,
+            list: value
+                .list
+                .map(|items| items.into_iter().map(Into::into).collect()),
+            total: value.total,
+        }
+    }
+}
+/// 广播电台条目。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BroadcastChannel {
+    /// 电台 id
+    pub id: u64,
+    /// 封面地址
+    pub cover_url: Option<String>,
+    /// 电台名
+    pub name: Option<String>,
+    /// 所属地区
+    pub region_name: Option<String>,
+    /// 房间 id
+    pub room_id: Option<u64>,
+    /// 排序分数
+    pub score: Option<u64>,
+    /// 数据来源
+    pub source: Option<String>,
+    /// 当前账号是否已收藏
+    pub subed: Option<bool>,
+}
+impl From<ncm_api::BroadcastChannel> for BroadcastChannel {
+    fn from(value: ncm_api::BroadcastChannel) -> Self {
+        Self {
+            id: value.id,
+            cover_url: value.cover_url,
+            name: value.name,
+            region_name: value.region_name,
+            room_id: value.room_id,
+            score: value.score,
+            source: value.source,
+            subed: value.subed,
+        }
+    }
+}
 /// 某一码率的收费信息。
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct ChargeInfo {
@@ -190,6 +783,452 @@ impl From<ncm_api::ChargeInfo> for ChargeInfo {
             charge_type: value.charge_type,
             charge_url: value.charge_url,
             charge_message: value.charge_message,
+        }
+    }
+}
+/// 电台首页横幅。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjBannerItem {
+    /// 是否独家内容
+    pub exclusive: Option<bool>,
+    /// 图片地址
+    pub pic: Option<String>,
+    /// 跳转目标 id
+    pub target_id: Option<u64>,
+    /// 跳转目标类型
+    pub target_type: Option<u64>,
+    /// 内容类型标题
+    pub type_title: Option<String>,
+    /// 跳转地址
+    pub url: Option<String>,
+}
+impl From<ncm_api::DjBannerItem> for DjBannerItem {
+    fn from(value: ncm_api::DjBannerItem) -> Self {
+        Self {
+            exclusive: value.exclusive,
+            pic: value.pic,
+            target_id: value.target_id,
+            target_type: value.target_type,
+            type_title: value.type_title,
+            url: value.url,
+        }
+    }
+}
+/// 电台分类列表响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjCategoryListData {
+    /// 分类列表
+    pub categories: Option<Vec<DjCategory>>,
+}
+impl From<ncm_api::DjCategoryListData> for DjCategoryListData {
+    fn from(value: ncm_api::DjCategoryListData) -> Self {
+        Self {
+            categories: value
+                .categories
+                .map(|items| items.into_iter().map(Into::into).collect()),
+        }
+    }
+}
+/// 分类及其推荐电台。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjCategoryRecommendation {
+    /// 分类 id
+    pub category_id: Option<u64>,
+    /// 分类名
+    pub category_name: Option<String>,
+    /// 推荐电台
+    pub radios: Option<Vec<DjRadio>>,
+}
+impl From<ncm_api::DjCategoryRecommendation> for DjCategoryRecommendation {
+    fn from(value: ncm_api::DjCategoryRecommendation) -> Self {
+        Self {
+            category_id: value.category_id,
+            category_name: value.category_name,
+            radios: value
+                .radios
+                .map(|items| items.into_iter().map(Into::into).collect()),
+        }
+    }
+}
+/// 电台分类。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjCategory {
+    /// 分类 id
+    pub id: u64,
+    /// 分类名
+    pub name: Option<String>,
+}
+impl From<ncm_api::DjCategory> for DjCategory {
+    fn from(value: ncm_api::DjCategory) -> Self {
+        Self {
+            id: value.id,
+            name: value.name,
+        }
+    }
+}
+/// 电台主播榜单分页数据。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjHostToplistData {
+    /// 榜单条目
+    pub list: Option<Vec<DjHostToplistItem>>,
+    /// 榜单总数
+    pub total: Option<u64>,
+    /// 更新时间，Unix 毫秒
+    pub update_time: Option<u64>,
+}
+impl From<ncm_api::DjHostToplistData> for DjHostToplistData {
+    fn from(value: ncm_api::DjHostToplistData) -> Self {
+        Self {
+            list: value
+                .list
+                .map(|items| items.into_iter().map(Into::into).collect()),
+            total: value.total,
+            update_time: value.update_time,
+        }
+    }
+}
+/// 电台主播榜单条目。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjHostToplistItem {
+    /// 用户 id
+    pub id: u64,
+    /// 头像地址
+    pub avatar_url: Option<String>,
+    /// 上期排名
+    pub last_rank: Option<String>,
+    /// 直播间 id
+    pub live_id: Option<u64>,
+    /// 直播状态
+    pub live_status: Option<String>,
+    /// 直播类型
+    pub live_type: Option<String>,
+    /// 身份说明
+    pub main_auth_desc: Option<String>,
+    /// 昵称
+    pub nick_name: Option<String>,
+    /// 当前排名
+    pub rank: Option<u64>,
+    /// 房间号
+    pub room_no: Option<u64>,
+    /// 榜单分数
+    pub score: Option<u64>,
+    /// 关注数
+    pub user_followed_count: Option<u64>,
+    /// 用户类型
+    pub user_type: Option<u64>,
+}
+impl From<ncm_api::DjHostToplistItem> for DjHostToplistItem {
+    fn from(value: ncm_api::DjHostToplistItem) -> Self {
+        Self {
+            id: value.id,
+            avatar_url: value.avatar_url,
+            last_rank: value.last_rank.map(|value| value.to_string()),
+            live_id: value.live_id,
+            live_status: value.live_status.map(|value| value.to_string()),
+            live_type: value.live_type.map(|value| value.to_string()),
+            main_auth_desc: value.main_auth_desc,
+            nick_name: value.nick_name,
+            rank: value.rank,
+            room_no: value.room_no,
+            score: value.score,
+            user_followed_count: value.user_followed_count,
+            user_type: value.user_type,
+        }
+    }
+}
+/// 付费电台榜单分页数据。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjPayToplistData {
+    /// 榜单条目
+    pub list: Option<Vec<DjPayToplistItem>>,
+    /// 榜单总数
+    pub total: Option<u64>,
+    /// 更新时间，Unix 毫秒
+    pub update_time: Option<u64>,
+}
+impl From<ncm_api::DjPayToplistData> for DjPayToplistData {
+    fn from(value: ncm_api::DjPayToplistData) -> Self {
+        Self {
+            list: value
+                .list
+                .map(|items| items.into_iter().map(Into::into).collect()),
+            total: value.total,
+            update_time: value.update_time,
+        }
+    }
+}
+/// 付费电台榜单条目。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjPayToplistItem {
+    /// 电台 id
+    pub id: u64,
+    /// 创建者名称
+    pub creator_name: Option<String>,
+    /// 上期排名
+    pub last_rank: Option<u64>,
+    /// 电台名
+    pub name: Option<String>,
+    /// 封面地址
+    pub pic_url: Option<String>,
+    /// 当前排名
+    pub rank: Option<u64>,
+    /// 榜单分数
+    pub score: Option<u64>,
+}
+impl From<ncm_api::DjPayToplistItem> for DjPayToplistItem {
+    fn from(value: ncm_api::DjPayToplistItem) -> Self {
+        Self {
+            id: value.id,
+            creator_name: value.creator_name,
+            last_rank: value.last_rank,
+            name: value.name,
+            pic_url: value.pic_url,
+            rank: value.rank,
+            score: value.score,
+        }
+    }
+}
+/// 电台节目条目。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjProgramData {
+    /// 节目 id
+    pub id: u64,
+    /// 分类 id
+    pub category_id: Option<u64>,
+    /// 评论数
+    pub comment_count: Option<u64>,
+    /// 封面地址
+    pub cover_url: Option<String>,
+    /// 创建时间，Unix 毫秒
+    pub create_time: Option<u64>,
+    /// 节目简介
+    pub description: Option<String>,
+    /// 节目主播
+    pub dj: Option<String>,
+    /// 时长，单位毫秒
+    pub duration: Option<u64>,
+    /// 收听人数
+    pub listener_count: Option<u64>,
+    /// 主音轨歌曲 id
+    pub main_track_id: Option<u64>,
+    /// 节目名
+    pub name: Option<String>,
+    /// 收费类型
+    pub program_fee_type: Option<u64>,
+    /// 所属电台
+    pub radio: Option<String>,
+}
+impl From<ncm_api::DjProgramData> for DjProgramData {
+    fn from(value: ncm_api::DjProgramData) -> Self {
+        Self {
+            id: value.id,
+            category_id: value.category_id,
+            comment_count: value.comment_count,
+            cover_url: value.cover_url,
+            create_time: value.create_time,
+            description: value.description,
+            dj: value.dj.map(|value| value.to_string()),
+            duration: value.duration,
+            listener_count: value.listener_count,
+            main_track_id: value.main_track_id,
+            name: value.name,
+            program_fee_type: value.program_fee_type,
+            radio: value.radio.map(|value| value.to_string()),
+        }
+    }
+}
+/// 电台节目列表响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjProgramListData {
+    /// 节目总数
+    pub count: Option<u64>,
+    /// 是否还有更多结果
+    pub more: Option<bool>,
+    /// 节目列表
+    pub programs: Option<Vec<DjProgramData>>,
+}
+impl From<ncm_api::DjProgramListData> for DjProgramListData {
+    fn from(value: ncm_api::DjProgramListData) -> Self {
+        Self {
+            count: value.count,
+            more: value.more,
+            programs: value
+                .programs
+                .map(|items| items.into_iter().map(Into::into).collect()),
+        }
+    }
+}
+/// 电台节目榜单响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjProgramToplistData {
+    /// 榜单条目
+    pub toplist: Option<Vec<DjProgramToplistItem>>,
+    /// 更新时间，Unix 毫秒
+    pub update_time: Option<u64>,
+}
+impl From<ncm_api::DjProgramToplistData> for DjProgramToplistData {
+    fn from(value: ncm_api::DjProgramToplistData) -> Self {
+        Self {
+            toplist: value
+                .toplist
+                .map(|items| items.into_iter().map(Into::into).collect()),
+            update_time: value.update_time,
+        }
+    }
+}
+/// 电台节目榜单条目。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjProgramToplistItem {
+    /// 节目
+    pub program: Option<DjProgramData>,
+    /// 收费类型
+    pub program_fee_type: Option<u64>,
+    /// 上期排名
+    pub last_rank: Option<String>,
+    /// 当前排名
+    pub rank: Option<u64>,
+    /// 榜单分数
+    pub score: Option<u64>,
+}
+impl From<ncm_api::DjProgramToplistItem> for DjProgramToplistItem {
+    fn from(value: ncm_api::DjProgramToplistItem) -> Self {
+        Self {
+            program: value.program.map(Into::into),
+            program_fee_type: value.program_fee_type,
+            last_rank: value.last_rank.map(|value| value.to_string()),
+            rank: value.rank,
+            score: value.score,
+        }
+    }
+}
+/// 电台节目榜单分页数据。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjProgramToplistPage {
+    /// 榜单条目
+    pub list: Option<Vec<DjProgramToplistItem>>,
+    /// 榜单总数
+    pub total: Option<u64>,
+    /// 更新时间，Unix 毫秒
+    pub update_time: Option<u64>,
+}
+impl From<ncm_api::DjProgramToplistPage> for DjProgramToplistPage {
+    fn from(value: ncm_api::DjProgramToplistPage) -> Self {
+        Self {
+            list: value
+                .list
+                .map(|items| items.into_iter().map(Into::into).collect()),
+            total: value.total,
+            update_time: value.update_time,
+        }
+    }
+}
+/// 电台详情。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjRadioDetail {
+    /// 电台 id
+    pub id: u64,
+    /// 分类名
+    pub category: Option<String>,
+    /// 分类 id
+    pub category_id: Option<u64>,
+    /// 创建时间，Unix 毫秒
+    pub create_time: Option<u64>,
+    /// 电台简介
+    pub desc: Option<String>,
+    /// 电台主播
+    pub dj: Option<String>,
+    /// 电台名
+    pub name: Option<String>,
+    /// 封面地址
+    pub pic_url: Option<String>,
+    /// 播放数
+    pub play_count: Option<u64>,
+    /// 节目数
+    pub program_count: Option<u64>,
+    /// 收藏数
+    pub sub_count: Option<u64>,
+    /// 当前账号是否已收藏
+    pub subed: Option<bool>,
+}
+impl From<ncm_api::DjRadioDetail> for DjRadioDetail {
+    fn from(value: ncm_api::DjRadioDetail) -> Self {
+        Self {
+            id: value.id,
+            category: value.category,
+            category_id: value.category_id,
+            create_time: value.create_time,
+            desc: value.desc,
+            dj: value.dj.map(|value| value.to_string()),
+            name: value.name,
+            pic_url: value.pic_url,
+            play_count: value.play_count,
+            program_count: value.program_count,
+            sub_count: value.sub_count,
+            subed: value.subed,
+        }
+    }
+}
+/// 电台条目。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjRadio {
+    /// 电台 id
+    pub id: u64,
+    /// 分类名
+    pub category: Option<String>,
+    /// 分类 id
+    pub category_id: Option<u64>,
+    /// 电台主播
+    pub dj: Option<String>,
+    /// 最新节目名
+    pub last_program_name: Option<String>,
+    /// 电台名
+    pub name: Option<String>,
+    /// 封面地址
+    pub pic_url: Option<String>,
+    /// 播放数
+    pub play_count: Option<u64>,
+    /// 节目数
+    pub program_count: Option<u64>,
+    /// 收藏数
+    pub sub_count: Option<u64>,
+    /// 当前账号是否已收藏
+    pub subed: Option<bool>,
+}
+impl From<ncm_api::DjRadio> for DjRadio {
+    fn from(value: ncm_api::DjRadio) -> Self {
+        Self {
+            id: value.id,
+            category: value.category,
+            category_id: value.category_id,
+            dj: value.dj.map(|value| value.to_string()),
+            last_program_name: value.last_program_name,
+            name: value.name,
+            pic_url: value.pic_url,
+            play_count: value.play_count,
+            program_count: value.program_count,
+            sub_count: value.sub_count,
+            subed: value.subed,
+        }
+    }
+}
+/// 电台列表响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjRadiosData {
+    /// 总数
+    pub count: Option<u64>,
+    /// 电台列表
+    pub dj_radios: Option<Vec<DjRadio>>,
+    /// 是否还有更多结果
+    pub has_more: Option<bool>,
+}
+impl From<ncm_api::DjRadiosData> for DjRadiosData {
+    fn from(value: ncm_api::DjRadiosData) -> Self {
+        Self {
+            count: value.count,
+            dj_radios: value
+                .dj_radios
+                .map(|items| items.into_iter().map(Into::into).collect()),
+            has_more: value.has_more,
         }
     }
 }
@@ -240,6 +1279,49 @@ impl From<ncm_api::HotSearchItem> for HotSearchItem {
             source: value.source,
             url: value.url,
             alg: value.alg,
+        }
+    }
+}
+/// 歌词接口响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct LyricData {
+    /// 歌词简介
+    pub brief_desc: Option<String>,
+    /// 卡拉 OK 歌词
+    pub klyric: Option<LyricTrack>,
+    /// 普通歌词
+    pub lrc: Option<LyricTrack>,
+    /// 是否需要简介
+    pub need_desc: Option<bool>,
+    /// 是否有质量标记
+    pub qfy: Option<bool>,
+    /// 罗马音歌词
+    pub romalrc: Option<LyricTrack>,
+    /// 是否有翻译歌词
+    pub sfy: Option<bool>,
+    /// 是否有逐字歌词
+    pub sgc: Option<bool>,
+    /// 翻译歌词
+    pub tlyric: Option<LyricTrack>,
+    /// 是否未收藏歌词
+    pub uncollected: Option<bool>,
+    /// 逐字歌词
+    pub yrc: Option<LyricTrack>,
+}
+impl From<ncm_api::LyricData> for LyricData {
+    fn from(value: ncm_api::LyricData) -> Self {
+        Self {
+            brief_desc: value.brief_desc,
+            klyric: value.klyric.map(Into::into),
+            lrc: value.lrc.map(Into::into),
+            need_desc: value.need_desc,
+            qfy: value.qfy,
+            romalrc: value.romalrc.map(Into::into),
+            sfy: value.sfy,
+            sgc: value.sgc,
+            tlyric: value.tlyric.map(Into::into),
+            uncollected: value.uncollected,
+            yrc: value.yrc.map(Into::into),
         }
     }
 }
@@ -298,6 +1380,262 @@ impl From<ncm_api::LyricSearchResource> for LyricSearchResource {
         }
     }
 }
+/// 歌词文本及版本。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct LyricTrack {
+    /// 歌词文本
+    pub lyric: Option<String>,
+    /// 歌词版本
+    pub version: Option<u64>,
+}
+impl From<ncm_api::LyricTrack> for LyricTrack {
+    fn from(value: ncm_api::LyricTrack) -> Self {
+        Self {
+            lyric: value.lyric,
+            version: value.version,
+        }
+    }
+}
+/// 推荐电台响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PersonalizedDjProgramData {
+    /// 推荐分类
+    pub category: Option<u64>,
+    /// 推荐节目
+    pub result: Option<Vec<PersonalizedDjProgramItem>>,
+}
+impl From<ncm_api::PersonalizedDjProgramData> for PersonalizedDjProgramData {
+    fn from(value: ncm_api::PersonalizedDjProgramData) -> Self {
+        Self {
+            category: value.category,
+            result: value
+                .result
+                .map(|items| items.into_iter().map(Into::into).collect()),
+        }
+    }
+}
+/// 推荐电台节目条目。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PersonalizedDjProgramItem {
+    /// 节目 id
+    pub id: u64,
+    /// 推荐算法标识
+    pub alg: Option<String>,
+    /// 是否可标记不喜欢
+    pub can_dislike: Option<bool>,
+    /// 推荐文案
+    pub copywriter: Option<String>,
+    /// 节目名
+    pub name: Option<String>,
+    /// 封面地址
+    pub pic_url: Option<String>,
+    /// 节目详情
+    pub program: Option<String>,
+    /// 列表更新时间
+    pub track_number_update_time: Option<u64>,
+    /// 资源类型
+    pub kind: Option<u64>,
+}
+impl From<ncm_api::PersonalizedDjProgramItem> for PersonalizedDjProgramItem {
+    fn from(value: ncm_api::PersonalizedDjProgramItem) -> Self {
+        Self {
+            id: value.id,
+            alg: value.alg,
+            can_dislike: value.can_dislike,
+            copywriter: value.copywriter,
+            name: value.name,
+            pic_url: value.pic_url,
+            program: value.program.map(|value| value.to_string()),
+            track_number_update_time: value.track_number_update_time,
+            kind: value.kind,
+        }
+    }
+}
+/// 推荐 MV 响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PersonalizedMvData {
+    /// 推荐分类
+    pub category: Option<u64>,
+    /// 推荐 MV
+    pub result: Option<Vec<PersonalizedMvItem>>,
+}
+impl From<ncm_api::PersonalizedMvData> for PersonalizedMvData {
+    fn from(value: ncm_api::PersonalizedMvData) -> Self {
+        Self {
+            category: value.category,
+            result: value
+                .result
+                .map(|items| items.into_iter().map(Into::into).collect()),
+        }
+    }
+}
+/// 推荐 MV 条目。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PersonalizedMvItem {
+    /// MV id
+    pub id: u64,
+    /// 推荐算法标识
+    pub alg: Option<String>,
+    /// 歌手 id
+    pub artist_id: Option<u64>,
+    /// 歌手名
+    pub artist_name: Option<String>,
+    /// 歌手列表
+    pub artists: Option<Vec<Artist>>,
+    /// 是否可标记不喜欢
+    pub can_dislike: Option<bool>,
+    /// 推荐文案
+    pub copywriter: Option<String>,
+    /// 时长，单位毫秒
+    pub duration: Option<u64>,
+    /// MV 名
+    pub name: Option<String>,
+    /// 封面地址
+    pub pic_url: Option<String>,
+    /// 播放数
+    pub play_count: Option<u64>,
+    /// 当前账号是否已收藏
+    pub subed: Option<bool>,
+    /// 列表更新时间
+    pub track_number_update_time: Option<u64>,
+    /// 资源类型
+    pub kind: Option<u64>,
+}
+impl From<ncm_api::PersonalizedMvItem> for PersonalizedMvItem {
+    fn from(value: ncm_api::PersonalizedMvItem) -> Self {
+        Self {
+            id: value.id,
+            alg: value.alg,
+            artist_id: value.artist_id,
+            artist_name: value.artist_name,
+            artists: value
+                .artists
+                .map(|items| items.into_iter().map(Into::into).collect()),
+            can_dislike: value.can_dislike,
+            copywriter: value.copywriter,
+            duration: value.duration,
+            name: value.name,
+            pic_url: value.pic_url,
+            play_count: value.play_count,
+            subed: value.subed,
+            track_number_update_time: value.track_number_update_time,
+            kind: value.kind,
+        }
+    }
+}
+/// 推荐新歌响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PersonalizedNewSongData {
+    /// 推荐分类
+    pub category: Option<u64>,
+    /// 推荐歌曲
+    pub result: Option<Vec<PersonalizedNewSongItem>>,
+}
+impl From<ncm_api::PersonalizedNewSongData> for PersonalizedNewSongData {
+    fn from(value: ncm_api::PersonalizedNewSongData) -> Self {
+        Self {
+            category: value.category,
+            result: value
+                .result
+                .map(|items| items.into_iter().map(Into::into).collect()),
+        }
+    }
+}
+/// 推荐新歌条目。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PersonalizedNewSongItem {
+    /// 推荐条目 id
+    pub id: u64,
+    /// 推荐算法标识
+    pub alg: Option<String>,
+    /// 是否可标记不喜欢
+    pub can_dislike: Option<bool>,
+    /// 推荐文案
+    pub copywriter: Option<String>,
+    /// 歌曲名
+    pub name: Option<String>,
+    /// 封面地址
+    pub pic_url: Option<String>,
+    /// 歌曲详情
+    pub song: Option<Song>,
+}
+impl From<ncm_api::PersonalizedNewSongItem> for PersonalizedNewSongItem {
+    fn from(value: ncm_api::PersonalizedNewSongItem) -> Self {
+        Self {
+            id: value.id,
+            alg: value.alg,
+            can_dislike: value.can_dislike,
+            copywriter: value.copywriter,
+            name: value.name,
+            pic_url: value.pic_url,
+            song: value.song.map(Into::into),
+        }
+    }
+}
+/// 推荐歌单响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PersonalizedPlaylistData {
+    /// 推荐分类
+    pub category: Option<u64>,
+    /// 是否已有推荐偏好
+    pub has_taste: Option<bool>,
+    /// 推荐歌单
+    pub result: Option<Vec<PersonalizedPlaylistItem>>,
+}
+impl From<ncm_api::PersonalizedPlaylistData> for PersonalizedPlaylistData {
+    fn from(value: ncm_api::PersonalizedPlaylistData) -> Self {
+        Self {
+            category: value.category,
+            has_taste: value.has_taste,
+            result: value
+                .result
+                .map(|items| items.into_iter().map(Into::into).collect()),
+        }
+    }
+}
+/// 推荐歌单条目。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PersonalizedPlaylistItem {
+    /// 歌单 id
+    pub id: u64,
+    /// 推荐算法标识
+    pub alg: Option<String>,
+    /// 是否可标记不喜欢
+    pub can_dislike: Option<bool>,
+    /// 推荐文案
+    pub copywriter: Option<String>,
+    /// 是否精品歌单
+    pub high_quality: Option<bool>,
+    /// 歌单名
+    pub name: Option<String>,
+    /// 封面地址
+    pub pic_url: Option<String>,
+    /// 播放数
+    pub play_count: Option<String>,
+    /// 歌曲数
+    pub track_count: Option<u64>,
+    /// 歌曲列表更新时间
+    pub track_number_update_time: Option<u64>,
+    /// 资源类型
+    pub kind: Option<u64>,
+}
+impl From<ncm_api::PersonalizedPlaylistItem> for PersonalizedPlaylistItem {
+    fn from(value: ncm_api::PersonalizedPlaylistItem) -> Self {
+        Self {
+            id: value.id,
+            alg: value.alg,
+            can_dislike: value.can_dislike,
+            copywriter: value.copywriter,
+            high_quality: value.high_quality,
+            name: value.name,
+            pic_url: value.pic_url,
+            play_count: value.play_count.map(|value| value.to_string()),
+            track_count: value.track_count,
+            track_number_update_time: value.track_number_update_time,
+            kind: value.kind,
+        }
+    }
+}
 /// 歌单分类目录。
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct PlaylistCategoriesData {
@@ -315,6 +1653,33 @@ impl From<ncm_api::PlaylistCategoriesData> for PlaylistCategoriesData {
             categories: value.categories.map(|value| value.to_string()),
             sub: value
                 .sub
+                .map(|items| items.into_iter().map(Into::into).collect()),
+        }
+    }
+}
+/// 歌单分类首页响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PlaylistCategoryListData {
+    /// 推荐算法对应的歌单 id
+    pub alg_map: Option<String>,
+    /// 首页横幅列表
+    pub banners: Option<String>,
+    /// 精品歌单信息
+    pub high_quality: Option<String>,
+    /// 歌单 id 列表
+    pub playlist_ids: Option<Vec<u64>>,
+    /// 推荐歌单
+    pub playlists: Option<Vec<Playlist>>,
+}
+impl From<ncm_api::PlaylistCategoryListData> for PlaylistCategoryListData {
+    fn from(value: ncm_api::PlaylistCategoryListData) -> Self {
+        Self {
+            alg_map: value.alg_map.map(|value| value.to_string()),
+            banners: value.banners.map(|value| value.to_string()),
+            high_quality: value.high_quality.map(|value| value.to_string()),
+            playlist_ids: value.playlist_ids,
+            playlists: value
+                .playlists
                 .map(|items| items.into_iter().map(Into::into).collect()),
         }
     }
@@ -377,6 +1742,58 @@ impl From<ncm_api::PlaylistDetailData> for PlaylistDetailData {
         }
     }
 }
+/// 歌单动态信息。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PlaylistDynamicInfo {
+    /// 预约数
+    pub booked_count: Option<u64>,
+    /// 评论数
+    pub comment_count: Option<u64>,
+    /// 当前账号是否关注
+    pub followed: Option<bool>,
+    /// 评分状态
+    pub grade_status: Option<String>,
+    /// 播放数
+    pub play_count: Option<u64>,
+    /// 备注名
+    pub remark_name: Option<String>,
+    /// 关联视频
+    pub remix_video: Option<String>,
+    /// 分享数
+    pub share_count: Option<u64>,
+    /// 当前账号是否已收藏
+    pub subscribed: Option<bool>,
+}
+impl From<ncm_api::PlaylistDynamicInfo> for PlaylistDynamicInfo {
+    fn from(value: ncm_api::PlaylistDynamicInfo) -> Self {
+        Self {
+            booked_count: value.booked_count,
+            comment_count: value.comment_count,
+            followed: value.followed,
+            grade_status: value.grade_status,
+            play_count: value.play_count,
+            remark_name: value.remark_name.map(|value| value.to_string()),
+            remix_video: value.remix_video.map(|value| value.to_string()),
+            share_count: value.share_count,
+            subscribed: value.subscribed,
+        }
+    }
+}
+/// 精品歌单标签响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PlaylistHighQualityTagsData {
+    /// 标签列表
+    pub tags: Option<Vec<PlaylistTag>>,
+}
+impl From<ncm_api::PlaylistHighQualityTagsData> for PlaylistHighQualityTagsData {
+    fn from(value: ncm_api::PlaylistHighQualityTagsData) -> Self {
+        Self {
+            tags: value
+                .tags
+                .map(|items| items.into_iter().map(Into::into).collect()),
+        }
+    }
+}
 /// 热门歌单标签。
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct PlaylistHotData {
@@ -388,6 +1805,71 @@ impl From<ncm_api::PlaylistHotData> for PlaylistHotData {
         Self {
             tags: value
                 .tags
+                .map(|items| items.into_iter().map(Into::into).collect()),
+        }
+    }
+}
+/// 推荐歌单简要信息。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PlaylistRecommendationItem {
+    /// 歌单 id
+    pub id: u64,
+    /// 客户端跳转指令
+    pub action: Option<String>,
+    /// 封面地址
+    pub cover_img_url: Option<String>,
+    /// 歌单名
+    pub name: Option<String>,
+    /// 播放数
+    pub play_count: Option<u64>,
+    /// 特殊类型
+    pub special_type: Option<u64>,
+}
+impl From<ncm_api::PlaylistRecommendationItem> for PlaylistRecommendationItem {
+    fn from(value: ncm_api::PlaylistRecommendationItem) -> Self {
+        Self {
+            id: value.id,
+            action: value.action,
+            cover_img_url: value.cover_img_url,
+            name: value.name,
+            play_count: value.play_count,
+            special_type: value.special_type,
+        }
+    }
+}
+/// 相似歌单推荐条目。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PlaylistRecommendation {
+    /// 推荐算法标识
+    pub alg: Option<String>,
+    /// 歌单信息
+    pub playlist: Option<PlaylistRecommendationItem>,
+}
+impl From<ncm_api::PlaylistRecommendation> for PlaylistRecommendation {
+    fn from(value: ncm_api::PlaylistRecommendation) -> Self {
+        Self {
+            alg: value.alg,
+            playlist: value.playlist.map(Into::into),
+        }
+    }
+}
+/// 相似歌单推荐响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PlaylistRecommendationsData {
+    /// 客户端跳转地址
+    pub jump_url: Option<String>,
+    /// 推荐标题
+    pub rcmd_title: Option<String>,
+    /// 相似歌单
+    pub rec_playlist: Option<Vec<PlaylistRecommendation>>,
+}
+impl From<ncm_api::PlaylistRecommendationsData> for PlaylistRecommendationsData {
+    fn from(value: ncm_api::PlaylistRecommendationsData) -> Self {
+        Self {
+            jump_url: value.jump_url,
+            rcmd_title: value.rcmd_title,
+            rec_playlist: value
+                .rec_playlist
                 .map(|items| items.into_iter().map(Into::into).collect()),
         }
     }
@@ -548,6 +2030,82 @@ impl From<ncm_api::Playlist> for Playlist {
                 .map(|items| items.into_iter().map(Into::into).collect()),
             tracks: value
                 .tracks
+                .map(|items| items.into_iter().map(Into::into).collect()),
+        }
+    }
+}
+/// 独家放送响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PrivateContentData {
+    /// 列表名
+    pub name: Option<String>,
+    /// 独家放送条目
+    pub result: Option<Vec<PrivateContentItem>>,
+}
+impl From<ncm_api::PrivateContentData> for PrivateContentData {
+    fn from(value: ncm_api::PrivateContentData) -> Self {
+        Self {
+            name: value.name,
+            result: value
+                .result
+                .map(|items| items.into_iter().map(Into::into).collect()),
+        }
+    }
+}
+/// 独家放送条目。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PrivateContentItem {
+    /// 资源 id
+    pub id: u64,
+    /// 推荐算法标识
+    pub alg: Option<String>,
+    /// 推荐文案
+    pub copywriter: Option<String>,
+    /// 资源名
+    pub name: Option<String>,
+    /// 封面地址
+    pub pic_url: Option<String>,
+    /// 小尺寸封面地址
+    pub s_pic_url: Option<String>,
+    /// 发布时间，Unix 毫秒
+    pub time: Option<u64>,
+    /// 资源类型
+    pub kind: Option<u64>,
+    /// 资源地址
+    pub url: Option<String>,
+}
+impl From<ncm_api::PrivateContentItem> for PrivateContentItem {
+    fn from(value: ncm_api::PrivateContentItem) -> Self {
+        Self {
+            id: value.id,
+            alg: value.alg,
+            copywriter: value.copywriter,
+            name: value.name,
+            pic_url: value.pic_url,
+            s_pic_url: value.s_pic_url,
+            time: value.time,
+            kind: value.kind,
+            url: value.url,
+        }
+    }
+}
+/// 独家放送分页响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PrivateContentListData {
+    /// 是否还有更多结果
+    pub more: Option<bool>,
+    /// 当前偏移量
+    pub offset: Option<u64>,
+    /// 独家放送条目
+    pub result: Option<Vec<PrivateContentItem>>,
+}
+impl From<ncm_api::PrivateContentListData> for PrivateContentListData {
+    fn from(value: ncm_api::PrivateContentListData) -> Self {
+        Self {
+            more: value.more,
+            offset: value.offset,
+            result: value
+                .result
                 .map(|items| items.into_iter().map(Into::into).collect()),
         }
     }
@@ -1336,6 +2894,126 @@ impl From<ncm_api::Song> for Song {
         }
     }
 }
+/// 歌手榜单响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct TopArtistsData {
+    /// 歌手列表
+    pub artists: Option<Vec<Artist>>,
+    /// 是否还有更多结果
+    pub more: Option<bool>,
+}
+impl From<ncm_api::TopArtistsData> for TopArtistsData {
+    fn from(value: ncm_api::TopArtistsData) -> Self {
+        Self {
+            artists: value
+                .artists
+                .map(|items| items.into_iter().map(Into::into).collect()),
+            more: value.more,
+        }
+    }
+}
+/// MV 榜单响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct TopMvData {
+    /// MV 列表
+    pub data: Option<Vec<TopMvItem>>,
+    /// 是否还有更多结果
+    pub has_more: Option<bool>,
+    /// 更新时间，Unix 毫秒
+    pub update_time: Option<u64>,
+}
+impl From<ncm_api::TopMvData> for TopMvData {
+    fn from(value: ncm_api::TopMvData) -> Self {
+        Self {
+            data: value
+                .data
+                .map(|items| items.into_iter().map(Into::into).collect()),
+            has_more: value.has_more,
+            update_time: value.update_time,
+        }
+    }
+}
+/// MV 榜单条目。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct TopMvItem {
+    /// MV id
+    pub id: u64,
+    /// 歌手 id
+    pub artist_id: Option<u64>,
+    /// 歌手名
+    pub artist_name: Option<String>,
+    /// 歌手列表
+    pub artists: Option<Vec<Artist>>,
+    /// 简介
+    pub brief_desc: Option<String>,
+    /// 封面地址
+    pub cover: Option<String>,
+    /// 描述
+    pub desc: Option<String>,
+    /// 时长，单位毫秒
+    pub duration: Option<u64>,
+    /// 上期排名
+    pub last_rank: Option<u64>,
+    /// 资源标识
+    pub mark: Option<u64>,
+    /// MV 详细信息
+    pub mv: Option<String>,
+    /// MV 名
+    pub name: Option<String>,
+    /// 播放数
+    pub play_count: Option<u64>,
+    /// 榜单分数
+    pub score: Option<u64>,
+    /// 当前账号是否已收藏
+    pub subed: Option<bool>,
+}
+impl From<ncm_api::TopMvItem> for TopMvItem {
+    fn from(value: ncm_api::TopMvItem) -> Self {
+        Self {
+            id: value.id,
+            artist_id: value.artist_id,
+            artist_name: value.artist_name,
+            artists: value
+                .artists
+                .map(|items| items.into_iter().map(Into::into).collect()),
+            brief_desc: value.brief_desc.map(|value| value.to_string()),
+            cover: value.cover,
+            desc: value.desc.map(|value| value.to_string()),
+            duration: value.duration,
+            last_rank: value.last_rank,
+            mark: value.mark,
+            mv: value.mv.map(|value| value.to_string()),
+            name: value.name,
+            play_count: value.play_count,
+            score: value.score,
+            subed: value.subed,
+        }
+    }
+}
+/// 精品歌单榜单响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct TopPlaylistsData {
+    /// 分页游标
+    pub last_time: Option<u64>,
+    /// 是否还有更多结果
+    pub more: Option<bool>,
+    /// 歌单列表
+    pub playlists: Option<Vec<Playlist>>,
+    /// 歌单总数
+    pub total: Option<u64>,
+}
+impl From<ncm_api::TopPlaylistsData> for TopPlaylistsData {
+    fn from(value: ncm_api::TopPlaylistsData) -> Self {
+        Self {
+            last_time: value.last_time,
+            more: value.more,
+            playlists: value
+                .playlists
+                .map(|items| items.into_iter().map(Into::into).collect()),
+            total: value.total,
+        }
+    }
+}
 /// 声音的详情字段。
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct VoiceBaseInfo {
@@ -1432,6 +3110,180 @@ impl From<ncm_api::VoiceResource> for VoiceResource {
     }
 }
 #[derive(Debug, Clone, uniffi::Record)]
+pub struct ActivateInitProfileArgs {
+    /// 昵称。
+    pub nickname: String,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct AlbumDetailDynamicArgs {
+    /// 专辑 id。
+    pub album_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct AlbumSublistArgs {
+    /// 返回数量，默认 `25`。传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 偏移量，默认 `0`。传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct AlbumDetailArgs {
+    /// 专辑 id。
+    pub album_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct AlbumListArgs {
+    /// 返回数量，默认 `30`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+    /// 地区分类，默认 `ALL`；传入空串时使用默认值。
+    pub area: Option<String>,
+    /// 类型。
+    pub type_: String,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct AlbumListStyleArgs {
+    /// 返回数量，默认 `10`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+    /// 地区分类，默认 `Z_H`；传入空串时使用默认值。
+    pub area: Option<String>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct AlbumNewArgs {
+    /// 返回数量，默认 `30`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+    /// 地区分类，默认 `ALL`；传入空串时使用默认值。
+    pub area: Option<String>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct AlbumPrivilegeArgs {
+    /// 专辑 id。
+    pub album_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct ArtistDetailArgs {
+    /// 歌手 id。
+    pub artist_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct ArtistDetailDynamicArgs {
+    /// 歌手 id。
+    pub artist_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct ArtistTopSongArgs {
+    /// 歌手 id。
+    pub artist_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct ArtistFansArgs {
+    /// 歌手 id。
+    pub artist_id: u64,
+    /// 返回数量，默认 `20`。传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 偏移量，默认 `0`。传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct ArtistFollowCountArgs {
+    /// 歌手 id。
+    pub artist_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct ArtistSongsArgs {
+    /// 歌手 id。
+    pub artist_id: u64,
+    /// 排序方式：`hot` 或 `time`，默认 `hot`。
+    pub order: Option<String>,
+    /// 偏移量，默认 `0`。传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+    /// 返回数量，默认 `100`。传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct ArtistSublistArgs {
+    /// 返回数量，默认 `25`。传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 偏移量，默认 `0`。传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct ArtistDescArgs {
+    /// 歌手 id。
+    pub artist_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct ArtistMvArgs {
+    /// 歌手 id。
+    pub artist_id: u64,
+    /// 返回数量。
+    pub limit: u64,
+    /// 分页偏移量。
+    pub offset: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BroadcastChannelCurrentinfoArgs {
+    /// 查询条件。
+    pub id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct BroadcastChannelListArgs {
+    /// 查询条件，默认 `0`；传入 `0`、`false`、`null` 或空串时使用默认值。
+    pub category_id: Option<String>,
+    /// 查询条件，默认 `0`；传入 `0`、`false`、`null` 或空串时使用默认值。
+    pub region_id: Option<String>,
+    /// 返回数量，默认 `20`；传入 `0`、`false`、`null` 或空串时使用默认值。
+    pub limit: Option<String>,
+    /// 查询条件，默认 `0`；传入 `0`、`false`、`null` 或空串时使用默认值。
+    pub last_id: Option<String>,
+    /// 查询条件，默认 `-1`；传入空串时使用默认值。
+    pub score: Option<String>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct CaptchaSentArgs {
+    /// 国家区号，默认 `86`；传入空串时使用默认值。
+    pub ctcode: Option<String>,
+    /// 手机号。
+    pub phone: String,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct CaptchaVerifyArgs {
+    /// 国家区号，默认 `86`；传入空串时使用默认值。
+    pub ctcode: Option<String>,
+    /// 手机号。
+    pub phone: String,
+    /// 验证码。
+    pub captcha: String,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct CellphoneExistenceCheckArgs {
+    /// 手机号。
+    pub phone: String,
+    /// 国家区号。
+    pub countrycode: String,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct CloudLyricGetArgs {
+    /// 用户 id。
+    pub user_id: u64,
+    /// 歌曲 id。
+    pub song_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct CloudMatchArgs {
+    /// 用户 id。
+    pub user_id: u64,
+    /// 歌曲 id。
+    pub song_id: u64,
+    /// 查询条件。
+    pub asid: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
 pub struct CommentAddArgs {
     /// 资源类型 0 歌曲 / 1 MV / 2 歌单 / 3 专辑 / 4 电台 / 5 视频 / 6 动态 / 7 声音
     pub resource_type: u64,
@@ -1451,6 +3303,308 @@ pub struct CommentDefaultTextArgs {
 pub struct DeviceInfoCenterUploadArgs {
     /// 调用方为当前设备指定的显示名称，对应 api-enhanced 的 `deviceName` 或其别名 `name`。
     pub device_name: String,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjDetailArgs {
+    /// 电台 id。
+    pub radio_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjDifmAllStyleChannelArgs {
+    /// 查询条件，默认 `[0]`；传入空串时使用默认值。
+    pub sources: Option<String>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjDifmPlayingTracksListArgs {
+    /// 返回数量，默认 `5`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 查询条件，默认 `0`；传入数值 `0` 时使用默认值。
+    pub source: Option<u64>,
+    /// 查询条件。
+    pub channel_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjHotArgs {
+    /// 返回数量，默认 `30`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjPaygiftArgs {
+    /// 返回数量，默认 `30`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjPersonalizeRecommendArgs {
+    /// 返回数量。
+    pub limit: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjProgramArgs {
+    /// 电台 id。
+    pub radio_id: u64,
+    /// 返回数量，默认 `30`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+    /// 查询条件，默认 `False`。
+    pub asc: Option<bool>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjProgramDetailArgs {
+    /// 电台 id。
+    pub radio_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjProgramToplistArgs {
+    /// 返回数量，默认 `100`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjProgramToplistHoursArgs {
+    /// 返回数量，默认 `100`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjRadioHotArgs {
+    /// 查询条件。
+    pub cate_id: u64,
+    /// 返回数量，默认 `30`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjRecommendTypeArgs {
+    /// 类型。
+    pub type_: String,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjSublistArgs {
+    /// 返回数量，默认 `30`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjSubscriberArgs {
+    /// 时间，默认 `-1`；传入空串时使用默认值。
+    pub time: Option<String>,
+    /// 电台 id。
+    pub radio_id: u64,
+    /// 返回数量，默认 `20`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjTodayPerferedArgs {
+    /// 页码，默认 `0`；传入数值 `0` 时使用默认值。
+    pub page: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjToplistHoursArgs {
+    /// 返回数量，默认 `100`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjToplistNewcomerArgs {
+    /// 返回数量，默认 `100`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjToplistPayArgs {
+    /// 返回数量，默认 `100`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct DjToplistPopularArgs {
+    /// 返回数量，默认 `100`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct FanscenterTrendListArgs {
+    /// 查询条件。
+    pub start_time: String,
+    /// 查询条件。
+    pub end_time: String,
+    /// 类型，默认 `0`；传入 `0`、`false`、`null` 或空串时使用默认值。
+    pub type_: Option<String>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct HistoryRecommendSongsDetailArgs {
+    /// 查询条件，默认 ``；传入空串时使用默认值。
+    pub date: Option<String>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct HomepageBlockPageArgs {
+    /// 查询条件，默认 `False`。
+    pub refresh: Option<bool>,
+    /// 查询条件。
+    pub cursor: String,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct HotTopicArgs {
+    /// 返回数量，默认 `20`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct ListentogetherHeatbeatArgs {
+    /// 房间 id。
+    pub room_id: u64,
+    /// 歌曲 id。
+    pub song_id: u64,
+    /// 播放状态。
+    pub play_status: String,
+    /// 播放进度。
+    pub progress: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct ListentogetherRoomCheckArgs {
+    /// 房间 id。
+    pub room_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct ListentogetherSyncPlaylistGetArgs {
+    /// 房间 id。
+    pub room_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct LyricGetArgs {
+    /// 查询条件。
+    pub id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct LyricNewArgs {
+    /// 查询条件。
+    pub id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct MlogToVideoArgs {
+    /// 查询条件。
+    pub mlog_id: String,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct MlogUrlArgs {
+    /// 查询条件。
+    pub mlog_id: String,
+    /// 查询条件，默认 `1080`；传入数值 `0` 时使用默认值。
+    pub res: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct MsgForwardsArgs {
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+    /// 返回数量，默认 `30`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct MsgPrivateArgs {
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+    /// 返回数量，默认 `30`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct MsgPrivateHistoryArgs {
+    /// 用户 id。
+    pub user_id: u64,
+    /// 返回数量，默认 `30`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 游标位置，默认 `0`；传入数值 `0` 时使用默认值。
+    pub before: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct MusicFirstListenInfoArgs {
+    /// 查询条件。
+    pub id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct MusicianCloudbeanObtainArgs {
+    /// 查询条件。
+    pub id: u64,
+    /// 查询条件。
+    pub period: String,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct MusicianPlayTrendArgs {
+    /// 查询条件。
+    pub start_time: String,
+    /// 查询条件。
+    pub end_time: String,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct MvDetailArgs {
+    /// 查询条件。
+    pub mvid: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct MvExclusiveRcmdArgs {
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+    /// 返回数量，默认 `30`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct MvFirstArgs {
+    /// 地区分类，默认 ``；传入空串时使用默认值。
+    pub area: Option<String>,
+    /// 返回数量，默认 `30`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct MvSublistArgs {
+    /// 返回数量，默认 `25`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct MvUrlArgs {
+    /// MV id。
+    pub mv_id: u64,
+    /// 查询条件，默认 `1080`；传入数值 `0` 时使用默认值。
+    pub r: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct NicknameCheckArgs {
+    /// 昵称。
+    pub nickname: String,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PersonalFmModeArgs {
+    /// 模式。
+    pub mode: String,
+    /// 子模式。
+    pub submode: String,
+    /// 返回数量，默认 `3`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PersonalizedGetArgs {
+    /// 返回数量，默认 `30`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PersonalizedNewsongArgs {
+    /// 返回数量，默认 `10`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 查询条件，默认 `0`；传入数值 `0` 时使用默认值。
+    pub area_id: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PersonalizedPrivatecontentListArgs {
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+    /// 返回数量，默认 `60`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
 }
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct PlaybackWeblogArgs {
@@ -1481,6 +3635,90 @@ pub struct PlaylistDetailArgs {
     pub playlist_id: u64,
     /// 返回最近收藏该歌单的用户数，默认 `8`。传入数值 `0` 时使用默认值，字符串 `"0"` 会按原值发送。
     pub recent_subscriber_count: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PlaylistCategoryListArgs {
+    /// 查询条件，默认 `全部`；传入空串时使用默认值。
+    pub cat: Option<String>,
+    /// 返回数量，默认 `24`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PlaylistDetailDynamicArgs {
+    /// 歌单 id。
+    pub playlist_id: u64,
+    /// 查询条件，默认 `8`；传入数值 `0` 时使用默认值。
+    pub s: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PlaylistDetailRcmdGetArgs {
+    /// 歌单 id。
+    pub playlist_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PlaylistMylikeArgs {
+    /// 时间，默认 `-1`；传入空串时使用默认值。
+    pub time: Option<String>,
+    /// 返回数量，默认 `12`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PlaylistSubscribersArgs {
+    /// 歌单 id。
+    pub playlist_id: u64,
+    /// 返回数量，默认 `20`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PlaymodeSongVectorArgs {
+    /// 查询条件。
+    pub ids: String,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct ProgramRecommendArgs {
+    /// 类型。
+    pub type_: String,
+    /// 返回数量，默认 `10`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct RecommendSongsDislikeArgs {
+    /// 查询条件。
+    pub id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct RecordRecentAlbumArgs {
+    /// 返回数量，默认 `100`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct RecordRecentDjArgs {
+    /// 返回数量，默认 `100`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct RecordRecentPlaylistArgs {
+    /// 返回数量，默认 `100`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct RecordRecentSongArgs {
+    /// 返回数量，默认 `100`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct RecordRecentVideoArgs {
+    /// 返回数量，默认 `100`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct RecordRecentVoiceArgs {
+    /// 返回数量，默认 `100`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
 }
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct RegisterAnonimousArgs {
@@ -1566,6 +3804,55 @@ pub struct SearchSuggestMobileArgs {
     pub keyword: Option<String>,
 }
 #[derive(Debug, Clone, uniffi::Record)]
+pub struct SheetListArgs {
+    /// 查询条件。
+    pub id: u64,
+    /// 查询条件，默认 `b`；传入空串时使用默认值。
+    pub ab: Option<String>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SheetPreviewArgs {
+    /// 查询条件。
+    pub id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SimiArtistArgs {
+    /// 歌手 id。
+    pub artist_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SimiMvArgs {
+    /// 查询条件。
+    pub mvid: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SimiPlaylistArgs {
+    /// 歌单 id。
+    pub playlist_id: u64,
+    /// 返回数量，默认 `50`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SimiSongArgs {
+    /// 歌曲 id。
+    pub song_id: u64,
+    /// 返回数量，默认 `50`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SimiUserArgs {
+    /// 用户 id。
+    pub user_id: u64,
+    /// 返回数量，默认 `50`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
 pub struct SongDetailArgs {
     /// 音乐 id，每次查询建议不超过 1000 首。
     pub ids: Vec<u64>,
@@ -1611,14 +3898,1174 @@ pub struct SongWikiSummaryArgs {
     pub song_id: u64,
 }
 #[derive(Debug, Clone, uniffi::Record)]
+pub struct SongDownlistArgs {
+    /// 返回数量，默认 `20`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SongMonthdownlistArgs {
+    /// 返回数量，默认 `20`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SongPurchasedArgs {
+    /// 返回数量，默认 `20`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SongRedCountArgs {
+    /// 歌曲 id。
+    pub song_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SongSingledownlistArgs {
+    /// 返回数量，默认 `20`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct StyleAlbumArgs {
+    /// 查询条件，默认 `0`；传入数值 `0` 时使用默认值。
+    pub cursor: Option<u64>,
+    /// 查询条件，默认 `20`；传入数值 `0` 时使用默认值。
+    pub size: Option<u64>,
+    /// 查询条件。
+    pub tag_id: u64,
+    /// 查询条件，默认 `0`；传入数值 `0` 时使用默认值。
+    pub sort: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct StyleArtistArgs {
+    /// 查询条件，默认 `0`；传入数值 `0` 时使用默认值。
+    pub cursor: Option<u64>,
+    /// 查询条件，默认 `20`；传入数值 `0` 时使用默认值。
+    pub size: Option<u64>,
+    /// 查询条件。
+    pub tag_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct StyleDetailArgs {
+    /// 查询条件。
+    pub tag_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct StylePlaylistArgs {
+    /// 查询条件，默认 `0`；传入数值 `0` 时使用默认值。
+    pub cursor: Option<u64>,
+    /// 查询条件，默认 `20`；传入数值 `0` 时使用默认值。
+    pub size: Option<u64>,
+    /// 查询条件。
+    pub tag_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct StyleSongArgs {
+    /// 查询条件，默认 `0`；传入数值 `0` 时使用默认值。
+    pub cursor: Option<u64>,
+    /// 查询条件，默认 `20`；传入数值 `0` 时使用默认值。
+    pub size: Option<u64>,
+    /// 查询条件。
+    pub tag_id: u64,
+    /// 查询条件，默认 `0`；传入数值 `0` 时使用默认值。
+    pub sort: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct TopArtistsArgs {
+    /// 返回数量，默认 `50`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct TopMvArgs {
+    /// 地区分类，默认 ``；传入空串时使用默认值。
+    pub area: Option<String>,
+    /// 返回数量，默认 `30`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct TopPlaylistHighqualityArgs {
+    /// 查询条件，默认 `全部`；传入空串时使用默认值。
+    pub cat: Option<String>,
+    /// 返回数量，默认 `50`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 游标位置，默认 `0`；传入数值 `0` 时使用默认值。
+    pub before: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct TopSongArgs {
+    /// 类型，默认 `0`；传入数值 `0` 时使用默认值。
+    pub type_: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct TopicDetailArgs {
+    /// 查询条件。
+    pub actid: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct TopicDetailEventHotArgs {
+    /// 查询条件。
+    pub actid: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct TopicSublistArgs {
+    /// 返回数量，默认 `50`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct UgcAlbumGetArgs {
+    /// 专辑 id。
+    pub album_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct UgcArtistGetArgs {
+    /// 歌手 id。
+    pub artist_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct UgcArtistSearchArgs {
+    /// 搜索关键词。
+    pub keyword: String,
+    /// 返回数量，默认 `40`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct UgcDetailArgs {
+    /// 查询条件，默认 ``；传入空串时使用默认值。
+    pub audit_status: Option<String>,
+    /// 返回数量，默认 `10`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+    /// 排序方式，默认 `desc`；传入空串时使用默认值。
+    pub order: Option<String>,
+    /// 查询条件，默认 `createTime`；传入空串时使用默认值。
+    pub sort_by: Option<String>,
+    /// 类型，默认 `1`；传入 `0`、`false`、`null` 或空串时使用默认值。
+    pub type_: Option<String>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct UgcMvGetArgs {
+    /// MV id。
+    pub mv_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct UgcSongGetArgs {
+    /// 歌曲 id。
+    pub song_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
 pub struct UserRecordArgs {
     /// 要查询的用户 ID。
     pub user_id: u64,
     /// 统计范围，默认 `0`（全部时间），`1` 为最近一周。
     pub period: Option<FfiListeningPeriod>,
 }
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct UserGetIdsArgs {
+    /// 昵称列表。
+    pub nicknames: String,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct UserLikeListArgs {
+    /// 用户 id。
+    pub user_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct UserAudioArgs {
+    /// 用户 id。
+    pub user_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct UserCloudArgs {
+    /// 返回数量，默认 `30`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct UserCommentHistoryArgs {
+    /// 返回数量，默认 `10`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 用户 id。
+    pub user_id: u64,
+    /// 时间，默认 `0`；传入数值 `0` 时使用默认值。
+    pub time: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct UserMedalArgs {
+    /// 用户 id。
+    pub user_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct UserMutualfollowGetArgs {
+    /// 用户 id。
+    pub user_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct UserPlaylistArgs {
+    /// 用户 id。
+    pub user_id: u64,
+    /// 返回数量，默认 `30`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct UserReplacephoneArgs {
+    /// 手机号。
+    pub phone: String,
+    /// 验证码。
+    pub captcha: String,
+    /// 查询条件。
+    pub oldcaptcha: String,
+    /// 国家区号，默认 `86`；传入空串时使用默认值。
+    pub countrycode: Option<String>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct UserSocialStatusArgs {
+    /// 用户 id。
+    pub user_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct VideoCategoryListArgs {
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+    /// 返回数量，默认 `99`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct VideoDetailArgs {
+    /// 视频 id。
+    pub video_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct VideoGroupArgs {
+    /// 视频 id。
+    pub video_id: u64,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct VideoTimelineAllArgs {
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct VideoTimelineRecommendArgs {
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct VipGrowthpointDetailsArgs {
+    /// 返回数量，默认 `20`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct VipGrowthpointGetArgs {
+    /// 查询条件。
+    pub ids: String,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct VipInfoArgs {
+    /// 用户 id。
+    pub user_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct VipInfoV2Args {
+    /// 用户 id。
+    pub user_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct VoiceDetailArgs {
+    /// 查询条件。
+    pub voice_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct VoiceLyricArgs {
+    /// 查询条件。
+    pub voice_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct VoicelistDetailArgs {
+    /// 查询条件。
+    pub id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct VoicelistListArgs {
+    /// 返回数量，默认 `200`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+    /// 声音列表 id。
+    pub voice_list_id: u64,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct VoicelistMyCreatedArgs {
+    /// 返回数量，默认 `20`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct VoicelistSearchArgs {
+    /// 搜索关键词，默认 ``；传入空串时使用默认值。
+    pub keyword: Option<String>,
+    /// 返回数量，默认 `10`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `30`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct YunbeiExpenseArgs {
+    /// 返回数量，默认 `10`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct YunbeiRcmdSongArgs {
+    /// 查询条件。
+    pub id: u64,
+    /// 原因，默认 `好歌献给你`；传入空串时使用默认值。
+    pub reason: Option<String>,
+    /// 云贝数量，默认 `10`；传入数值 `0` 时使用默认值。
+    pub yunbei_num: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct YunbeiReceiptArgs {
+    /// 返回数量，默认 `10`；传入数值 `0` 时使用默认值。
+    pub limit: Option<u64>,
+    /// 分页偏移量，默认 `0`；传入数值 `0` 时使用默认值。
+    pub offset: Option<u64>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct YunbeiTaskFinishArgs {
+    /// 用户任务 id。
+    pub user_task_id: u64,
+    /// 领取代码，默认 `0`；传入空串时使用默认值。
+    pub deposit_code: Option<String>,
+}
 #[uniffi::export(async_runtime = "tokio")]
 impl NcmClient {
+    /// 初始化名字。
+    pub async fn activate_init_profile(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: ActivateInitProfileArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.activate_init_profile().nickname(args.nickname);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 初始化名字。 (raw response: status, headers, body, JSON, location).
+    pub async fn activate_init_profile_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: ActivateInitProfileArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.activate_init_profile().nickname(args.nickname);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 获取专辑动态信息。
+    pub async fn album_detail_dynamic(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: AlbumDetailDynamicArgs,
+    ) -> Result<AlbumDynamicInfo, FfiError> {
+        let mut builder = self.client.album_detail_dynamic().album_id(args.album_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 获取专辑动态信息。 (raw response: status, headers, body, JSON, location).
+    pub async fn album_detail_dynamic_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: AlbumDetailDynamicArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.album_detail_dynamic().album_id(args.album_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 获取当前登录用户收藏的专辑。
+    pub async fn album_sublist(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: AlbumSublistArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.album_sublist();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 获取当前登录用户收藏的专辑。 (raw response: status, headers, body, JSON, location).
+    pub async fn album_sublist_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: AlbumSublistArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.album_sublist();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 数字专辑详情。
+    pub async fn album_detail(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: AlbumDetailArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.album_detail().album_id(args.album_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 数字专辑详情。 (raw response: status, headers, body, JSON, location).
+    pub async fn album_detail_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: AlbumDetailArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.album_detail().album_id(args.album_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 数字专辑-新碟上架。
+    pub async fn album_list(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: AlbumListArgs,
+    ) -> Result<AlbumProductsData, FfiError> {
+        let mut builder = self.client.album_list().type_(args.type_);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        if let Some(value) = args.area {
+            builder = builder.area(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 数字专辑-新碟上架。 (raw response: status, headers, body, JSON, location).
+    pub async fn album_list_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: AlbumListArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.album_list().type_(args.type_);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        if let Some(value) = args.area {
+            builder = builder.area(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 数字专辑-语种风格馆。
+    pub async fn album_list_style(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: AlbumListStyleArgs,
+    ) -> Result<AlbumStyleProductsData, FfiError> {
+        let mut builder = self.client.album_list_style();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        if let Some(value) = args.area {
+            builder = builder.area(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 数字专辑-语种风格馆。 (raw response: status, headers, body, JSON, location).
+    pub async fn album_list_style_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: AlbumListStyleArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.album_list_style();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        if let Some(value) = args.area {
+            builder = builder.area(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 全部新碟。
+    pub async fn album_new(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: AlbumNewArgs,
+    ) -> Result<AlbumReleasesData, FfiError> {
+        let mut builder = self.client.album_new();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        if let Some(value) = args.area {
+            builder = builder.area(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 全部新碟。 (raw response: status, headers, body, JSON, location).
+    pub async fn album_new_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: AlbumNewArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.album_new();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        if let Some(value) = args.area {
+            builder = builder.area(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 最新专辑。
+    pub async fn album_newest(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<AlbumReleasesData, FfiError> {
+        let mut builder = self.client.album_newest();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 最新专辑。 (raw response: status, headers, body, JSON, location).
+    pub async fn album_newest_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.album_newest();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 获取专辑歌曲的音质。
+    pub async fn album_privilege(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: AlbumPrivilegeArgs,
+    ) -> Result<Vec<Privilege>, FfiError> {
+        let mut builder = self.client.album_privilege().album_id(args.album_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response
+            .into_result()?
+            .into_iter()
+            .map(Into::into)
+            .collect())
+    }
+    /// 获取专辑歌曲的音质。 (raw response: status, headers, body, JSON, location).
+    pub async fn album_privilege_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: AlbumPrivilegeArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.album_privilege().album_id(args.album_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 获取歌手资料。
+    pub async fn artist_detail(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: ArtistDetailArgs,
+    ) -> Result<ArtistProfileData, FfiError> {
+        let mut builder = self.client.artist_detail().artist_id(args.artist_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 获取歌手资料。 (raw response: status, headers, body, JSON, location).
+    pub async fn artist_detail_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: ArtistDetailArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.artist_detail().artist_id(args.artist_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 获取歌手动态信息。
+    pub async fn artist_detail_dynamic(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: ArtistDetailDynamicArgs,
+    ) -> Result<ArtistDynamicInfo, FfiError> {
+        let mut builder = self
+            .client
+            .artist_detail_dynamic()
+            .artist_id(args.artist_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 获取歌手动态信息。 (raw response: status, headers, body, JSON, location).
+    pub async fn artist_detail_dynamic_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: ArtistDetailDynamicArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self
+            .client
+            .artist_detail_dynamic()
+            .artist_id(args.artist_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 获取歌手热门歌曲。
+    pub async fn artist_top_song(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: ArtistTopSongArgs,
+    ) -> Result<ArtistSongsData, FfiError> {
+        let mut builder = self.client.artist_top_song().artist_id(args.artist_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 获取歌手热门歌曲。 (raw response: status, headers, body, JSON, location).
+    pub async fn artist_top_song_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: ArtistTopSongArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.artist_top_song().artist_id(args.artist_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 分页获取歌手粉丝。
+    pub async fn artist_fans(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: ArtistFansArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.artist_fans().artist_id(args.artist_id);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 分页获取歌手粉丝。 (raw response: status, headers, body, JSON, location).
+    pub async fn artist_fans_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: ArtistFansArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.artist_fans().artist_id(args.artist_id);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 获取歌手粉丝数量。
+    pub async fn artist_follow_count(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: ArtistFollowCountArgs,
+    ) -> Result<ArtistFollowInfo, FfiError> {
+        let mut builder = self.client.artist_follow_count().artist_id(args.artist_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 获取歌手粉丝数量。 (raw response: status, headers, body, JSON, location).
+    pub async fn artist_follow_count_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: ArtistFollowCountArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.artist_follow_count().artist_id(args.artist_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 分页获取歌手歌曲。
+    pub async fn artist_songs(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: ArtistSongsArgs,
+    ) -> Result<ArtistSongsData, FfiError> {
+        let mut builder = self.client.artist_songs().artist_id(args.artist_id);
+        if let Some(value) = args.order {
+            builder = builder.order(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 分页获取歌手歌曲。 (raw response: status, headers, body, JSON, location).
+    pub async fn artist_songs_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: ArtistSongsArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.artist_songs().artist_id(args.artist_id);
+        if let Some(value) = args.order {
+            builder = builder.order(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 获取当前登录用户关注的歌手。
+    pub async fn artist_sublist(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: ArtistSublistArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.artist_sublist();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 获取当前登录用户关注的歌手。 (raw response: status, headers, body, JSON, location).
+    pub async fn artist_sublist_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: ArtistSublistArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.artist_sublist();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 歌手介绍。
+    pub async fn artist_desc(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: ArtistDescArgs,
+    ) -> Result<ArtistDescriptionData, FfiError> {
+        let mut builder = self.client.artist_desc().artist_id(args.artist_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 歌手介绍。 (raw response: status, headers, body, JSON, location).
+    pub async fn artist_desc_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: ArtistDescArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.artist_desc().artist_id(args.artist_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 歌手 MV。
+    pub async fn artist_mv(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: ArtistMvArgs,
+    ) -> Result<ArtistMvData, FfiError> {
+        let mut builder = self
+            .client
+            .artist_mv()
+            .artist_id(args.artist_id)
+            .limit(args.limit)
+            .offset(args.offset);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 歌手 MV。 (raw response: status, headers, body, JSON, location).
+    pub async fn artist_mv_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: ArtistMvArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self
+            .client
+            .artist_mv()
+            .artist_id(args.artist_id)
+            .limit(args.limit)
+            .offset(args.offset);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 广播电台 - 分类/地区信息。
+    pub async fn broadcast_category_region_get(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<BroadcastCategoryRegionData, FfiError> {
+        let mut builder = self.client.broadcast_category_region_get();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 广播电台 - 分类/地区信息。 (raw response: status, headers, body, JSON, location).
+    pub async fn broadcast_category_region_get_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.broadcast_category_region_get();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 广播电台 - 电台信息。
+    pub async fn broadcast_channel_currentinfo(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: BroadcastChannelCurrentinfoArgs,
+    ) -> Result<BroadcastChannelInfoData, FfiError> {
+        let mut builder = self.client.broadcast_channel_currentinfo().id(args.id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 广播电台 - 电台信息。 (raw response: status, headers, body, JSON, location).
+    pub async fn broadcast_channel_currentinfo_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: BroadcastChannelCurrentinfoArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.broadcast_channel_currentinfo().id(args.id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 广播电台 - 全部电台。
+    pub async fn broadcast_channel_list(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: BroadcastChannelListArgs,
+    ) -> Result<BroadcastChannelListData, FfiError> {
+        let mut builder = self.client.broadcast_channel_list();
+        if let Some(value) = args.category_id {
+            let value = serde_json::from_str(&value).map_err(|error| FfiError::Unsupported {
+                message: format!(
+                    "{}: {error}",
+                    "broadcast.channel.list: `category_id` must be JSON"
+                ),
+            })?;
+            builder = builder.category_id(value);
+        }
+        if let Some(value) = args.region_id {
+            let value = serde_json::from_str(&value).map_err(|error| FfiError::Unsupported {
+                message: format!(
+                    "{}: {error}",
+                    "broadcast.channel.list: `region_id` must be JSON"
+                ),
+            })?;
+            builder = builder.region_id(value);
+        }
+        if let Some(value) = args.limit {
+            let value = serde_json::from_str(&value).map_err(|error| FfiError::Unsupported {
+                message: format!(
+                    "{}: {error}",
+                    "broadcast.channel.list: `limit` must be JSON"
+                ),
+            })?;
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.last_id {
+            let value = serde_json::from_str(&value).map_err(|error| FfiError::Unsupported {
+                message: format!(
+                    "{}: {error}",
+                    "broadcast.channel.list: `last_id` must be JSON"
+                ),
+            })?;
+            builder = builder.last_id(value);
+        }
+        if let Some(value) = args.score {
+            builder = builder.score(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 广播电台 - 全部电台。 (raw response: status, headers, body, JSON, location).
+    pub async fn broadcast_channel_list_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: BroadcastChannelListArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.broadcast_channel_list();
+        if let Some(value) = args.category_id {
+            let value = serde_json::from_str(&value).map_err(|error| FfiError::Unsupported {
+                message: format!(
+                    "{}: {error}",
+                    "broadcast.channel.list: `category_id` must be JSON"
+                ),
+            })?;
+            builder = builder.category_id(value);
+        }
+        if let Some(value) = args.region_id {
+            let value = serde_json::from_str(&value).map_err(|error| FfiError::Unsupported {
+                message: format!(
+                    "{}: {error}",
+                    "broadcast.channel.list: `region_id` must be JSON"
+                ),
+            })?;
+            builder = builder.region_id(value);
+        }
+        if let Some(value) = args.limit {
+            let value = serde_json::from_str(&value).map_err(|error| FfiError::Unsupported {
+                message: format!(
+                    "{}: {error}",
+                    "broadcast.channel.list: `limit` must be JSON"
+                ),
+            })?;
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.last_id {
+            let value = serde_json::from_str(&value).map_err(|error| FfiError::Unsupported {
+                message: format!(
+                    "{}: {error}",
+                    "broadcast.channel.list: `last_id` must be JSON"
+                ),
+            })?;
+            builder = builder.last_id(value);
+        }
+        if let Some(value) = args.score {
+            builder = builder.score(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 发送验证码。
+    pub async fn captcha_sent(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: CaptchaSentArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.captcha_sent().phone(args.phone);
+        if let Some(value) = args.ctcode {
+            builder = builder.ctcode(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 发送验证码。 (raw response: status, headers, body, JSON, location).
+    pub async fn captcha_sent_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: CaptchaSentArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.captcha_sent().phone(args.phone);
+        if let Some(value) = args.ctcode {
+            builder = builder.ctcode(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 校验验证码。
+    pub async fn captcha_verify(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: CaptchaVerifyArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self
+            .client
+            .captcha_verify()
+            .phone(args.phone)
+            .captcha(args.captcha);
+        if let Some(value) = args.ctcode {
+            builder = builder.ctcode(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 校验验证码。 (raw response: status, headers, body, JSON, location).
+    pub async fn captcha_verify_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: CaptchaVerifyArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self
+            .client
+            .captcha_verify()
+            .phone(args.phone)
+            .captcha(args.captcha);
+        if let Some(value) = args.ctcode {
+            builder = builder.ctcode(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 检测手机号码是否已注册。
+    pub async fn cellphone_existence_check(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: CellphoneExistenceCheckArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self
+            .client
+            .cellphone_existence_check()
+            .phone(args.phone)
+            .countrycode(args.countrycode);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 检测手机号码是否已注册。 (raw response: status, headers, body, JSON, location).
+    pub async fn cellphone_existence_check_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: CellphoneExistenceCheckArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self
+            .client
+            .cellphone_existence_check()
+            .phone(args.phone)
+            .countrycode(args.countrycode);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 获取云盘歌词。
+    pub async fn cloud_lyric_get(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: CloudLyricGetArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self
+            .client
+            .cloud_lyric_get()
+            .user_id(args.user_id)
+            .song_id(args.song_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 获取云盘歌词。 (raw response: status, headers, body, JSON, location).
+    pub async fn cloud_lyric_get_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: CloudLyricGetArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self
+            .client
+            .cloud_lyric_get()
+            .user_id(args.user_id)
+            .song_id(args.song_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 云盘歌曲匹配纠正。
+    pub async fn cloud_match(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: CloudMatchArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self
+            .client
+            .cloud_match()
+            .user_id(args.user_id)
+            .song_id(args.song_id)
+            .asid(args.asid);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 云盘歌曲匹配纠正。 (raw response: status, headers, body, JSON, location).
+    pub async fn cloud_match_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: CloudMatchArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self
+            .client
+            .cloud_match()
+            .user_id(args.user_id)
+            .song_id(args.song_id)
+            .asid(args.asid);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
     /** 发送评论需要登录态和易盾 v3 token。`code = 200` 表示发送成功。响应只含 `{"code":200}` 时，Rust 的 `into_optional_result()` 返回 `Ok(None)`，FFI 返回 JSON 文本 `null`。
     有业务数据时，优先返回 `data`，其次返回 `result`。两者都省略时，顶层业务字段作为一个对象返回。业务码为 `301` 时需要重新登录。*/
     pub async fn comment_add(
@@ -1707,6 +5154,50 @@ impl NcmClient {
         let decoded = builder.execute_raw_store(&session.store).await?;
         Ok(raw_response(decoded))
     }
+    /// 国家编码列表。
+    pub async fn countries_code_list(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.countries_code_list();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 国家编码列表。 (raw response: status, headers, body, JSON, location).
+    pub async fn countries_code_list_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.countries_code_list();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 获取达人用户信息。
+    pub async fn creator_authinfo_get(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.creator_authinfo_get();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 获取达人用户信息。 (raw response: status, headers, body, JSON, location).
+    pub async fn creator_authinfo_get_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.creator_authinfo_get();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
     /// 查询当前登录账号的设备列表。
     pub async fn device_list(
         &self,
@@ -1758,6 +5249,1926 @@ impl NcmClient {
             .client
             .device_info_center_upload()
             .device_name(args.device_name);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 电台 Banner。
+    pub async fn dj_banner(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<Vec<DjBannerItem>, FfiError> {
+        let mut builder = self.client.dj_banner();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response
+            .into_result()?
+            .into_iter()
+            .map(Into::into)
+            .collect())
+    }
+    /// 电台 Banner。 (raw response: status, headers, body, JSON, location).
+    pub async fn dj_banner_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.dj_banner();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 电台非热门类型。
+    pub async fn dj_category_excludehot(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<Vec<DjCategory>, FfiError> {
+        let mut builder = self.client.dj_category_excludehot();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response
+            .into_result()?
+            .into_iter()
+            .map(Into::into)
+            .collect())
+    }
+    /// 电台非热门类型。 (raw response: status, headers, body, JSON, location).
+    pub async fn dj_category_excludehot_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.dj_category_excludehot();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 电台推荐类型。
+    pub async fn dj_category_recommend(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<Vec<DjCategoryRecommendation>, FfiError> {
+        let mut builder = self.client.dj_category_recommend();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response
+            .into_result()?
+            .into_iter()
+            .map(Into::into)
+            .collect())
+    }
+    /// 电台推荐类型。 (raw response: status, headers, body, JSON, location).
+    pub async fn dj_category_recommend_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.dj_category_recommend();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 电台分类列表。
+    pub async fn dj_catelist(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<DjCategoryListData, FfiError> {
+        let mut builder = self.client.dj_catelist();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 电台分类列表。 (raw response: status, headers, body, JSON, location).
+    pub async fn dj_catelist_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.dj_catelist();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 电台详情。
+    pub async fn dj_detail(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjDetailArgs,
+    ) -> Result<DjRadioDetail, FfiError> {
+        let mut builder = self.client.dj_detail().radio_id(args.radio_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 电台详情。 (raw response: status, headers, body, JSON, location).
+    pub async fn dj_detail_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjDetailArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.dj_detail().radio_id(args.radio_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// DIFM电台 - 分类。
+    pub async fn dj_difm_all_style_channel(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjDifmAllStyleChannelArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.dj_difm_all_style_channel();
+        if let Some(value) = args.sources {
+            builder = builder.sources(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// DIFM电台 - 分类。 (raw response: status, headers, body, JSON, location).
+    pub async fn dj_difm_all_style_channel_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjDifmAllStyleChannelArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.dj_difm_all_style_channel();
+        if let Some(value) = args.sources {
+            builder = builder.sources(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// DIFM电台 - 播放列表。
+    pub async fn dj_difm_playing_tracks_list(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjDifmPlayingTracksListArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self
+            .client
+            .dj_difm_playing_tracks_list()
+            .channel_id(args.channel_id);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.source {
+            builder = builder.source(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// DIFM电台 - 播放列表。 (raw response: status, headers, body, JSON, location).
+    pub async fn dj_difm_playing_tracks_list_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjDifmPlayingTracksListArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self
+            .client
+            .dj_difm_playing_tracks_list()
+            .channel_id(args.channel_id);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.source {
+            builder = builder.source(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 热门电台。
+    pub async fn dj_hot(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjHotArgs,
+    ) -> Result<DjRadiosData, FfiError> {
+        let mut builder = self.client.dj_hot();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 热门电台。 (raw response: status, headers, body, JSON, location).
+    pub async fn dj_hot_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjHotArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.dj_hot();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 付费电台。
+    pub async fn dj_paygift(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjPaygiftArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.dj_paygift();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 付费电台。 (raw response: status, headers, body, JSON, location).
+    pub async fn dj_paygift_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjPaygiftArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.dj_paygift();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 电台个性推荐。
+    pub async fn dj_personalize_recommend(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjPersonalizeRecommendArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.dj_personalize_recommend().limit(args.limit);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 电台个性推荐。 (raw response: status, headers, body, JSON, location).
+    pub async fn dj_personalize_recommend_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjPersonalizeRecommendArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.dj_personalize_recommend().limit(args.limit);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 电台节目列表。
+    pub async fn dj_program(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjProgramArgs,
+    ) -> Result<DjProgramListData, FfiError> {
+        let mut builder = self.client.dj_program().radio_id(args.radio_id);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        if let Some(value) = args.asc {
+            builder = builder.asc(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 电台节目列表。 (raw response: status, headers, body, JSON, location).
+    pub async fn dj_program_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjProgramArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.dj_program().radio_id(args.radio_id);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        if let Some(value) = args.asc {
+            builder = builder.asc(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 电台节目详情。
+    pub async fn dj_program_detail(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjProgramDetailArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.dj_program_detail().radio_id(args.radio_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 电台节目详情。 (raw response: status, headers, body, JSON, location).
+    pub async fn dj_program_detail_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjProgramDetailArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.dj_program_detail().radio_id(args.radio_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 电台节目榜。
+    pub async fn dj_program_toplist(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjProgramToplistArgs,
+    ) -> Result<DjProgramToplistData, FfiError> {
+        let mut builder = self.client.dj_program_toplist();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 电台节目榜。 (raw response: status, headers, body, JSON, location).
+    pub async fn dj_program_toplist_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjProgramToplistArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.dj_program_toplist();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 电台24小时节目榜。
+    pub async fn dj_program_toplist_hours(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjProgramToplistHoursArgs,
+    ) -> Result<DjProgramToplistPage, FfiError> {
+        let mut builder = self.client.dj_program_toplist_hours();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 电台24小时节目榜。 (raw response: status, headers, body, JSON, location).
+    pub async fn dj_program_toplist_hours_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjProgramToplistHoursArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.dj_program_toplist_hours();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 类别热门电台。
+    pub async fn dj_radio_hot(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjRadioHotArgs,
+    ) -> Result<DjRadiosData, FfiError> {
+        let mut builder = self.client.dj_radio_hot().cate_id(args.cate_id);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 类别热门电台。 (raw response: status, headers, body, JSON, location).
+    pub async fn dj_radio_hot_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjRadioHotArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.dj_radio_hot().cate_id(args.cate_id);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 电台推荐。
+    pub async fn dj_recommend(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.dj_recommend();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 电台推荐。 (raw response: status, headers, body, JSON, location).
+    pub async fn dj_recommend_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.dj_recommend();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 精选电台分类。
+    pub async fn dj_recommend_type(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjRecommendTypeArgs,
+    ) -> Result<DjRadiosData, FfiError> {
+        let mut builder = self.client.dj_recommend_type().type_(args.type_);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 精选电台分类。 (raw response: status, headers, body, JSON, location).
+    pub async fn dj_recommend_type_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjRecommendTypeArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.dj_recommend_type().type_(args.type_);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 已订阅电台列表。
+    pub async fn dj_sublist(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjSublistArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.dj_sublist();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 已订阅电台列表。 (raw response: status, headers, body, JSON, location).
+    pub async fn dj_sublist_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjSublistArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.dj_sublist();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 电台订阅者列表。
+    pub async fn dj_subscriber(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjSubscriberArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.dj_subscriber().radio_id(args.radio_id);
+        if let Some(value) = args.time {
+            builder = builder.time(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 电台订阅者列表。 (raw response: status, headers, body, JSON, location).
+    pub async fn dj_subscriber_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjSubscriberArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.dj_subscriber().radio_id(args.radio_id);
+        if let Some(value) = args.time {
+            builder = builder.time(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 电台今日优选。
+    pub async fn dj_today_perfered(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjTodayPerferedArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.dj_today_perfered();
+        if let Some(value) = args.page {
+            builder = builder.page(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 电台今日优选。 (raw response: status, headers, body, JSON, location).
+    pub async fn dj_today_perfered_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjTodayPerferedArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.dj_today_perfered();
+        if let Some(value) = args.page {
+            builder = builder.page(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 电台24小时主播榜。
+    pub async fn dj_toplist_hours(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjToplistHoursArgs,
+    ) -> Result<DjHostToplistData, FfiError> {
+        let mut builder = self.client.dj_toplist_hours();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 电台24小时主播榜。 (raw response: status, headers, body, JSON, location).
+    pub async fn dj_toplist_hours_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjToplistHoursArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.dj_toplist_hours();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 电台新人榜。
+    pub async fn dj_toplist_newcomer(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjToplistNewcomerArgs,
+    ) -> Result<DjHostToplistData, FfiError> {
+        let mut builder = self.client.dj_toplist_newcomer();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 电台新人榜。 (raw response: status, headers, body, JSON, location).
+    pub async fn dj_toplist_newcomer_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjToplistNewcomerArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.dj_toplist_newcomer();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 付费精品。
+    pub async fn dj_toplist_pay(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjToplistPayArgs,
+    ) -> Result<DjPayToplistData, FfiError> {
+        let mut builder = self.client.dj_toplist_pay();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 付费精品。 (raw response: status, headers, body, JSON, location).
+    pub async fn dj_toplist_pay_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjToplistPayArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.dj_toplist_pay();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 电台最热主播榜。
+    pub async fn dj_toplist_popular(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjToplistPopularArgs,
+    ) -> Result<DjHostToplistData, FfiError> {
+        let mut builder = self.client.dj_toplist_popular();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 电台最热主播榜。 (raw response: status, headers, body, JSON, location).
+    pub async fn dj_toplist_popular_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: DjToplistPopularArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.dj_toplist_popular();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 粉丝年龄比例。
+    pub async fn fanscenter_basicinfo_age_get(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.fanscenter_basicinfo_age_get();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 粉丝年龄比例。 (raw response: status, headers, body, JSON, location).
+    pub async fn fanscenter_basicinfo_age_get_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.fanscenter_basicinfo_age_get();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 粉丝性别比例。
+    pub async fn fanscenter_basicinfo_gender_get(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.fanscenter_basicinfo_gender_get();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 粉丝性别比例。 (raw response: status, headers, body, JSON, location).
+    pub async fn fanscenter_basicinfo_gender_get_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.fanscenter_basicinfo_gender_get();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 粉丝省份比例。
+    pub async fn fanscenter_basicinfo_province_get(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.fanscenter_basicinfo_province_get();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 粉丝省份比例。 (raw response: status, headers, body, JSON, location).
+    pub async fn fanscenter_basicinfo_province_get_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.fanscenter_basicinfo_province_get();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 粉丝数量。
+    pub async fn fanscenter_overview_get(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.fanscenter_overview_get();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 粉丝数量。 (raw response: status, headers, body, JSON, location).
+    pub async fn fanscenter_overview_get_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.fanscenter_overview_get();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 粉丝来源。
+    pub async fn fanscenter_trend_list(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: FanscenterTrendListArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self
+            .client
+            .fanscenter_trend_list()
+            .start_time(args.start_time)
+            .end_time(args.end_time);
+        if let Some(value) = args.type_ {
+            let value = serde_json::from_str(&value).map_err(|error| FfiError::Unsupported {
+                message: format!("{}: {error}", "fanscenter.trend.list: `type` must be JSON"),
+            })?;
+            builder = builder.type_(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 粉丝来源。 (raw response: status, headers, body, JSON, location).
+    pub async fn fanscenter_trend_list_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: FanscenterTrendListArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self
+            .client
+            .fanscenter_trend_list()
+            .start_time(args.start_time)
+            .end_time(args.end_time);
+        if let Some(value) = args.type_ {
+            let value = serde_json::from_str(&value).map_err(|error| FfiError::Unsupported {
+                message: format!("{}: {error}", "fanscenter.trend.list: `type` must be JSON"),
+            })?;
+            builder = builder.type_(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 历史推荐歌曲。
+    pub async fn history_recommend_songs(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.history_recommend_songs();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 历史推荐歌曲。 (raw response: status, headers, body, JSON, location).
+    pub async fn history_recommend_songs_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.history_recommend_songs();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 历史每日推荐歌曲详情。
+    pub async fn history_recommend_songs_detail(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: HistoryRecommendSongsDetailArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.history_recommend_songs_detail();
+        if let Some(value) = args.date {
+            builder = builder.date(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 历史每日推荐歌曲详情。 (raw response: status, headers, body, JSON, location).
+    pub async fn history_recommend_songs_detail_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: HistoryRecommendSongsDetailArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.history_recommend_songs_detail();
+        if let Some(value) = args.date {
+            builder = builder.date(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 首页内容。
+    pub async fn homepage_block_page(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: HomepageBlockPageArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.homepage_block_page().cursor(args.cursor);
+        if let Some(value) = args.refresh {
+            builder = builder.refresh(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 首页内容。 (raw response: status, headers, body, JSON, location).
+    pub async fn homepage_block_page_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: HomepageBlockPageArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.homepage_block_page().cursor(args.cursor);
+        if let Some(value) = args.refresh {
+            builder = builder.refresh(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 首页-发现 dragon ball（需要登录或游客登录）。
+    pub async fn homepage_dragon_ball(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.homepage_dragon_ball();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 首页-发现 dragon ball（需要登录或游客登录）。 (raw response: status, headers, body, JSON, location).
+    pub async fn homepage_dragon_ball_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.homepage_dragon_ball();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 热门话题。
+    pub async fn hot_topic(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: HotTopicArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.hot_topic();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 热门话题。 (raw response: status, headers, body, JSON, location).
+    pub async fn hot_topic_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: HotTopicArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.hot_topic();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 听歌足迹 - 今日收听。
+    pub async fn listen_data_today_song(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.listen_data_today_song();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 听歌足迹 - 今日收听。 (raw response: status, headers, body, JSON, location).
+    pub async fn listen_data_today_song_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.listen_data_today_song();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 听歌足迹 - 总收听时长。
+    pub async fn listen_data_total(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.listen_data_total();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 听歌足迹 - 总收听时长。 (raw response: status, headers, body, JSON, location).
+    pub async fn listen_data_total_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.listen_data_total();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 一起听 发送心跳。
+    pub async fn listentogether_heatbeat(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: ListentogetherHeatbeatArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self
+            .client
+            .listentogether_heatbeat()
+            .room_id(args.room_id)
+            .song_id(args.song_id)
+            .play_status(args.play_status)
+            .progress(args.progress);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 一起听 发送心跳。 (raw response: status, headers, body, JSON, location).
+    pub async fn listentogether_heatbeat_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: ListentogetherHeatbeatArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self
+            .client
+            .listentogether_heatbeat()
+            .room_id(args.room_id)
+            .song_id(args.song_id)
+            .play_status(args.play_status)
+            .progress(args.progress);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 一起听 房间情况。
+    pub async fn listentogether_room_check(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: ListentogetherRoomCheckArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self
+            .client
+            .listentogether_room_check()
+            .room_id(args.room_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 一起听 房间情况。 (raw response: status, headers, body, JSON, location).
+    pub async fn listentogether_room_check_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: ListentogetherRoomCheckArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self
+            .client
+            .listentogether_room_check()
+            .room_id(args.room_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 一起听状态。
+    pub async fn listentogether_status(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.listentogether_status();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 一起听状态。 (raw response: status, headers, body, JSON, location).
+    pub async fn listentogether_status_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.listentogether_status();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 一起听 当前列表获取。
+    pub async fn listentogether_sync_playlist_get(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: ListentogetherSyncPlaylistGetArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self
+            .client
+            .listentogether_sync_playlist_get()
+            .room_id(args.room_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 一起听 当前列表获取。 (raw response: status, headers, body, JSON, location).
+    pub async fn listentogether_sync_playlist_get_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: ListentogetherSyncPlaylistGetArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self
+            .client
+            .listentogether_sync_playlist_get()
+            .room_id(args.room_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 获取歌词。
+    pub async fn lyric_get(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: LyricGetArgs,
+    ) -> Result<LyricData, FfiError> {
+        let mut builder = self.client.lyric_get().id(args.id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 获取歌词。 (raw response: status, headers, body, JSON, location).
+    pub async fn lyric_get_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: LyricGetArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.lyric_get().id(args.id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 获取新版歌词（含逐字歌词）。
+    pub async fn lyric_new(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: LyricNewArgs,
+    ) -> Result<LyricData, FfiError> {
+        let mut builder = self.client.lyric_new().id(args.id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 获取新版歌词（含逐字歌词）。 (raw response: status, headers, body, JSON, location).
+    pub async fn lyric_new_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: LyricNewArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.lyric_new().id(args.id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 将mlog id转为video id。
+    pub async fn mlog_to_video(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: MlogToVideoArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.mlog_to_video().mlog_id(args.mlog_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 将mlog id转为video id。 (raw response: status, headers, body, JSON, location).
+    pub async fn mlog_to_video_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: MlogToVideoArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.mlog_to_video().mlog_id(args.mlog_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// mlog链接。
+    pub async fn mlog_url(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: MlogUrlArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.mlog_url().mlog_id(args.mlog_id);
+        if let Some(value) = args.res {
+            builder = builder.res(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// mlog链接。 (raw response: status, headers, body, JSON, location).
+    pub async fn mlog_url_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: MlogUrlArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.mlog_url().mlog_id(args.mlog_id);
+        if let Some(value) = args.res {
+            builder = builder.res(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// @我。
+    pub async fn msg_forwards(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: MsgForwardsArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.msg_forwards();
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// @我。 (raw response: status, headers, body, JSON, location).
+    pub async fn msg_forwards_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: MsgForwardsArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.msg_forwards();
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 私信列表。
+    pub async fn msg_private(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: MsgPrivateArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.msg_private();
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 私信列表。 (raw response: status, headers, body, JSON, location).
+    pub async fn msg_private_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: MsgPrivateArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.msg_private();
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 私信历史。
+    pub async fn msg_private_history(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: MsgPrivateHistoryArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.msg_private_history().user_id(args.user_id);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.before {
+            builder = builder.before(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 私信历史。 (raw response: status, headers, body, JSON, location).
+    pub async fn msg_private_history_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: MsgPrivateHistoryArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.msg_private_history().user_id(args.user_id);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.before {
+            builder = builder.before(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 最近联系。
+    pub async fn msg_recentcontact(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.msg_recentcontact();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 最近联系。 (raw response: status, headers, body, JSON, location).
+    pub async fn msg_recentcontact_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.msg_recentcontact();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 回忆坐标。
+    pub async fn music_first_listen_info(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: MusicFirstListenInfoArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.music_first_listen_info().id(args.id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 回忆坐标。 (raw response: status, headers, body, JSON, location).
+    pub async fn music_first_listen_info_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: MusicFirstListenInfoArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.music_first_listen_info().id(args.id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 账号云豆数。
+    pub async fn musician_cloudbean(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.musician_cloudbean();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 账号云豆数。 (raw response: status, headers, body, JSON, location).
+    pub async fn musician_cloudbean_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.musician_cloudbean();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 领取云豆。
+    pub async fn musician_cloudbean_obtain(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: MusicianCloudbeanObtainArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self
+            .client
+            .musician_cloudbean_obtain()
+            .id(args.id)
+            .period(args.period);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 领取云豆。 (raw response: status, headers, body, JSON, location).
+    pub async fn musician_cloudbean_obtain_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: MusicianCloudbeanObtainArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self
+            .client
+            .musician_cloudbean_obtain()
+            .id(args.id)
+            .period(args.period);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 音乐人数据概况。
+    pub async fn musician_data_overview(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.musician_data_overview();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 音乐人数据概况。 (raw response: status, headers, body, JSON, location).
+    pub async fn musician_data_overview_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.musician_data_overview();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 音乐人歌曲播放趋势。
+    pub async fn musician_play_trend(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: MusicianPlayTrendArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self
+            .client
+            .musician_play_trend()
+            .start_time(args.start_time)
+            .end_time(args.end_time);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 音乐人歌曲播放趋势。 (raw response: status, headers, body, JSON, location).
+    pub async fn musician_play_trend_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: MusicianPlayTrendArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self
+            .client
+            .musician_play_trend()
+            .start_time(args.start_time)
+            .end_time(args.end_time);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 获取音乐人任务。
+    pub async fn musician_tasks(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.musician_tasks();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 获取音乐人任务。 (raw response: status, headers, body, JSON, location).
+    pub async fn musician_tasks_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.musician_tasks();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 获取音乐人任务(新)。
+    pub async fn musician_tasks_new(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.musician_tasks_new();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 获取音乐人任务(新)。 (raw response: status, headers, body, JSON, location).
+    pub async fn musician_tasks_new_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.musician_tasks_new();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 获取音乐人VIP任务。
+    pub async fn musician_vip_tasks(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.musician_vip_tasks();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 获取音乐人VIP任务。 (raw response: status, headers, body, JSON, location).
+    pub async fn musician_vip_tasks_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.musician_vip_tasks();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// MV 详情。
+    pub async fn mv_detail(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: MvDetailArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.mv_detail().mvid(args.mvid);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// MV 详情。 (raw response: status, headers, body, JSON, location).
+    pub async fn mv_detail_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: MvDetailArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.mv_detail().mvid(args.mvid);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 网易出品。
+    pub async fn mv_exclusive_rcmd(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: MvExclusiveRcmdArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.mv_exclusive_rcmd();
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 网易出品。 (raw response: status, headers, body, JSON, location).
+    pub async fn mv_exclusive_rcmd_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: MvExclusiveRcmdArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.mv_exclusive_rcmd();
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 最新 MV。
+    pub async fn mv_first(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: MvFirstArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.mv_first();
+        if let Some(value) = args.area {
+            builder = builder.area(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 最新 MV。 (raw response: status, headers, body, JSON, location).
+    pub async fn mv_first_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: MvFirstArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.mv_first();
+        if let Some(value) = args.area {
+            builder = builder.area(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// MV 收藏列表。
+    pub async fn mv_sublist(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: MvSublistArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.mv_sublist();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// MV 收藏列表。 (raw response: status, headers, body, JSON, location).
+    pub async fn mv_sublist_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: MvSublistArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.mv_sublist();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// MV 播放链接。
+    pub async fn mv_url(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: MvUrlArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.mv_url().mv_id(args.mv_id);
+        if let Some(value) = args.r {
+            builder = builder.r(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// MV 播放链接。 (raw response: status, headers, body, JSON, location).
+    pub async fn mv_url_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: MvUrlArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.mv_url().mv_id(args.mv_id);
+        if let Some(value) = args.r {
+            builder = builder.r(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 昵称是否重复。
+    pub async fn nickname_check(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: NicknameCheckArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.nickname_check().nickname(args.nickname);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 昵称是否重复。 (raw response: status, headers, body, JSON, location).
+    pub async fn nickname_check_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: NicknameCheckArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.nickname_check().nickname(args.nickname);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 私人 FM。
+    pub async fn personal_fm(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.personal_fm();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 私人 FM。 (raw response: status, headers, body, JSON, location).
+    pub async fn personal_fm_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.personal_fm();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 私人 FM 模式。
+    pub async fn personal_fm_mode(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: PersonalFmModeArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self
+            .client
+            .personal_fm_mode()
+            .mode(args.mode)
+            .submode(args.submode);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 私人 FM 模式。 (raw response: status, headers, body, JSON, location).
+    pub async fn personal_fm_mode_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: PersonalFmModeArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self
+            .client
+            .personal_fm_mode()
+            .mode(args.mode)
+            .submode(args.submode);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 推荐歌单。
+    pub async fn personalized_get(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: PersonalizedGetArgs,
+    ) -> Result<PersonalizedPlaylistData, FfiError> {
+        let mut builder = self.client.personalized_get();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 推荐歌单。 (raw response: status, headers, body, JSON, location).
+    pub async fn personalized_get_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: PersonalizedGetArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.personalized_get();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 推荐电台。
+    pub async fn personalized_djprogram(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<PersonalizedDjProgramData, FfiError> {
+        let mut builder = self.client.personalized_djprogram();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 推荐电台。 (raw response: status, headers, body, JSON, location).
+    pub async fn personalized_djprogram_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.personalized_djprogram();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 推荐 MV。
+    pub async fn personalized_mv(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<PersonalizedMvData, FfiError> {
+        let mut builder = self.client.personalized_mv();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 推荐 MV。 (raw response: status, headers, body, JSON, location).
+    pub async fn personalized_mv_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.personalized_mv();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 推荐新歌。
+    pub async fn personalized_newsong(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: PersonalizedNewsongArgs,
+    ) -> Result<PersonalizedNewSongData, FfiError> {
+        let mut builder = self.client.personalized_newsong();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.area_id {
+            builder = builder.area_id(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 推荐新歌。 (raw response: status, headers, body, JSON, location).
+    pub async fn personalized_newsong_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: PersonalizedNewsongArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.personalized_newsong();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.area_id {
+            builder = builder.area_id(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 独家放送。
+    pub async fn personalized_privatecontent(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<PrivateContentData, FfiError> {
+        let mut builder = self.client.personalized_privatecontent();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 独家放送。 (raw response: status, headers, body, JSON, location).
+    pub async fn personalized_privatecontent_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.personalized_privatecontent();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 独家放送列表。
+    pub async fn personalized_privatecontent_list(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: PersonalizedPrivatecontentListArgs,
+    ) -> Result<PrivateContentListData, FfiError> {
+        let mut builder = self.client.personalized_privatecontent_list();
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 独家放送列表。 (raw response: status, headers, body, JSON, location).
+    pub async fn personalized_privatecontent_list_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: PersonalizedPrivatecontentListArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.personalized_privatecontent_list();
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
         let decoded = builder.execute_raw_store(&session.store).await?;
         Ok(raw_response(decoded))
     }
@@ -1912,6 +7323,566 @@ impl NcmClient {
         session: std::sync::Arc<NcmSession>,
     ) -> Result<FfiRawResponse, FfiError> {
         let mut builder = self.client.playlist_hot();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 消息计数。
+    pub async fn playlist_count(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.playlist_count();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 消息计数。 (raw response: status, headers, body, JSON, location).
+    pub async fn playlist_count_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.playlist_count();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 歌单分类列表。
+    pub async fn playlist_category_list(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: PlaylistCategoryListArgs,
+    ) -> Result<PlaylistCategoryListData, FfiError> {
+        let mut builder = self.client.playlist_category_list();
+        if let Some(value) = args.cat {
+            builder = builder.cat(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 歌单分类列表。 (raw response: status, headers, body, JSON, location).
+    pub async fn playlist_category_list_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: PlaylistCategoryListArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.playlist_category_list();
+        if let Some(value) = args.cat {
+            builder = builder.cat(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 歌单动态信息。
+    pub async fn playlist_detail_dynamic(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: PlaylistDetailDynamicArgs,
+    ) -> Result<PlaylistDynamicInfo, FfiError> {
+        let mut builder = self
+            .client
+            .playlist_detail_dynamic()
+            .playlist_id(args.playlist_id);
+        if let Some(value) = args.s {
+            builder = builder.s(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 歌单动态信息。 (raw response: status, headers, body, JSON, location).
+    pub async fn playlist_detail_dynamic_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: PlaylistDetailDynamicArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self
+            .client
+            .playlist_detail_dynamic()
+            .playlist_id(args.playlist_id);
+        if let Some(value) = args.s {
+            builder = builder.s(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 相关歌单推荐。
+    pub async fn playlist_detail_rcmd_get(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: PlaylistDetailRcmdGetArgs,
+    ) -> Result<PlaylistRecommendationsData, FfiError> {
+        let mut builder = self
+            .client
+            .playlist_detail_rcmd_get()
+            .playlist_id(args.playlist_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 相关歌单推荐。 (raw response: status, headers, body, JSON, location).
+    pub async fn playlist_detail_rcmd_get_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: PlaylistDetailRcmdGetArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self
+            .client
+            .playlist_detail_rcmd_get()
+            .playlist_id(args.playlist_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 精品歌单标签列表。
+    pub async fn playlist_highquality_tags(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<PlaylistHighQualityTagsData, FfiError> {
+        let mut builder = self.client.playlist_highquality_tags();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 精品歌单标签列表。 (raw response: status, headers, body, JSON, location).
+    pub async fn playlist_highquality_tags_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.playlist_highquality_tags();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 我喜欢的歌单。
+    pub async fn playlist_mylike(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: PlaylistMylikeArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.playlist_mylike();
+        if let Some(value) = args.time {
+            builder = builder.time(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 我喜欢的歌单。 (raw response: status, headers, body, JSON, location).
+    pub async fn playlist_mylike_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: PlaylistMylikeArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.playlist_mylike();
+        if let Some(value) = args.time {
+            builder = builder.time(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 歌单收藏者。
+    pub async fn playlist_subscribers(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: PlaylistSubscribersArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self
+            .client
+            .playlist_subscribers()
+            .playlist_id(args.playlist_id);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 歌单收藏者。 (raw response: status, headers, body, JSON, location).
+    pub async fn playlist_subscribers_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: PlaylistSubscribersArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self
+            .client
+            .playlist_subscribers()
+            .playlist_id(args.playlist_id);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 最近播放的视频歌单。
+    pub async fn playlist_video_recent(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.playlist_video_recent();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 最近播放的视频歌单。 (raw response: status, headers, body, JSON, location).
+    pub async fn playlist_video_recent_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.playlist_video_recent();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 云随机播放。
+    pub async fn playmode_song_vector(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: PlaymodeSongVectorArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.playmode_song_vector().ids(args.ids);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 云随机播放。 (raw response: status, headers, body, JSON, location).
+    pub async fn playmode_song_vector_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: PlaymodeSongVectorArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.playmode_song_vector().ids(args.ids);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 推荐节目。
+    pub async fn program_recommend(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: ProgramRecommendArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.program_recommend().type_(args.type_);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 推荐节目。 (raw response: status, headers, body, JSON, location).
+    pub async fn program_recommend_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: ProgramRecommendArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.program_recommend().type_(args.type_);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 最近听歌列表。
+    pub async fn recent_listen_list(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.recent_listen_list();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 最近听歌列表。 (raw response: status, headers, body, JSON, location).
+    pub async fn recent_listen_list_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.recent_listen_list();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 推荐歌单（需要登录）。
+    pub async fn recommend_resource(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.recommend_resource();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 推荐歌单（需要登录）。 (raw response: status, headers, body, JSON, location).
+    pub async fn recommend_resource_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.recommend_resource();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 每日推荐歌曲（需要登录）。
+    pub async fn recommend_songs(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.recommend_songs();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 每日推荐歌曲（需要登录）。 (raw response: status, headers, body, JSON, location).
+    pub async fn recommend_songs_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.recommend_songs();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 不喜欢推荐歌曲。
+    pub async fn recommend_songs_dislike(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: RecommendSongsDislikeArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.recommend_songs_dislike().id(args.id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 不喜欢推荐歌曲。 (raw response: status, headers, body, JSON, location).
+    pub async fn recommend_songs_dislike_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: RecommendSongsDislikeArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.recommend_songs_dislike().id(args.id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 最近播放-专辑。
+    pub async fn record_recent_album(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: RecordRecentAlbumArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.record_recent_album();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 最近播放-专辑。 (raw response: status, headers, body, JSON, location).
+    pub async fn record_recent_album_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: RecordRecentAlbumArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.record_recent_album();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 最近播放-电台。
+    pub async fn record_recent_dj(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: RecordRecentDjArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.record_recent_dj();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 最近播放-电台。 (raw response: status, headers, body, JSON, location).
+    pub async fn record_recent_dj_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: RecordRecentDjArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.record_recent_dj();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 最近播放-歌单。
+    pub async fn record_recent_playlist(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: RecordRecentPlaylistArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.record_recent_playlist();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 最近播放-歌单。 (raw response: status, headers, body, JSON, location).
+    pub async fn record_recent_playlist_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: RecordRecentPlaylistArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.record_recent_playlist();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 最近播放-歌曲。
+    pub async fn record_recent_song(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: RecordRecentSongArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.record_recent_song();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 最近播放-歌曲。 (raw response: status, headers, body, JSON, location).
+    pub async fn record_recent_song_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: RecordRecentSongArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.record_recent_song();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 最近播放-视频。
+    pub async fn record_recent_video(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: RecordRecentVideoArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.record_recent_video();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 最近播放-视频。 (raw response: status, headers, body, JSON, location).
+    pub async fn record_recent_video_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: RecordRecentVideoArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.record_recent_video();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 最近播放-声音。
+    pub async fn record_recent_voice(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: RecordRecentVoiceArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.record_recent_voice();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 最近播放-声音。 (raw response: status, headers, body, JSON, location).
+    pub async fn record_recent_voice_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: RecordRecentVoiceArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.record_recent_voice();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
         let decoded = builder.execute_raw_store(&session.store).await?;
         Ok(raw_response(decoded))
     }
@@ -2325,6 +8296,216 @@ impl NcmClient {
         let decoded = builder.execute_raw_store(&session.store).await?;
         Ok(raw_response(decoded))
     }
+    /// 乐谱列表。
+    pub async fn sheet_list(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SheetListArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.sheet_list().id(args.id);
+        if let Some(value) = args.ab {
+            builder = builder.ab(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 乐谱列表。 (raw response: status, headers, body, JSON, location).
+    pub async fn sheet_list_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SheetListArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.sheet_list().id(args.id);
+        if let Some(value) = args.ab {
+            builder = builder.ab(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 乐谱预览。
+    pub async fn sheet_preview(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SheetPreviewArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.sheet_preview().id(args.id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 乐谱预览。 (raw response: status, headers, body, JSON, location).
+    pub async fn sheet_preview_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SheetPreviewArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.sheet_preview().id(args.id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 相似歌手。
+    pub async fn simi_artist(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SimiArtistArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.simi_artist().artist_id(args.artist_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 相似歌手。 (raw response: status, headers, body, JSON, location).
+    pub async fn simi_artist_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SimiArtistArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.simi_artist().artist_id(args.artist_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 相似 MV。
+    pub async fn simi_mv(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SimiMvArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.simi_mv().mvid(args.mvid);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 相似 MV。 (raw response: status, headers, body, JSON, location).
+    pub async fn simi_mv_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SimiMvArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.simi_mv().mvid(args.mvid);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 相似歌单。
+    pub async fn simi_playlist(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SimiPlaylistArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.simi_playlist().playlist_id(args.playlist_id);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 相似歌单。 (raw response: status, headers, body, JSON, location).
+    pub async fn simi_playlist_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SimiPlaylistArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.simi_playlist().playlist_id(args.playlist_id);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 相似歌曲。
+    pub async fn simi_song(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SimiSongArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.simi_song().song_id(args.song_id);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 相似歌曲。 (raw response: status, headers, body, JSON, location).
+    pub async fn simi_song_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SimiSongArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.simi_song().song_id(args.song_id);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 相似用户。
+    pub async fn simi_user(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SimiUserArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.simi_user().user_id(args.user_id);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 相似用户。 (raw response: status, headers, body, JSON, location).
+    pub async fn simi_user_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SimiUserArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.simi_user().user_id(args.user_id);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
     /// 按 id 批量查询歌曲详情。返回对象保留同级的 `songs` 和 `privileges` 字段，分别包含歌曲详情和播放权限。
     pub async fn song_detail(
         &self,
@@ -2511,6 +8692,922 @@ impl NcmClient {
         let decoded = builder.execute_raw_store(&session.store).await?;
         Ok(raw_response(decoded))
     }
+    /// 会员下载歌曲记录。
+    pub async fn song_downlist(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SongDownlistArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.song_downlist();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 会员下载歌曲记录。 (raw response: status, headers, body, JSON, location).
+    pub async fn song_downlist_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SongDownlistArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.song_downlist();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 会员本月下载歌曲记录。
+    pub async fn song_monthdownlist(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SongMonthdownlistArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.song_monthdownlist();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 会员本月下载歌曲记录。 (raw response: status, headers, body, JSON, location).
+    pub async fn song_monthdownlist_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SongMonthdownlistArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.song_monthdownlist();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 已购单曲。
+    pub async fn song_purchased(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SongPurchasedArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.song_purchased();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 已购单曲。 (raw response: status, headers, body, JSON, location).
+    pub async fn song_purchased_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SongPurchasedArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.song_purchased();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 歌曲红心数量。
+    pub async fn song_red_count(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SongRedCountArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.song_red_count().song_id(args.song_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 歌曲红心数量。 (raw response: status, headers, body, JSON, location).
+    pub async fn song_red_count_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SongRedCountArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.song_red_count().song_id(args.song_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 已购买单曲。
+    pub async fn song_singledownlist(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SongSingledownlistArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.song_singledownlist();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 已购买单曲。 (raw response: status, headers, body, JSON, location).
+    pub async fn song_singledownlist_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: SongSingledownlistArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.song_singledownlist();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 曲风-专辑。
+    pub async fn style_album(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: StyleAlbumArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.style_album().tag_id(args.tag_id);
+        if let Some(value) = args.cursor {
+            builder = builder.cursor(value);
+        }
+        if let Some(value) = args.size {
+            builder = builder.size(value);
+        }
+        if let Some(value) = args.sort {
+            builder = builder.sort(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 曲风-专辑。 (raw response: status, headers, body, JSON, location).
+    pub async fn style_album_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: StyleAlbumArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.style_album().tag_id(args.tag_id);
+        if let Some(value) = args.cursor {
+            builder = builder.cursor(value);
+        }
+        if let Some(value) = args.size {
+            builder = builder.size(value);
+        }
+        if let Some(value) = args.sort {
+            builder = builder.sort(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 曲风-歌手。
+    pub async fn style_artist(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: StyleArtistArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.style_artist().tag_id(args.tag_id);
+        if let Some(value) = args.cursor {
+            builder = builder.cursor(value);
+        }
+        if let Some(value) = args.size {
+            builder = builder.size(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 曲风-歌手。 (raw response: status, headers, body, JSON, location).
+    pub async fn style_artist_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: StyleArtistArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.style_artist().tag_id(args.tag_id);
+        if let Some(value) = args.cursor {
+            builder = builder.cursor(value);
+        }
+        if let Some(value) = args.size {
+            builder = builder.size(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 曲风详情。
+    pub async fn style_detail(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: StyleDetailArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.style_detail().tag_id(args.tag_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 曲风详情。 (raw response: status, headers, body, JSON, location).
+    pub async fn style_detail_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: StyleDetailArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.style_detail().tag_id(args.tag_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 曲风列表。
+    pub async fn style_list(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.style_list();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 曲风列表。 (raw response: status, headers, body, JSON, location).
+    pub async fn style_list_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.style_list();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 曲风-歌单。
+    pub async fn style_playlist(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: StylePlaylistArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.style_playlist().tag_id(args.tag_id);
+        if let Some(value) = args.cursor {
+            builder = builder.cursor(value);
+        }
+        if let Some(value) = args.size {
+            builder = builder.size(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 曲风-歌单。 (raw response: status, headers, body, JSON, location).
+    pub async fn style_playlist_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: StylePlaylistArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.style_playlist().tag_id(args.tag_id);
+        if let Some(value) = args.cursor {
+            builder = builder.cursor(value);
+        }
+        if let Some(value) = args.size {
+            builder = builder.size(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 曲风偏好。
+    pub async fn style_preference(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.style_preference();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 曲风偏好。 (raw response: status, headers, body, JSON, location).
+    pub async fn style_preference_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.style_preference();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 曲风-歌曲。
+    pub async fn style_song(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: StyleSongArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.style_song().tag_id(args.tag_id);
+        if let Some(value) = args.cursor {
+            builder = builder.cursor(value);
+        }
+        if let Some(value) = args.size {
+            builder = builder.size(value);
+        }
+        if let Some(value) = args.sort {
+            builder = builder.sort(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 曲风-歌曲。 (raw response: status, headers, body, JSON, location).
+    pub async fn style_song_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: StyleSongArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.style_song().tag_id(args.tag_id);
+        if let Some(value) = args.cursor {
+            builder = builder.cursor(value);
+        }
+        if let Some(value) = args.size {
+            builder = builder.size(value);
+        }
+        if let Some(value) = args.sort {
+            builder = builder.sort(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 获取达人达标信息。
+    pub async fn threshold_detail_get(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.threshold_detail_get();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 获取达人达标信息。 (raw response: status, headers, body, JSON, location).
+    pub async fn threshold_detail_get_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.threshold_detail_get();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 热门歌手。
+    pub async fn top_artists(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: TopArtistsArgs,
+    ) -> Result<TopArtistsData, FfiError> {
+        let mut builder = self.client.top_artists();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 热门歌手。 (raw response: status, headers, body, JSON, location).
+    pub async fn top_artists_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: TopArtistsArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.top_artists();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// MV 排行榜。
+    pub async fn top_mv(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: TopMvArgs,
+    ) -> Result<TopMvData, FfiError> {
+        let mut builder = self.client.top_mv();
+        if let Some(value) = args.area {
+            builder = builder.area(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// MV 排行榜。 (raw response: status, headers, body, JSON, location).
+    pub async fn top_mv_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: TopMvArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.top_mv();
+        if let Some(value) = args.area {
+            builder = builder.area(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 精品歌单。
+    pub async fn top_playlist_highquality(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: TopPlaylistHighqualityArgs,
+    ) -> Result<TopPlaylistsData, FfiError> {
+        let mut builder = self.client.top_playlist_highquality();
+        if let Some(value) = args.cat {
+            builder = builder.cat(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.before {
+            builder = builder.before(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response.into_result()?.into())
+    }
+    /// 精品歌单。 (raw response: status, headers, body, JSON, location).
+    pub async fn top_playlist_highquality_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: TopPlaylistHighqualityArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.top_playlist_highquality();
+        if let Some(value) = args.cat {
+            builder = builder.cat(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.before {
+            builder = builder.before(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 新歌速递。
+    pub async fn top_song(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: TopSongArgs,
+    ) -> Result<Vec<Song>, FfiError> {
+        let mut builder = self.client.top_song();
+        if let Some(value) = args.type_ {
+            builder = builder.type_(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(response
+            .into_result()?
+            .into_iter()
+            .map(Into::into)
+            .collect())
+    }
+    /// 新歌速递。 (raw response: status, headers, body, JSON, location).
+    pub async fn top_song_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: TopSongArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.top_song();
+        if let Some(value) = args.type_ {
+            builder = builder.type_(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 话题详情。
+    pub async fn topic_detail(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: TopicDetailArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.topic_detail().actid(args.actid);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 话题详情。 (raw response: status, headers, body, JSON, location).
+    pub async fn topic_detail_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: TopicDetailArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.topic_detail().actid(args.actid);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 话题详情热门动态。
+    pub async fn topic_detail_event_hot(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: TopicDetailEventHotArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.topic_detail_event_hot().actid(args.actid);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 话题详情热门动态。 (raw response: status, headers, body, JSON, location).
+    pub async fn topic_detail_event_hot_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: TopicDetailEventHotArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.topic_detail_event_hot().actid(args.actid);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 收藏的专栏。
+    pub async fn topic_sublist(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: TopicSublistArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.topic_sublist();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 收藏的专栏。 (raw response: status, headers, body, JSON, location).
+    pub async fn topic_sublist_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: TopicSublistArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.topic_sublist();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 排行榜列表。
+    pub async fn toplist_get(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.toplist_get();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 排行榜列表。 (raw response: status, headers, body, JSON, location).
+    pub async fn toplist_get_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.toplist_get();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 排行榜详情。
+    pub async fn toplist_detail(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.toplist_detail();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 排行榜详情。 (raw response: status, headers, body, JSON, location).
+    pub async fn toplist_detail_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.toplist_detail();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 所有榜单内容摘要v2。
+    pub async fn toplist_detail_v2(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.toplist_detail_v2();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 所有榜单内容摘要v2。 (raw response: status, headers, body, JSON, location).
+    pub async fn toplist_detail_v2_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.toplist_detail_v2();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 专辑简要百科信息。
+    pub async fn ugc_album_get(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UgcAlbumGetArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.ugc_album_get().album_id(args.album_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 专辑简要百科信息。 (raw response: status, headers, body, JSON, location).
+    pub async fn ugc_album_get_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UgcAlbumGetArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.ugc_album_get().album_id(args.album_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 歌手简要百科信息。
+    pub async fn ugc_artist_get(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UgcArtistGetArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.ugc_artist_get().artist_id(args.artist_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 歌手简要百科信息。 (raw response: status, headers, body, JSON, location).
+    pub async fn ugc_artist_get_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UgcArtistGetArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.ugc_artist_get().artist_id(args.artist_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 搜索歌手。
+    pub async fn ugc_artist_search(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UgcArtistSearchArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.ugc_artist_search().keyword(args.keyword);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 搜索歌手。 (raw response: status, headers, body, JSON, location).
+    pub async fn ugc_artist_search_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UgcArtistSearchArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.ugc_artist_search().keyword(args.keyword);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 用户贡献内容。
+    pub async fn ugc_detail(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UgcDetailArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.ugc_detail();
+        if let Some(value) = args.audit_status {
+            builder = builder.audit_status(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        if let Some(value) = args.order {
+            builder = builder.order(value);
+        }
+        if let Some(value) = args.sort_by {
+            builder = builder.sort_by(value);
+        }
+        if let Some(value) = args.type_ {
+            let value = serde_json::from_str(&value).map_err(|error| FfiError::Unsupported {
+                message: format!("{}: {error}", "ugc.detail: `type` must be JSON"),
+            })?;
+            builder = builder.type_(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 用户贡献内容。 (raw response: status, headers, body, JSON, location).
+    pub async fn ugc_detail_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UgcDetailArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.ugc_detail();
+        if let Some(value) = args.audit_status {
+            builder = builder.audit_status(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        if let Some(value) = args.order {
+            builder = builder.order(value);
+        }
+        if let Some(value) = args.sort_by {
+            builder = builder.sort_by(value);
+        }
+        if let Some(value) = args.type_ {
+            let value = serde_json::from_str(&value).map_err(|error| FfiError::Unsupported {
+                message: format!("{}: {error}", "ugc.detail: `type` must be JSON"),
+            })?;
+            builder = builder.type_(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// MV简要百科信息。
+    pub async fn ugc_mv_get(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UgcMvGetArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.ugc_mv_get().mv_id(args.mv_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// MV简要百科信息。 (raw response: status, headers, body, JSON, location).
+    pub async fn ugc_mv_get_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UgcMvGetArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.ugc_mv_get().mv_id(args.mv_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 歌曲简要百科信息。
+    pub async fn ugc_song_get(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UgcSongGetArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.ugc_song_get().song_id(args.song_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 歌曲简要百科信息。 (raw response: status, headers, body, JSON, location).
+    pub async fn ugc_song_get_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UgcSongGetArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.ugc_song_get().song_id(args.song_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 用户贡献条目、积分、云贝数量。
+    pub async fn ugc_user_devote(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.ugc_user_devote();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 用户贡献条目、积分、云贝数量。 (raw response: status, headers, body, JSON, location).
+    pub async fn ugc_user_devote_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.ugc_user_devote();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
     /// 获取当前登录账号信息。
     pub async fn user_account(
         &self,
@@ -2582,6 +9679,1147 @@ impl NcmClient {
         if let Some(value) = args.period {
             builder = builder.period(value.into());
         }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 根据昵称获取用户ID。
+    pub async fn user_get_ids(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UserGetIdsArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.user_get_ids().nicknames(args.nicknames);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 根据昵称获取用户ID。 (raw response: status, headers, body, JSON, location).
+    pub async fn user_get_ids_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UserGetIdsArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.user_get_ids().nicknames(args.nicknames);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 喜欢音乐列表。
+    pub async fn user_like_list(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UserLikeListArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.user_like_list().user_id(args.user_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 喜欢音乐列表。 (raw response: status, headers, body, JSON, location).
+    pub async fn user_like_list_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UserLikeListArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.user_like_list().user_id(args.user_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 设置。
+    pub async fn user_setting(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.user_setting();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 设置。 (raw response: status, headers, body, JSON, location).
+    pub async fn user_setting_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.user_setting();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 用户创建的电台。
+    pub async fn user_audio(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UserAudioArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.user_audio().user_id(args.user_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 用户创建的电台。 (raw response: status, headers, body, JSON, location).
+    pub async fn user_audio_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UserAudioArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.user_audio().user_id(args.user_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 用户云盘数据。
+    pub async fn user_cloud(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UserCloudArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.user_cloud();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 用户云盘数据。 (raw response: status, headers, body, JSON, location).
+    pub async fn user_cloud_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UserCloudArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.user_cloud();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 用户评论历史。
+    pub async fn user_comment_history(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UserCommentHistoryArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.user_comment_history().user_id(args.user_id);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.time {
+            builder = builder.time(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 用户评论历史。 (raw response: status, headers, body, JSON, location).
+    pub async fn user_comment_history_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UserCommentHistoryArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.user_comment_history().user_id(args.user_id);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.time {
+            builder = builder.time(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 用户徽章。
+    pub async fn user_medal(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UserMedalArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.user_medal().user_id(args.user_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 用户徽章。 (raw response: status, headers, body, JSON, location).
+    pub async fn user_medal_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UserMedalArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.user_medal().user_id(args.user_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 用户是否互相关注。
+    pub async fn user_mutualfollow_get(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UserMutualfollowGetArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.user_mutualfollow_get().user_id(args.user_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 用户是否互相关注。 (raw response: status, headers, body, JSON, location).
+    pub async fn user_mutualfollow_get_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UserMutualfollowGetArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.user_mutualfollow_get().user_id(args.user_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 用户歌单。
+    pub async fn user_playlist(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UserPlaylistArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.user_playlist().user_id(args.user_id);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 用户歌单。 (raw response: status, headers, body, JSON, location).
+    pub async fn user_playlist_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UserPlaylistArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.user_playlist().user_id(args.user_id);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 更换绑定手机。
+    pub async fn user_replacephone(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UserReplacephoneArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self
+            .client
+            .user_replacephone()
+            .phone(args.phone)
+            .captcha(args.captcha)
+            .oldcaptcha(args.oldcaptcha);
+        if let Some(value) = args.countrycode {
+            builder = builder.countrycode(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 更换绑定手机。 (raw response: status, headers, body, JSON, location).
+    pub async fn user_replacephone_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UserReplacephoneArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self
+            .client
+            .user_replacephone()
+            .phone(args.phone)
+            .captcha(args.captcha)
+            .oldcaptcha(args.oldcaptcha);
+        if let Some(value) = args.countrycode {
+            builder = builder.countrycode(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 用户状态。
+    pub async fn user_social_status(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UserSocialStatusArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.user_social_status().user_id(args.user_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 用户状态。 (raw response: status, headers, body, JSON, location).
+    pub async fn user_social_status_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: UserSocialStatusArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.user_social_status().user_id(args.user_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 用户状态 - 相同状态的用户。
+    pub async fn user_social_status_rcmd(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.user_social_status_rcmd();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 用户状态 - 相同状态的用户。 (raw response: status, headers, body, JSON, location).
+    pub async fn user_social_status_rcmd_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.user_social_status_rcmd();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 用户状态 - 支持设置的状态。
+    pub async fn user_social_status_support(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.user_social_status_support();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 用户状态 - 支持设置的状态。 (raw response: status, headers, body, JSON, location).
+    pub async fn user_social_status_support_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.user_social_status_support();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 用户订阅数。
+    pub async fn user_subcount(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.user_subcount();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 用户订阅数。 (raw response: status, headers, body, JSON, location).
+    pub async fn user_subcount_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.user_subcount();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 视频分类列表。
+    pub async fn video_category_list(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: VideoCategoryListArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.video_category_list();
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 视频分类列表。 (raw response: status, headers, body, JSON, location).
+    pub async fn video_category_list_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: VideoCategoryListArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.video_category_list();
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 视频详情。
+    pub async fn video_detail(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: VideoDetailArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.video_detail().video_id(args.video_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 视频详情。 (raw response: status, headers, body, JSON, location).
+    pub async fn video_detail_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: VideoDetailArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.video_detail().video_id(args.video_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 视频标签/分组下的视频。
+    pub async fn video_group(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: VideoGroupArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.video_group().video_id(args.video_id);
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 视频标签/分组下的视频。 (raw response: status, headers, body, JSON, location).
+    pub async fn video_group_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: VideoGroupArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.video_group().video_id(args.video_id);
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 视频分组列表。
+    pub async fn video_group_list(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.video_group_list();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 视频分组列表。 (raw response: status, headers, body, JSON, location).
+    pub async fn video_group_list_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.video_group_list();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 全部视频列表。
+    pub async fn video_timeline_all(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: VideoTimelineAllArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.video_timeline_all();
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 全部视频列表。 (raw response: status, headers, body, JSON, location).
+    pub async fn video_timeline_all_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: VideoTimelineAllArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.video_timeline_all();
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 推荐视频。
+    pub async fn video_timeline_recommend(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: VideoTimelineRecommendArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.video_timeline_recommend();
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 推荐视频。 (raw response: status, headers, body, JSON, location).
+    pub async fn video_timeline_recommend_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: VideoTimelineRecommendArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.video_timeline_recommend();
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 会员成长值。
+    pub async fn vip_growthpoint(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.vip_growthpoint();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 会员成长值。 (raw response: status, headers, body, JSON, location).
+    pub async fn vip_growthpoint_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.vip_growthpoint();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 会员成长值领取记录。
+    pub async fn vip_growthpoint_details(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: VipGrowthpointDetailsArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.vip_growthpoint_details();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 会员成长值领取记录。 (raw response: status, headers, body, JSON, location).
+    pub async fn vip_growthpoint_details_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: VipGrowthpointDetailsArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.vip_growthpoint_details();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 领取会员成长值。
+    pub async fn vip_growthpoint_get(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: VipGrowthpointGetArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.vip_growthpoint_get().ids(args.ids);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 领取会员成长值。 (raw response: status, headers, body, JSON, location).
+    pub async fn vip_growthpoint_get_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: VipGrowthpointGetArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.vip_growthpoint_get().ids(args.ids);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 获取 VIP 信息。
+    pub async fn vip_info(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: VipInfoArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.vip_info().user_id(args.user_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 获取 VIP 信息。 (raw response: status, headers, body, JSON, location).
+    pub async fn vip_info_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: VipInfoArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.vip_info().user_id(args.user_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 获取 VIP 信息 v2。
+    pub async fn vip_info_v2(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: VipInfoV2Args,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.vip_info_v2().user_id(args.user_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 获取 VIP 信息 v2。 (raw response: status, headers, body, JSON, location).
+    pub async fn vip_info_v2_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: VipInfoV2Args,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.vip_info_v2().user_id(args.user_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 会员任务列表。
+    pub async fn vip_tasks(&self, session: std::sync::Arc<NcmSession>) -> Result<String, FfiError> {
+        let mut builder = self.client.vip_tasks();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 会员任务列表。 (raw response: status, headers, body, JSON, location).
+    pub async fn vip_tasks_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.vip_tasks();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 声音详情。
+    pub async fn voice_detail(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: VoiceDetailArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.voice_detail().voice_id(args.voice_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 声音详情。 (raw response: status, headers, body, JSON, location).
+    pub async fn voice_detail_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: VoiceDetailArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.voice_detail().voice_id(args.voice_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 声音歌词。
+    pub async fn voice_lyric(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: VoiceLyricArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.voice_lyric().voice_id(args.voice_id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 声音歌词。 (raw response: status, headers, body, JSON, location).
+    pub async fn voice_lyric_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: VoiceLyricArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.voice_lyric().voice_id(args.voice_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 声音列表详情。
+    pub async fn voicelist_detail(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: VoicelistDetailArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.voicelist_detail().id(args.id);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 声音列表详情。 (raw response: status, headers, body, JSON, location).
+    pub async fn voicelist_detail_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: VoicelistDetailArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.voicelist_detail().id(args.id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 声音列表。
+    pub async fn voicelist_list(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: VoicelistListArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self
+            .client
+            .voicelist_list()
+            .voice_list_id(args.voice_list_id);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 声音列表。 (raw response: status, headers, body, JSON, location).
+    pub async fn voicelist_list_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: VoicelistListArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self
+            .client
+            .voicelist_list()
+            .voice_list_id(args.voice_list_id);
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 我创建的播客声音。
+    pub async fn voicelist_my_created(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: VoicelistMyCreatedArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.voicelist_my_created();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 我创建的播客声音。 (raw response: status, headers, body, JSON, location).
+    pub async fn voicelist_my_created_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: VoicelistMyCreatedArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.voicelist_my_created();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 声音列表搜索。
+    pub async fn voicelist_search(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: VoicelistSearchArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.voicelist_search();
+        if let Some(value) = args.keyword {
+            builder = builder.keyword(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 声音列表搜索。 (raw response: status, headers, body, JSON, location).
+    pub async fn voicelist_search_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: VoicelistSearchArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.voicelist_search();
+        if let Some(value) = args.keyword {
+            builder = builder.keyword(value);
+        }
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 云贝数量。
+    pub async fn yunbei_get(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.yunbei_get();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 云贝数量。 (raw response: status, headers, body, JSON, location).
+    pub async fn yunbei_get_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.yunbei_get();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 云贝支出记录。
+    pub async fn yunbei_expense(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: YunbeiExpenseArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.yunbei_expense();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 云贝支出记录。 (raw response: status, headers, body, JSON, location).
+    pub async fn yunbei_expense_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: YunbeiExpenseArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.yunbei_expense();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 云贝账户信息。
+    pub async fn yunbei_info(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.yunbei_info();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 云贝账户信息。 (raw response: status, headers, body, JSON, location).
+    pub async fn yunbei_info_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.yunbei_info();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 云贝推歌。
+    pub async fn yunbei_rcmd_song(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: YunbeiRcmdSongArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.yunbei_rcmd_song().id(args.id);
+        if let Some(value) = args.reason {
+            builder = builder.reason(value);
+        }
+        if let Some(value) = args.yunbei_num {
+            builder = builder.yunbei_num(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 云贝推歌。 (raw response: status, headers, body, JSON, location).
+    pub async fn yunbei_rcmd_song_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: YunbeiRcmdSongArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.yunbei_rcmd_song().id(args.id);
+        if let Some(value) = args.reason {
+            builder = builder.reason(value);
+        }
+        if let Some(value) = args.yunbei_num {
+            builder = builder.yunbei_num(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 云贝收入记录。
+    pub async fn yunbei_receipt(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: YunbeiReceiptArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.yunbei_receipt();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 云贝收入记录。 (raw response: status, headers, body, JSON, location).
+    pub async fn yunbei_receipt_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: YunbeiReceiptArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.yunbei_receipt();
+        if let Some(value) = args.limit {
+            builder = builder.limit(value);
+        }
+        if let Some(value) = args.offset {
+            builder = builder.offset(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 云贝完成任务。
+    pub async fn yunbei_task_finish(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: YunbeiTaskFinishArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self
+            .client
+            .yunbei_task_finish()
+            .user_task_id(args.user_task_id);
+        if let Some(value) = args.deposit_code {
+            builder = builder.deposit_code(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 云贝完成任务。 (raw response: status, headers, body, JSON, location).
+    pub async fn yunbei_task_finish_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: YunbeiTaskFinishArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self
+            .client
+            .yunbei_task_finish()
+            .user_task_id(args.user_task_id);
+        if let Some(value) = args.deposit_code {
+            builder = builder.deposit_code(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 云贝所有任务列表。
+    pub async fn yunbei_tasks(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.yunbei_tasks();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 云贝所有任务列表。 (raw response: status, headers, body, JSON, location).
+    pub async fn yunbei_tasks_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.yunbei_tasks();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 云贝待完成任务列表。
+    pub async fn yunbei_tasks_todo(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.yunbei_tasks_todo();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 云贝待完成任务列表。 (raw response: status, headers, body, JSON, location).
+    pub async fn yunbei_tasks_todo_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.yunbei_tasks_todo();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 云贝今日签到信息。
+    pub async fn yunbei_today(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.yunbei_today();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 云贝今日签到信息。 (raw response: status, headers, body, JSON, location).
+    pub async fn yunbei_today_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.yunbei_today();
         let decoded = builder.execute_raw_store(&session.store).await?;
         Ok(raw_response(decoded))
     }

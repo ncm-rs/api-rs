@@ -477,11 +477,12 @@ impl Param {
             if self.default.is_none() {
                 return Err("default_on_falsy requires a default".into());
             }
-            if !matches!(ty, Ty::U64 | Ty::String)
+            if !matches!(ty, Ty::U64 | Ty::String | Ty::Json)
                 && !matches!((ty, self.wire_type), (Ty::Enum(_), WireType::Integer))
             {
                 return Err(
-                    "default_on_falsy requires a number, string or integer-wire enum".into(),
+                    "default_on_falsy requires a number, string, JSON value or integer-wire enum"
+                        .into(),
                 );
             }
         }
@@ -1323,7 +1324,7 @@ wire = "type"
     }
 
     #[test]
-    fn falsy_defaults_require_optional_number_string_or_integer_wire_enum() {
+    fn falsy_defaults_require_supported_optional_scalar_types() {
         for (ty, wire, default, valid) in [
             ("u64", "integer", "default = 2", true),
             ("u64", "string", "default = '2'", true),
@@ -1333,7 +1334,7 @@ wire = "type"
             ("u64", "integer", "required = true\ndefault = 2", false),
             ("bool", "boolean", "default = true", false),
             ("enum:Kind", "string", "default = '1'", false),
-            ("json", "json", "default = 0", false),
+            ("json", "json", "default = 0", true),
             ("string_list", "string", "default = 'a,b'", false),
         ] {
             let input = format!(

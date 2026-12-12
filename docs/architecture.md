@@ -4,11 +4,13 @@
 
 ## 生成链路
 
-```
-docs/api/<category>.md ──► ncm-gen ──► crates/ncm-api/src/generated/*.rs
-                              │          crates/ncm-http/src/routes.rs
-                              │          openapi/openapi.json
-                              └────────► 本站的 /api/ 与 /docs/
+```mermaid
+flowchart LR
+    spec["docs/api/&lt;category&gt;.md"] --> gen["ncm-gen"]
+    gen --> rust["crates/ncm-api/src/generated/*.rs"]
+    gen --> routes["crates/ncm-http/src/routes.rs"]
+    gen --> openapi["openapi/openapi.json"]
+    gen --> site["本站的 /api/ 与 /docs/"]
 ```
 
 - 参数、返回类型、信封和平台等机器可读信息来自每个 `##` 小节里的 TOML 元数据；可见的 bullet 和正文进入文档。

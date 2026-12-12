@@ -60,16 +60,22 @@ const layout =
 const pageTitle = title === site.title ? title : `${title} · ${site.title}`;
 ---
 <!doctype html>
-<html lang={site.lang} data-theme="auto">
+<html lang={site.lang} data-theme="auto" data-theme-choice="auto">
   <head>
     <meta charset="utf-8" />
     <script is:inline>
       (function () {
         try {
-          var theme = localStorage.getItem("ncm-theme");
-          if (theme === "light" || theme === "dark") {
-            document.documentElement.dataset.theme = theme;
-          }
+          var stored = localStorage.getItem("ncm-theme");
+          var choice = stored === "light" || stored === "dark" ? stored : "auto";
+          var root = document.documentElement;
+          root.dataset.themeChoice = choice;
+          root.dataset.theme =
+            choice === "auto"
+              ? window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light"
+              : choice;
         } catch (error) {
           /* storage may be unavailable; fall back to the auto theme */
         }

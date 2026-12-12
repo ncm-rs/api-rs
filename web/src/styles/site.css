@@ -285,9 +285,9 @@ pagefind-searchbox {
   display: none;
 }
 
-:root[data-theme="auto"] .theme-menu .icon-auto,
-:root[data-theme="light"] .theme-menu .icon-light,
-:root[data-theme="dark"] .theme-menu .icon-dark {
+:root[data-theme-choice="auto"] .theme-menu .icon-auto,
+:root[data-theme-choice="light"] .theme-menu .icon-light,
+:root[data-theme-choice="dark"] .theme-menu .icon-dark {
   display: block;
 }
 

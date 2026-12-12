@@ -20,9 +20,19 @@
   var themeChoice =
     stored && themeChoices.indexOf(stored) !== -1 ? stored : "auto";
 
+  function resolveTheme(choice) {
+    if (choice === "light" || choice === "dark") {
+      return choice;
+    }
+    return window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
+  }
+
   function applyTheme(choice, persist) {
     themeChoice = choice;
-    root.dataset.theme = choice;
+    root.dataset.themeChoice = choice;
+    root.dataset.theme = resolveTheme(choice);
     themeButtons.forEach(function (button) {
       button.setAttribute(
         "aria-checked",
@@ -39,6 +49,18 @@
   }
 
   applyTheme(themeChoice, false);
+
+  var scheme = window.matchMedia("(prefers-color-scheme: dark)");
+  var onSchemeChange = function () {
+    if (themeChoice === "auto") {
+      root.dataset.theme = resolveTheme("auto");
+    }
+  };
+  if (scheme.addEventListener) {
+    scheme.addEventListener("change", onSchemeChange);
+  } else if (scheme.addListener) {
+    scheme.addListener(onSchemeChange);
+  }
 
   themeButtons.forEach(function (button) {
     button.addEventListener("click", function () {

@@ -103,6 +103,8 @@ cargo run -p ncm-flows --example real_register
 
 站点在 `web/`，是 Astro 应用。数据由 `ncm-gen site-data` 打印到 stdout，Astro 的 integration 在 dev/build 时调用它并缓存到内存；不落盘、不提交生成物。`docs/api/` 由 spec 结构化渲染，其余 Markdown 按目录结构发布。`site/site.toml` 只用于改标题和排序。
 
+流程图用 `` ```mermaid `` 围栏书写，由 `astro-mermaid` 在浏览器端渲染；目录树等纯文本结构继续用普通代码块。
+
 ```bash
 # 首次
 pnpm --dir web install

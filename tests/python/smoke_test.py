@@ -220,7 +220,7 @@ async def check_comment_add(client) -> None:
     }
     session = ncm_ffi.NcmSession.from_json(json.dumps(state).encode())
     args = ncm_ffi.CommentAddArgs(
-        resource_type=2, resource_id=17, content="fixture", anti_cheat_token="fixture"
+        resource_type=2, resource_id="17", content="fixture", anti_cheat_token="fixture"
     )
 
     for expected in (None, {"comment": {"id": 17}}, {"id": 18}):

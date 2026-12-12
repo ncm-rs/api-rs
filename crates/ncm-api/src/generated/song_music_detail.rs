@@ -73,7 +73,7 @@ impl SongMusicDetail<false> {
 }
 impl RequestBuilder for SongMusicDetail<true> {
     type Params = SongMusicDetailParams;
-    type Response = serde_json::Value;
+    type Response = SongMusicDetailData;
     const LABEL: &'static str = "song.music.detail";
     const PATH: &'static str = "/api/song/music/detail/get";
     const METHOD: http::Method = http::Method::POST;

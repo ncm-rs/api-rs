@@ -71,7 +71,7 @@ impl RegisterAnonimous<false> {
 }
 impl RequestBuilder for RegisterAnonimous<true> {
     type Params = RegisterAnonimousParams;
-    type Response = serde_json::Value;
+    type Response = AnonymousRegisterData;
     const LABEL: &'static str = "register.anonimous";
     const PATH: &'static str = "/api/register/anonimous";
     const METHOD: http::Method = http::Method::POST;

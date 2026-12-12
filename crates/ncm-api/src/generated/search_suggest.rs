@@ -61,7 +61,7 @@ impl SearchSuggest {
 }
 impl RequestBuilder for SearchSuggest {
     type Params = SearchSuggestParams;
-    type Response = serde_json::Value;
+    type Response = SearchSuggestData;
     const LABEL: &'static str = "search.suggest";
     const PATH: &'static str = "/api/search/suggest/web";
     const METHOD: http::Method = http::Method::POST;

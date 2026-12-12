@@ -102,7 +102,7 @@ impl SearchVoice<false> {
 }
 impl RequestBuilder for SearchVoice<true> {
     type Params = SearchVoiceParams;
-    type Response = serde_json::Value;
+    type Response = SearchVoiceData;
     const LABEL: &'static str = "search.voice";
     const PATH: &'static str = "/api/search/voice/get";
     const METHOD: http::Method = http::Method::POST;

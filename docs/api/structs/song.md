@@ -22,6 +22,7 @@ wire = "publishTime"
 * `ar` `Artist[]` (optional) - 歌手，可能有多位
 * `al` `Album` (optional) - 所属专辑
 * `alia` `string[]` (optional) - 歌曲别名
+* `privilege` `Privilege` (optional) - 播放权限，搜索结果中可能内联
 * `dt` `number` (optional) - 时长，单位毫秒
 * `fee` `number` (optional) - 收费类型
 * `mv` `number` (optional) - MV id，`0` 表示没有 MV

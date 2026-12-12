@@ -62,7 +62,7 @@ impl SearchSuggestMobile {
 }
 impl RequestBuilder for SearchSuggestMobile {
     type Params = SearchSuggestMobileParams;
-    type Response = serde_json::Value;
+    type Response = SearchSuggestKeywordData;
     const LABEL: &'static str = "search.suggest.mobile";
     const PATH: &'static str = "/api/search/suggest/keyword/get";
     const METHOD: http::Method = http::Method::POST;

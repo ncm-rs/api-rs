@@ -88,6 +88,9 @@ const authLabel =
         {api.examples.map((example: any) => (
           <details class="api-example">
             <summary>{example.name}</summary>
+            {example.description_html && (
+              <div class="api-example-description" set:html={example.description_html} />
+            )}
             <Code code={example.json} lang="json" />
           </details>
         ))}

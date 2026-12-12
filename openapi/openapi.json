@@ -72,6 +72,50 @@
         ],
         "type": "object"
       },
+      "AnonymousRegisterData": {
+        "additionalProperties": true,
+        "properties": {
+          "createTime": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "loginExtData": {},
+          "token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "userId": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
       "Artist": {
         "additionalProperties": true,
         "properties": {
@@ -203,6 +247,102 @@
         "required": [],
         "type": "object"
       },
+      "HotSearchItem": {
+        "additionalProperties": true,
+        "properties": {
+          "alg": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "iconType": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "iconUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "score": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "searchWord": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
       "ImmerseType": {
         "enum": [
           "c51",
@@ -235,6 +375,805 @@
           "1"
         ],
         "type": "string"
+      },
+      "LyricSearchData": {
+        "additionalProperties": true,
+        "properties": {
+          "more": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "moreText": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resources": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/LyricSearchResource"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sceneTransmissionInfo": {},
+          "searchQcReminder": {},
+          "searchResultExtDTO": {},
+          "totalCount": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "LyricSearchResource": {
+        "additionalProperties": true,
+        "properties": {
+          "highlightText": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lyric": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "matchedLyric": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "song": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Song"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "Playlist": {
+        "additionalProperties": true,
+        "properties": {
+          "commentCount": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "coverImgId": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "coverImgId_str": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "coverImgUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createTime": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "creator": {},
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "highQuality": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer",
+            "x-ncm-type": "u64"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ordered": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "playCount": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "playlistType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "privacy": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "shareCount": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "specialType": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subscribed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subscribedCount": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tags": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "trackCount": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "trackIds": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PlaylistTrackId"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "trackNumberUpdateTime": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "trackUpdateTime": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tracks": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Song"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updateTime": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "PlaylistCategoriesData": {
+        "additionalProperties": true,
+        "properties": {
+          "all": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlaylistCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "categories": {},
+          "sub": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PlaylistCategory"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "PlaylistCategory": {
+        "additionalProperties": true,
+        "properties": {
+          "activity": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "category": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hot": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "imgId": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "imgUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resourceCount": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resourceType": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "PlaylistDetailData": {
+        "additionalProperties": true,
+        "properties": {
+          "fromUserCount": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "playlist": {
+            "$ref": "#/components/schemas/Playlist"
+          },
+          "privileges": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Privilege"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "playlist"
+        ],
+        "type": "object"
+      },
+      "PlaylistHotData": {
+        "additionalProperties": true,
+        "properties": {
+          "tags": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PlaylistTag"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "PlaylistTag": {
+        "additionalProperties": true,
+        "properties": {
+          "activity": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "category": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createTime": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hot": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer",
+            "x-ncm-type": "u64"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "playlistTag": {},
+          "position": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "usedCount": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "PlaylistTrackId": {
+        "additionalProperties": true,
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer",
+            "x-ncm-type": "u64"
+          },
+          "t": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tr": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "uid": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "v": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
       },
       "Privilege": {
         "additionalProperties": true,
@@ -461,19 +1400,7 @@
               }
             ]
           },
-          "st": {
-            "anyOf": [
-              {
-                "format": "uint64",
-                "minimum": 0,
-                "type": "integer",
-                "x-ncm-type": "u64"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
+          "st": {},
           "subp": {
             "anyOf": [
               {
@@ -493,6 +1420,946 @@
         ],
         "type": "object"
       },
+      "SearchAlbum": {
+        "additionalProperties": true,
+        "properties": {
+          "artist": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SearchArtist"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "copyrightId": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer",
+            "x-ncm-type": "u64"
+          },
+          "mark": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "picId": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "publishTime": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "size": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "SearchArtist": {
+        "additionalProperties": true,
+        "properties": {
+          "albumSize": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "alias": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer",
+            "x-ncm-type": "u64"
+          },
+          "img1v1": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "img1v1Url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "musicSize": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "picId": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "picUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "SearchCloudData": {
+        "additionalProperties": true,
+        "properties": {
+          "songCount": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "songs": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Song"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "SearchDefaultData": {
+        "additionalProperties": true,
+        "properties": {
+          "action": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "alg": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bizQueryInfo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gap": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "imageUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "logInfo": {},
+          "realkeyword": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "searchType": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "showKeyword": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {},
+          "styleKeyword": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SearchStyleKeyword"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "trp_id": {},
+          "trp_type": {}
+        },
+        "required": [],
+        "type": "object"
+      },
+      "SearchGetData": {
+        "additionalProperties": true,
+        "properties": {
+          "hasMore": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "songCount": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "songs": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SearchSong"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "SearchHotData": {
+        "additionalProperties": true,
+        "properties": {
+          "hots": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SearchHotItem"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "SearchHotItem": {
+        "additionalProperties": true,
+        "properties": {
+          "first": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "iconType": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "second": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "third": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "SearchMultimatchData": {
+        "additionalProperties": true,
+        "properties": {
+          "artist": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SearchArtist"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "orders": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "SearchSong": {
+        "additionalProperties": true,
+        "properties": {
+          "album": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SearchAlbum"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "alias": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "artists": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SearchArtist"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "copyrightId": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "duration": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fee": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer",
+            "x-ncm-type": "u64"
+          },
+          "mark": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mvid": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rtype": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "SearchStyleKeyword": {
+        "additionalProperties": true,
+        "properties": {
+          "descWord": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "keyWord": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "SearchSuggestData": {
+        "additionalProperties": true,
+        "properties": {
+          "albums": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SearchAlbum"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "order": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "songs": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SearchSong"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "SearchSuggestKeyword": {
+        "additionalProperties": true,
+        "properties": {
+          "alg": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bizQueryInfo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "highLightInfo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "iconUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "keyword": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resourceId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resourceName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "SearchSuggestKeywordData": {
+        "additionalProperties": true,
+        "properties": {
+          "demote": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recTitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "suggests": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SearchSuggestKeyword"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "SearchSuggestLegacyData": {
+        "additionalProperties": true,
+        "properties": {
+          "allMatch": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SearchSuggestMatch"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "SearchSuggestMatch": {
+        "additionalProperties": true,
+        "properties": {
+          "alg": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "feature": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "keyword": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lastKeyword": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
       "SearchType": {
         "enum": [
           "1",
@@ -507,6 +2374,82 @@
           "1018"
         ],
         "type": "string"
+      },
+      "SearchVoiceData": {
+        "additionalProperties": true,
+        "properties": {
+          "demote": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hasMore": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hlWords": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "moreText": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resources": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/VoiceResource"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "totalCount": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
       },
       "Song": {
         "additionalProperties": true,
@@ -698,6 +2641,16 @@
               }
             ]
           },
+          "privilege": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Privilege"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "publishTime": {
             "anyOf": [
               {
@@ -749,6 +2702,152 @@
         ],
         "type": "object"
       },
+      "SongMusicDetailData": {
+        "additionalProperties": true,
+        "properties": {
+          "db": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SongQuality"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "h": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SongQuality"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hr": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SongQuality"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "je": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SongQuality"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "jm": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SongQuality"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "l": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SongQuality"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "m": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SongQuality"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sk": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SongQuality"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sks": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SongQuality"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "songId": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sq": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SongQuality"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "vi": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SongQuality"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "vis": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SongQuality"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
       "SongQuality": {
         "additionalProperties": true,
         "properties": {
@@ -772,6 +2871,16 @@
                 "minimum": 0,
                 "type": "integer",
                 "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "it": {
+            "anyOf": [
+              {
+                "type": "string"
               },
               {
                 "type": "null"
@@ -891,6 +3000,413 @@
         "required": [
           "id"
         ],
+        "type": "object"
+      },
+      "SongWikiBlock": {
+        "additionalProperties": true,
+        "properties": {
+          "adInfo": {},
+          "alg": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "blockCursor": {},
+          "blockParam": {},
+          "canRefresh": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "channel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "extInfo": {},
+          "hasMore": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hideTitle": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "showType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "uiElement": {},
+          "visibleStatus": {}
+        },
+        "required": [],
+        "type": "object"
+      },
+      "SongWikiSummaryData": {
+        "additionalProperties": true,
+        "properties": {
+          "blocks": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SongWikiBlock"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hasMore": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pageCodeContext": {},
+          "pageConfig": {}
+        },
+        "required": [],
+        "type": "object"
+      },
+      "VoiceBaseInfo": {
+        "additionalProperties": true,
+        "properties": {
+          "commentCount": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "coverUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createTime": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dj": {},
+          "duration": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "format": "uint64",
+            "minimum": 0,
+            "type": "integer",
+            "x-ncm-type": "u64"
+          },
+          "likedCount": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "listenerCount": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mainTrackId": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "programFeeType": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "shareCount": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subscribedCount": {
+            "anyOf": [
+              {
+                "format": "uint64",
+                "minimum": 0,
+                "type": "integer",
+                "x-ncm-type": "u64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "VoiceResource": {
+        "additionalProperties": true,
+        "properties": {
+          "action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "actionType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "alg": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "baseInfo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VoiceBaseInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "extInfo": {},
+          "idInList": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resourceId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resourceName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resourceType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "uiElement": {}
+        },
+        "required": [],
         "type": "object"
       }
     }
@@ -1626,6 +4142,157 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "云搜索单曲": {
+                    "summary": "云搜索单曲",
+                    "value": {
+                      "code": 200,
+                      "result": {
+                        "songCount": 10,
+                        "songs": [
+                          {
+                            "al": {
+                              "id": 402981386,
+                              "name": "奔向刹那之后（刹那のその先へ）",
+                              "pic": 109951174082495840,
+                              "picUrl": "http://p3.music.126.net/eHXWF4eAUii1bxAfYL35GA==/109951174082495840.jpg",
+                              "pic_str": "109951174082495840",
+                              "tns": []
+                            },
+                            "alia": [],
+                            "ar": [
+                              {
+                                "alias": [
+                                  "坂本理沙"
+                                ],
+                                "id": 12531080,
+                                "name": "R!N/Gemie",
+                                "tns": []
+                              },
+                              {
+                                "alias": [],
+                                "id": 36058808,
+                                "name": "网易阴阳师手游",
+                                "tns": []
+                              }
+                            ],
+                            "cd": "01",
+                            "dt": 210285,
+                            "fee": 8,
+                            "h": {
+                              "br": 320000,
+                              "fid": 0,
+                              "size": 8413485,
+                              "sr": 48000
+                            },
+                            "hr": {
+                              "br": 1791779,
+                              "fid": 0,
+                              "size": 47102081,
+                              "sr": 48000
+                            },
+                            "id": 3445943822,
+                            "l": {
+                              "br": 128000,
+                              "fid": 0,
+                              "size": 3365421,
+                              "sr": 48000
+                            },
+                            "m": {
+                              "br": 192000,
+                              "fid": 0,
+                              "size": 5048109,
+                              "sr": 48000
+                            },
+                            "mark": 17717002240,
+                            "mv": 0,
+                            "name": "奔向刹那之后（刹那のその先へ）",
+                            "no": 1,
+                            "privilege": {
+                              "chargeInfoList": [
+                                {
+                                  "chargeType": 0,
+                                  "rate": 128000
+                                },
+                                {
+                                  "chargeType": 0,
+                                  "rate": 192000
+                                },
+                                {
+                                  "chargeType": 0,
+                                  "rate": 320000
+                                },
+                                {
+                                  "chargeType": 1,
+                                  "rate": 999000
+                                },
+                                {
+                                  "chargeType": 1,
+                                  "rate": 1999000
+                                }
+                              ],
+                              "cp": 1,
+                              "cs": false,
+                              "dl": 0,
+                              "dlLevel": "none",
+                              "downloadMaxbr": 999000,
+                              "fee": 8,
+                              "fl": 320000,
+                              "flLevel": "exhigh",
+                              "flag": 1544192,
+                              "freeTrialPrivilege": {
+                                "resConsumable": false,
+                                "userConsumable": false
+                              },
+                              "id": 3445943822,
+                              "maxBrLevel": "jymaster",
+                              "maxbr": 999000,
+                              "payed": 0,
+                              "pl": 320000,
+                              "plLevel": "exhigh",
+                              "playMaxbr": 999000,
+                              "sp": 7,
+                              "st": 0,
+                              "subp": 1
+                            },
+                            "publishTime": 0,
+                            "sq": {
+                              "br": 1027175,
+                              "fid": 0,
+                              "size": 27003912,
+                              "sr": 48000
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "additionalProperties": true,
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SearchCloudData"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/SearchCloudData"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
             "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
@@ -2895,6 +5562,109 @@
         "parameters": [],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "歌单分类": {
+                    "summary": "歌单分类",
+                    "value": {
+                      "all": {
+                        "activity": false,
+                        "category": 4,
+                        "hot": false,
+                        "imgId": 0,
+                        "name": "全部歌单",
+                        "resourceCount": 1000,
+                        "resourceType": 0,
+                        "type": 0
+                      },
+                      "categories": {
+                        "0": "语种",
+                        "1": "风格",
+                        "2": "场景",
+                        "3": "情感",
+                        "4": "主题"
+                      },
+                      "code": 200,
+                      "sub": [
+                        {
+                          "activity": false,
+                          "category": 4,
+                          "hot": true,
+                          "imgId": 0,
+                          "name": "综艺",
+                          "resourceCount": 1000,
+                          "resourceType": 0,
+                          "type": 0
+                        },
+                        {
+                          "activity": false,
+                          "category": 1,
+                          "hot": true,
+                          "imgId": 0,
+                          "name": "流行",
+                          "resourceCount": 850,
+                          "resourceType": 0,
+                          "type": 0
+                        },
+                        {
+                          "activity": false,
+                          "category": 3,
+                          "hot": true,
+                          "imgId": 0,
+                          "name": "怀旧",
+                          "resourceCount": 574,
+                          "resourceType": 0,
+                          "type": 0
+                        }
+                      ]
+                    }
+                  }
+                },
+                "schema": {
+                  "additionalProperties": true,
+                  "properties": {
+                    "all": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/PlaylistCategory"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "categories": {},
+                    "code": {
+                      "type": "integer"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "sub": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "$ref": "#/components/schemas/PlaylistCategory"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
             "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
@@ -3057,6 +5827,229 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "歌单详情": {
+                    "summary": "歌单详情",
+                    "value": {
+                      "code": 200,
+                      "fromUserCount": 0,
+                      "playlist": {
+                        "commentCount": 14,
+                        "coverImgId": 109951165181547929,
+                        "coverImgId_str": "109951165181547929",
+                        "coverImgUrl": "https://p1.music.126.net/-afMH2YZRufD9hmA3powmA==/109951165181547929.jpg",
+                        "createTime": 1507041027445,
+                        "creator": {
+                          "avatarUrl": "http://p1.music.126.net/MAS5oJrp9ipTMiV96HV7iQ==/18784056650971890.jpg",
+                          "nickname": "想念你狂",
+                          "signature": "",
+                          "userId": 503459211,
+                          "userType": 0
+                        },
+                        "description": "长期更新，欢迎补充",
+                        "highQuality": false,
+                        "id": 944279251,
+                        "name": "阴阳师角色曲，为我的崽打call",
+                        "ordered": true,
+                        "playCount": 37219,
+                        "playlistType": "UGC",
+                        "privacy": 0,
+                        "shareCount": 9,
+                        "specialType": 0,
+                        "status": 0,
+                        "subscribedCount": 1100,
+                        "tags": [
+                          "游戏",
+                          "ACG",
+                          "日语"
+                        ],
+                        "trackCount": 384,
+                        "trackIds": [
+                          {
+                            "at": 1791609303682,
+                            "id": 3445943822,
+                            "t": 0,
+                            "tr": 0,
+                            "uid": 503459211,
+                            "v": 4
+                          }
+                        ],
+                        "trackNumberUpdateTime": 1796808348128,
+                        "trackUpdateTime": 1796808348212,
+                        "tracks": [
+                          {
+                            "additionalTitle": "《阴阳师》十周年印象曲",
+                            "al": {
+                              "id": 402981386,
+                              "name": "奔向刹那之后（刹那のその先へ）",
+                              "pic": 109951174082495840,
+                              "picUrl": "http://p4.music.126.net/eHXWF4eAUii1bxAfYL35GA==/109951174082495840.jpg",
+                              "pic_str": "109951174082495840",
+                              "tns": []
+                            },
+                            "alia": [],
+                            "ar": [
+                              {
+                                "alias": [],
+                                "id": 12531080,
+                                "name": "R!N/Gemie",
+                                "tns": []
+                              },
+                              {
+                                "alias": [],
+                                "id": 36058808,
+                                "name": "网易阴阳师手游",
+                                "tns": []
+                              }
+                            ],
+                            "cd": "01",
+                            "dt": 210285,
+                            "fee": 8,
+                            "h": {
+                              "br": 320000,
+                              "fid": 0,
+                              "size": 8413485,
+                              "sr": 48000
+                            },
+                            "hr": {
+                              "br": 1791779,
+                              "fid": 0,
+                              "size": 47102081,
+                              "sr": 48000
+                            },
+                            "id": 3445943822,
+                            "l": {
+                              "br": 128000,
+                              "fid": 0,
+                              "size": 3365421,
+                              "sr": 48000
+                            },
+                            "m": {
+                              "br": 192000,
+                              "fid": 0,
+                              "size": 5048109,
+                              "sr": 48000
+                            },
+                            "mainTitle": "奔向刹那之后（刹那のその先へ）",
+                            "mark": 17717002240,
+                            "mv": 0,
+                            "name": "奔向刹那之后（刹那のその先へ）",
+                            "no": 1,
+                            "publishTime": 0,
+                            "sq": {
+                              "br": 1027175,
+                              "fid": 0,
+                              "size": 27003912,
+                              "sr": 48000
+                            }
+                          }
+                        ],
+                        "updateTime": 1796808348128
+                      },
+                      "privileges": [
+                        {
+                          "chargeInfoList": [
+                            {
+                              "chargeType": 0,
+                              "rate": 128000
+                            },
+                            {
+                              "chargeType": 0,
+                              "rate": 192000
+                            },
+                            {
+                              "chargeType": 0,
+                              "rate": 320000
+                            },
+                            {
+                              "chargeType": 1,
+                              "rate": 999000
+                            },
+                            {
+                              "chargeType": 1,
+                              "rate": 1999000
+                            }
+                          ],
+                          "cp": 1,
+                          "cs": false,
+                          "dl": 0,
+                          "dlLevel": "none",
+                          "downloadMaxbr": 999000,
+                          "fee": 8,
+                          "fl": 320000,
+                          "flLevel": "exhigh",
+                          "flag": 1544196,
+                          "freeTrialPrivilege": {
+                            "resConsumable": false,
+                            "userConsumable": false
+                          },
+                          "id": 3470449699,
+                          "maxBrLevel": "jymaster",
+                          "maxbr": 999000,
+                          "payed": 0,
+                          "pl": 320000,
+                          "plLevel": "exhigh",
+                          "playMaxbr": 999000,
+                          "sp": 7,
+                          "st": 0,
+                          "subp": 1
+                        }
+                      ]
+                    }
+                  }
+                },
+                "schema": {
+                  "additionalProperties": true,
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "fromUserCount": {
+                      "anyOf": [
+                        {
+                          "format": "uint64",
+                          "minimum": 0,
+                          "type": "integer",
+                          "x-ncm-type": "u64"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "playlist": {
+                      "$ref": "#/components/schemas/Playlist"
+                    },
+                    "privileges": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "$ref": "#/components/schemas/Privilege"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "playlist"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
             "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
@@ -3177,6 +6170,91 @@
         "parameters": [],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "热门标签": {
+                    "summary": "热门标签",
+                    "value": {
+                      "code": 200,
+                      "tags": [
+                        {
+                          "activity": false,
+                          "category": 0,
+                          "createTime": 1378707544870,
+                          "hot": true,
+                          "id": 5001,
+                          "name": "华语",
+                          "playlistTag": {
+                            "category": 0,
+                            "createTime": 1378707544870,
+                            "id": 5001,
+                            "name": "华语",
+                            "position": 1,
+                            "type": 0,
+                            "usedCount": 10682632
+                          },
+                          "position": 1,
+                          "type": 1,
+                          "usedCount": 10682632
+                        },
+                        {
+                          "activity": false,
+                          "category": 1,
+                          "createTime": 1378707567870,
+                          "hot": true,
+                          "id": 1,
+                          "name": "流行",
+                          "playlistTag": {
+                            "category": 1,
+                            "createTime": 1378707567870,
+                            "id": 1,
+                            "name": "流行",
+                            "position": 2,
+                            "type": 0,
+                            "usedCount": 10575198
+                          },
+                          "position": 2,
+                          "type": 1,
+                          "usedCount": 10575198
+                        }
+                      ]
+                    }
+                  }
+                },
+                "schema": {
+                  "additionalProperties": true,
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "tags": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "$ref": "#/components/schemas/PlaylistTag"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
             "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
@@ -3472,6 +6550,75 @@
         },
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "匿名注册": {
+                    "summary": "匿名注册",
+                    "value": {
+                      "code": 200,
+                      "createTime": 1797051565085,
+                      "userId": 18224216635
+                    }
+                  }
+                },
+                "schema": {
+                  "additionalProperties": true,
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "createTime": {
+                      "anyOf": [
+                        {
+                          "format": "uint64",
+                          "minimum": 0,
+                          "type": "integer",
+                          "x-ncm-type": "u64"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "loginExtData": {},
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "token": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "userId": {
+                      "anyOf": [
+                        {
+                          "format": "uint64",
+                          "minimum": 0,
+                          "type": "integer",
+                          "x-ncm-type": "u64"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
             "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
@@ -3700,7 +6847,7 @@
                                 "alias": [],
                                 "id": 36058808,
                                 "img1v1": 0,
-                                "img1v1Url": "https://p3.music.126.net/6y-UleORITEDbvrOLV0Q8A==/5639395138885805.jpg",
+                                "img1v1Url": "https://p4.music.126.net/6y-UleORITEDbvrOLV0Q8A==/5639395138885805.jpg",
                                 "musicSize": 0,
                                 "name": "网易阴阳师手游",
                                 "picId": 0
@@ -3709,119 +6856,13 @@
                             "copyrightId": 0,
                             "duration": 210285,
                             "fee": 8,
-                            "ftype": 0,
                             "id": 3445943822,
                             "mark": 17717002240,
                             "mvid": 0,
                             "name": "奔向刹那之后（刹那のその先へ）",
                             "rtype": 0,
                             "status": 0
-                          },
-                          {
-                            "album": {
-                              "artist": {
-                                "albumSize": 0,
-                                "alias": [],
-                                "id": 0,
-                                "img1v1": 0,
-                                "img1v1Url": "https://p3.music.126.net/6y-UleORITEDbvrOLV0Q8A==/5639395138885805.jpg",
-                                "musicSize": 0,
-                                "name": "",
-                                "picId": 0
-                              },
-                              "copyrightId": 0,
-                              "id": 402981386,
-                              "mark": 0,
-                              "name": "奔向刹那之后（刹那のその先へ）",
-                              "picId": 109951174082495840,
-                              "publishTime": 1791604800000,
-                              "size": 2,
-                              "status": 1
-                            },
-                            "alias": [],
-                            "artists": [
-                              {
-                                "albumSize": 0,
-                                "alias": [],
-                                "id": 12531080,
-                                "img1v1": 0,
-                                "img1v1Url": "https://p3.music.126.net/6y-UleORITEDbvrOLV0Q8A==/5639395138885805.jpg",
-                                "musicSize": 0,
-                                "name": "R!N/Gemie",
-                                "picId": 0
-                              },
-                              {
-                                "albumSize": 0,
-                                "alias": [],
-                                "id": 36058808,
-                                "img1v1": 0,
-                                "img1v1Url": "https://p3.music.126.net/6y-UleORITEDbvrOLV0Q8A==/5639395138885805.jpg",
-                                "musicSize": 0,
-                                "name": "网易阴阳师手游",
-                                "picId": 0
-                              }
-                            ],
-                            "copyrightId": 0,
-                            "duration": 210285,
-                            "fee": 8,
-                            "ftype": 0,
-                            "id": 3445949307,
-                            "mark": 17717002240,
-                            "mvid": 0,
-                            "name": "奔向刹那之后（刹那のその先へ）（伴奏）",
-                            "rtype": 0,
-                            "status": 0
-                          },
-                          {
-                            "album": {
-                              "artist": {
-                                "albumSize": 0,
-                                "alias": [],
-                                "id": 0,
-                                "img1v1": 0,
-                                "img1v1Url": "https://p3.music.126.net/6y-UleORITEDbvrOLV0Q8A==/5639395138885805.jpg",
-                                "musicSize": 0,
-                                "name": "",
-                                "picId": 0
-                              },
-                              "copyrightId": 0,
-                              "id": 0,
-                              "mark": 0,
-                              "name": "",
-                              "picId": 109951174183797993,
-                              "publishTime": 0,
-                              "size": 0,
-                              "status": 0
-                            },
-                            "alias": [],
-                            "artists": [
-                              {
-                                "albumSize": 0,
-                                "alias": [],
-                                "id": 0,
-                                "img1v1": 0,
-                                "img1v1Url": "https://p4.music.126.net/6y-UleORITEDbvrOLV0Q8A==/5639395138885805.jpg",
-                                "musicSize": 0,
-                                "name": "VEA",
-                                "picId": 0
-                              }
-                            ],
-                            "copyrightId": 0,
-                            "duration": 194466,
-                            "fee": 0,
-                            "ftype": 0,
-                            "id": 3454640733,
-                            "mark": 0,
-                            "mvid": 0,
-                            "name": "奔向刹那之后",
-                            "rtype": 0,
-                            "status": 0
                           }
-                        ]
-                      },
-                      "trp": {
-                        "rules": [
-                          "search_tab_song::3445943822::searchAlg$isGlobalQuality$1"
                         ]
                       }
                     }
@@ -3833,11 +6874,17 @@
                     "code": {
                       "type": "integer"
                     },
+                    "data": {
+                      "$ref": "#/components/schemas/SearchGetData"
+                    },
                     "message": {
                       "type": "string"
                     },
                     "msg": {
                       "type": "string"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/SearchGetData"
                     }
                   },
                   "type": "object"
@@ -3964,6 +7011,51 @@
         "parameters": [],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "默认搜索关键词": {
+                    "summary": "默认搜索关键词",
+                    "value": {
+                      "code": 200,
+                      "data": {
+                        "action": 0,
+                        "alg": "dq_0_0_T3_R12_bc1af1e05062705ad233595ba6c65616_S0:2.1148_M1_H0_A0#",
+                        "bizQueryInfo": "{\"showQuery\":\"🔥大家都在搜 The Cure\",\"source\":\"default_search\",\"intentStrategy\":\"R12\",\"bizIntentList\":[{\"searchQuery\":\"The Cure\",\"queryTemplateType\":\"UNKNOWN\",\"itemID\":\"0\",\"itemType\":\"query\",\"level\":1,\"dist\":null,\"tagTriggerSId\":null,\"tagTriggerSName\":null,\"tagTriggerAId\":null,\"tagTriggerAName\":null,\"triggerSRecText\":null,\"bestMatch\":true}],\"songRecIntent\":false,\"mixRecIntent\":null,\"newTotal\":true}",
+                        "gap": 0,
+                        "realkeyword": "The Cure",
+                        "searchType": 1,
+                        "showKeyword": "🔥大家都在搜 The Cure",
+                        "styleKeyword": {
+                          "keyWord": "🔥大家都在搜 The Cure"
+                        }
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "additionalProperties": true,
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SearchDefaultData"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/SearchDefaultData"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
             "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
@@ -4084,6 +7176,68 @@
         "parameters": [],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "热门搜索": {
+                    "summary": "热门搜索",
+                    "value": {
+                      "code": 200,
+                      "result": {
+                        "hots": [
+                          {
+                            "first": "我不难过",
+                            "iconType": 1,
+                            "second": 1
+                          },
+                          {
+                            "first": "一眼万年",
+                            "iconType": 1,
+                            "second": 1
+                          },
+                          {
+                            "first": "慌啥子嘛",
+                            "iconType": 1,
+                            "second": 1
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "additionalProperties": true,
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "hots": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "$ref": "#/components/schemas/SearchHotItem"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
             "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
@@ -4204,6 +7358,73 @@
         "parameters": [],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "热搜榜": {
+                    "summary": "热搜榜",
+                    "value": {
+                      "code": 200,
+                      "data": [
+                        {
+                          "content": "",
+                          "iconType": 4,
+                          "iconUrl": "https://p1.music.126.net/IBKnY_RCYTUAALcqWhAT6g==/109951163967994693.png",
+                          "score": 99127,
+                          "searchWord": "我不难过",
+                          "source": 0,
+                          "url": ""
+                        },
+                        {
+                          "content": "",
+                          "iconType": 5,
+                          "iconUrl": "https://p1.music.126.net/PtgUJbcvDAY0HKWpmOB2HA==/109951163967988470.png",
+                          "score": 53372,
+                          "searchWord": "Call your name",
+                          "source": 0,
+                          "url": ""
+                        },
+                        {
+                          "content": "",
+                          "iconType": 0,
+                          "score": 59079,
+                          "searchWord": "天龙八部之宿敌",
+                          "source": 0,
+                          "url": ""
+                        }
+                      ]
+                    }
+                  }
+                },
+                "schema": {
+                  "additionalProperties": true,
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "items": {
+                        "$ref": "#/components/schemas/HotSearchItem"
+                      },
+                      "type": "array"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "items": {
+                        "$ref": "#/components/schemas/HotSearchItem"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
             "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
@@ -4361,6 +7582,144 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "按歌词搜索": {
+                    "summary": "按歌词搜索",
+                    "value": {
+                      "code": 200,
+                      "data": {
+                        "more": false,
+                        "resources": [
+                          {
+                            "highlightText": "奔向刹那之后",
+                            "matchedLyric": "爱情只在刹那\n之后都不过是自己的想象\n像爱情小说 走不出无限循环",
+                            "song": {
+                              "al": {
+                                "id": 81067996,
+                                "name": "爱情小说",
+                                "pic": 109951164311059855,
+                                "picUrl": "http://p3.music.126.net/dNU1LLUer0rCsbkQdKknpQ==/109951164311059855.jpg",
+                                "pic_str": "109951164311059855",
+                                "tns": []
+                              },
+                              "alia": [],
+                              "ar": [
+                                {
+                                  "alias": [],
+                                  "id": 12027173,
+                                  "name": "莫非定律乐团",
+                                  "tns": []
+                                }
+                              ],
+                              "cd": "01",
+                              "dt": 285509,
+                              "fee": 8,
+                              "h": {
+                                "br": 320000,
+                                "fid": 0,
+                                "size": 11422868,
+                                "sr": 44100
+                              },
+                              "id": 1385641230,
+                              "l": {
+                                "br": 128000,
+                                "fid": 0,
+                                "size": 4569173,
+                                "sr": 44100
+                              },
+                              "m": {
+                                "br": 192000,
+                                "fid": 0,
+                                "size": 6853738,
+                                "sr": 44100
+                              },
+                              "mark": 17179877376,
+                              "mv": 0,
+                              "name": "爱情小说",
+                              "no": 1,
+                              "privilege": {
+                                "chargeInfoList": [
+                                  {
+                                    "chargeType": 0,
+                                    "rate": 128000
+                                  },
+                                  {
+                                    "chargeType": 0,
+                                    "rate": 192000
+                                  },
+                                  {
+                                    "chargeType": 0,
+                                    "rate": 320000
+                                  },
+                                  {
+                                    "chargeType": 1,
+                                    "rate": 999000
+                                  }
+                                ],
+                                "cp": 1,
+                                "cs": false,
+                                "dl": 0,
+                                "dlLevel": "none",
+                                "downloadMaxbr": 999000,
+                                "fee": 8,
+                                "fl": 320000,
+                                "flLevel": "exhigh",
+                                "flag": 1540100,
+                                "freeTrialPrivilege": {
+                                  "resConsumable": false,
+                                  "userConsumable": false
+                                },
+                                "id": 1385641230,
+                                "maxBrLevel": "jymaster",
+                                "maxbr": 999000,
+                                "payed": 0,
+                                "pl": 320000,
+                                "plLevel": "exhigh",
+                                "playMaxbr": 999000,
+                                "sp": 7,
+                                "st": 0,
+                                "subp": 1
+                              },
+                              "publishTime": 0,
+                              "sq": {
+                                "br": 1411000,
+                                "fid": 0,
+                                "size": 26932986,
+                                "sr": 44100
+                              }
+                            }
+                          }
+                        ],
+                        "totalCount": 60
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "additionalProperties": true,
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LyricSearchData"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/LyricSearchData"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
             "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
@@ -4507,6 +7866,59 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "多重匹配": {
+                    "summary": "多重匹配",
+                    "value": {
+                      "code": 200,
+                      "result": {
+                        "artist": [
+                          {
+                            "albumSize": 49,
+                            "alias": [
+                              "Jay Chou",
+                              "周董"
+                            ],
+                            "id": 6452,
+                            "img1v1Url": "https://p4.music.126.net/_ECPuM0s0qtWhkpQOSTZUg==/109951169164936940.jpg",
+                            "musicSize": 591,
+                            "name": "周杰伦",
+                            "picId": 109951169164936450,
+                            "picUrl": "https://p4.music.126.net/NWv6PtSBkyWZzqbJVzBr7g==/109951169164936450.jpg"
+                          }
+                        ],
+                        "orders": [
+                          "artist"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "additionalProperties": true,
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SearchMultimatchData"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/SearchMultimatchData"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
             "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
@@ -4674,6 +8086,38 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "失败响应": {
+                    "description": "上游以 `code = 400` 和 `message = \"搜索结果空，请稍后重试\"` 拒绝了当前的分页单曲搜索，`data` 为 `null`。暂时拿不到成功响应，因此先记录失败响应，响应结构保持 `unknown`。",
+                    "summary": "失败响应",
+                    "value": {
+                      "code": 400,
+                      "data": null,
+                      "debugInfo": null,
+                      "failData": null,
+                      "message": "搜索结果空，请稍后重试"
+                    }
+                  }
+                },
+                "schema": {
+                  "additionalProperties": true,
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
             "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
@@ -4806,6 +8250,162 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "搜索建议": {
+                    "summary": "搜索建议",
+                    "value": {
+                      "code": 200,
+                      "result": {
+                        "albums": [
+                          {
+                            "artist": {
+                              "albumSize": 19,
+                              "alias": [
+                                "坂本理沙"
+                              ],
+                              "id": 12531080,
+                              "img1v1": 0,
+                              "img1v1Url": "https://p3.music.126.net/6y-UleORITEDbvrOLV0Q8A==/5639395138885805.jpg",
+                              "musicSize": 117,
+                              "name": "R!N/Gemie",
+                              "picId": 109951163124213955,
+                              "picUrl": "https://p3.music.126.net/57YtLIar-Sy4YNT5Uh1Myg==/109951163124213955.jpg"
+                            },
+                            "copyrightId": 0,
+                            "id": 402981386,
+                            "mark": 0,
+                            "name": "奔向刹那之后（刹那のその先へ）",
+                            "picId": 109951174082495840,
+                            "publishTime": 1791604800000,
+                            "size": 2,
+                            "status": 1
+                          }
+                        ],
+                        "order": [
+                          "songs",
+                          "albums"
+                        ],
+                        "songs": [
+                          {
+                            "album": {
+                              "artist": {
+                                "albumSize": 0,
+                                "alias": [],
+                                "id": 0,
+                                "img1v1": 0,
+                                "img1v1Url": "https://p4.music.126.net/6y-UleORITEDbvrOLV0Q8A==/5639395138885805.jpg",
+                                "musicSize": 0,
+                                "name": "",
+                                "picId": 0
+                              },
+                              "copyrightId": 0,
+                              "id": 402981386,
+                              "mark": 0,
+                              "name": "奔向刹那之后（刹那のその先へ）",
+                              "picId": 109951174082495840,
+                              "publishTime": 1791604800000,
+                              "size": 2,
+                              "status": 1
+                            },
+                            "alias": [],
+                            "artists": [
+                              {
+                                "albumSize": 0,
+                                "alias": [],
+                                "id": 12531080,
+                                "img1v1": 0,
+                                "img1v1Url": "https://p4.music.126.net/6y-UleORITEDbvrOLV0Q8A==/5639395138885805.jpg",
+                                "musicSize": 0,
+                                "name": "R!N/Gemie",
+                                "picId": 0
+                              },
+                              {
+                                "albumSize": 0,
+                                "alias": [],
+                                "id": 36058808,
+                                "img1v1": 0,
+                                "img1v1Url": "https://p3.music.126.net/6y-UleORITEDbvrOLV0Q8A==/5639395138885805.jpg",
+                                "musicSize": 0,
+                                "name": "网易阴阳师手游",
+                                "picId": 0
+                              }
+                            ],
+                            "copyrightId": 0,
+                            "duration": 210285,
+                            "fee": 8,
+                            "id": 3445943822,
+                            "mark": 17717002240,
+                            "mvid": 0,
+                            "name": "奔向刹那之后（刹那のその先へ）",
+                            "rtype": 0,
+                            "status": 0
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "additionalProperties": true,
+                  "properties": {
+                    "albums": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "$ref": "#/components/schemas/SearchAlbum"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "code": {
+                      "type": "integer"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "order": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "songs": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "$ref": "#/components/schemas/SearchSong"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
             "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
@@ -4938,6 +8538,74 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "旧版移动端建议": {
+                    "summary": "旧版移动端建议",
+                    "value": {
+                      "code": 200,
+                      "result": {
+                        "allMatch": [
+                          {
+                            "alg": "alg_suggest_other_Consume;Song;Album___{}",
+                            "feature": "",
+                            "keyword": "奔向刹那之后",
+                            "lastKeyword": "",
+                            "type": 1
+                          },
+                          {
+                            "alg": "alg_suggest_other_Song+Artist___{}",
+                            "feature": "",
+                            "keyword": "奔向刹那之后 网易阴阳师手游",
+                            "lastKeyword": "",
+                            "type": 1
+                          },
+                          {
+                            "alg": "alg_suggest_other_Song+Artist___{}",
+                            "feature": "",
+                            "keyword": "奔向刹那之后 R!N/Gemie",
+                            "lastKeyword": "",
+                            "type": 1
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "additionalProperties": true,
+                  "properties": {
+                    "allMatch": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "$ref": "#/components/schemas/SearchSuggestMatch"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "code": {
+                      "type": "integer"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
             "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
@@ -5069,6 +8737,70 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "移动端搜索建议": {
+                    "summary": "移动端搜索建议",
+                    "value": {
+                      "code": 200,
+                      "data": {
+                        "demote": false,
+                        "recTitle": "相关搜索",
+                        "recs": [],
+                        "suggests": [
+                          {
+                            "alg": "alg_suggest_phone_Song;Album;Consume___{}",
+                            "bizQueryInfo": "null",
+                            "highLightInfo": "[{\"text\":\"奔向刹那之后\",\"highLighted\":true}]",
+                            "iconUrl": "https://p6.music.126.net/obj/wonDlsKUwrLClGjCm8Kx/78866569396/bc5b/b70d/d770/c64240b6fe6b80c7e91f29734c12c258.png",
+                            "keyword": "奔向刹那之后",
+                            "resourceId": ""
+                          },
+                          {
+                            "alg": "alg_suggest_phone_Song+Artist___{}",
+                            "bizQueryInfo": "null",
+                            "highLightInfo": "[{\"text\":\"奔向刹那之后\",\"highLighted\":true},{\"text\":\" 网易阴阳师手游\",\"highLighted\":false}]",
+                            "iconUrl": "https://p6.music.126.net/obj/wonDlsKUwrLClGjCm8Kx/78866569396/bc5b/b70d/d770/c64240b6fe6b80c7e91f29734c12c258.png",
+                            "keyword": "奔向刹那之后 网易阴阳师手游",
+                            "resourceId": ""
+                          },
+                          {
+                            "alg": "alg_suggest_phone_Song+Artist___{}",
+                            "bizQueryInfo": "null",
+                            "highLightInfo": "[{\"text\":\"奔向刹那之后\",\"highLighted\":true},{\"text\":\" R!N/Gemie\",\"highLighted\":false}]",
+                            "iconUrl": "https://p6.music.126.net/obj/wonDlsKUwrLClGjCm8Kx/78866569396/bc5b/b70d/d770/c64240b6fe6b80c7e91f29734c12c258.png",
+                            "keyword": "奔向刹那之后 R!N/Gemie",
+                            "resourceId": ""
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "additionalProperties": true,
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SearchSuggestKeywordData"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/SearchSuggestKeywordData"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
             "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
@@ -5200,6 +8932,70 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "桌面端搜索建议": {
+                    "summary": "桌面端搜索建议",
+                    "value": {
+                      "code": 200,
+                      "data": {
+                        "demote": false,
+                        "recTitle": "相关搜索",
+                        "recs": [],
+                        "suggests": [
+                          {
+                            "alg": "alg_suggest_phone_Song;Album;Consume___{}",
+                            "bizQueryInfo": "null",
+                            "highLightInfo": "[{\"text\":\"奔向刹那之后\",\"highLighted\":true}]",
+                            "iconUrl": "https://p6.music.126.net/obj/wonDlsKUwrLClGjCm8Kx/78866569396/bc5b/b70d/d770/c64240b6fe6b80c7e91f29734c12c258.png",
+                            "keyword": "奔向刹那之后",
+                            "resourceId": ""
+                          },
+                          {
+                            "alg": "alg_suggest_phone_Song+Artist___{}",
+                            "bizQueryInfo": "null",
+                            "highLightInfo": "[{\"text\":\"奔向刹那之后\",\"highLighted\":true},{\"text\":\" 网易阴阳师手游\",\"highLighted\":false}]",
+                            "iconUrl": "https://p6.music.126.net/obj/wonDlsKUwrLClGjCm8Kx/78866569396/bc5b/b70d/d770/c64240b6fe6b80c7e91f29734c12c258.png",
+                            "keyword": "奔向刹那之后 网易阴阳师手游",
+                            "resourceId": ""
+                          },
+                          {
+                            "alg": "alg_suggest_phone_Song+Artist___{}",
+                            "bizQueryInfo": "null",
+                            "highLightInfo": "[{\"text\":\"奔向刹那之后\",\"highLighted\":true},{\"text\":\" R!N/Gemie\",\"highLighted\":false}]",
+                            "iconUrl": "https://p6.music.126.net/obj/wonDlsKUwrLClGjCm8Kx/78866569396/bc5b/b70d/d770/c64240b6fe6b80c7e91f29734c12c258.png",
+                            "keyword": "奔向刹那之后 R!N/Gemie",
+                            "resourceId": ""
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "additionalProperties": true,
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SearchSuggestKeywordData"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/SearchSuggestKeywordData"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
             "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
@@ -5356,6 +9152,79 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "声音搜索结果": {
+                    "summary": "声音搜索结果",
+                    "value": {
+                      "code": 200,
+                      "data": {
+                        "demote": false,
+                        "hasMore": true,
+                        "hlWords": [
+                          "奔向刹那之后"
+                        ],
+                        "resources": [
+                          {
+                            "action": "play_one_voice",
+                            "actionType": "search_action_play",
+                            "alg": "alg_dj_splade",
+                            "baseInfo": {
+                              "commentCount": 2,
+                              "coverUrl": "http://p3.music.126.net/RfJzwDK97T98w3-v9hEQVA==/109951167632821556.jpg",
+                              "createTime": 1657105644413,
+                              "description": "要唱我喜欢的歌了。はちじゅうご(85)。\n\n＜原唱＞\n「刹那プラス」\n作詞・作曲：みきとP\n\n＜COVER＞\n歌手：花谱\n插画：hmng\n---\n官方微博：花谱__KAF\nhttps://weibo.com/7362223831",
+                              "dj": {
+                                "avatarUrl": "http://p4.music.126.net/SlHH9mrQRm2Igc4G9yN7DQ==/109951166134456400.jpg",
+                                "nickname": "伊莉雅酱的小猫",
+                                "userId": 590053313
+                              },
+                              "duration": 250848,
+                              "id": 2507560741,
+                              "likedCount": 45,
+                              "listenerCount": 36013,
+                              "mainTrackId": 1961817317,
+                              "name": "刹那プラス/刹那plus",
+                              "programFeeType": 0,
+                              "shareCount": 0,
+                              "subscribedCount": 0
+                            },
+                            "idInList": "",
+                            "resourceId": "2507560741",
+                            "resourceName": "声音",
+                            "resourceType": "voice",
+                            "type": "voice"
+                          }
+                        ],
+                        "totalCount": 18
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "additionalProperties": true,
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SearchVoiceData"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/SearchVoiceData"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
             "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
@@ -5936,6 +9805,158 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "音频信息": {
+                    "summary": "音频信息",
+                    "value": {
+                      "code": 200,
+                      "data": {
+                        "h": {
+                          "br": 320000,
+                          "fid": 0,
+                          "size": 8413485,
+                          "sr": 48000
+                        },
+                        "hr": {
+                          "br": 1791779,
+                          "fid": 0,
+                          "size": 47102081,
+                          "sr": 48000
+                        },
+                        "je": {
+                          "br": 3056720,
+                          "fid": 0,
+                          "size": 80356366,
+                          "sr": 96000
+                        },
+                        "jm": {
+                          "br": 5200949,
+                          "fid": 0,
+                          "size": 136718941,
+                          "sr": 192000
+                        },
+                        "l": {
+                          "br": 128000,
+                          "fid": 0,
+                          "size": 3365421,
+                          "sr": 48000
+                        },
+                        "m": {
+                          "br": 192000,
+                          "fid": 0,
+                          "size": 5048109,
+                          "sr": 48000
+                        },
+                        "sk": {
+                          "br": 992763,
+                          "fid": 0,
+                          "it": "ste2",
+                          "size": 26099370,
+                          "sr": 44100
+                        },
+                        "sks": [
+                          {
+                            "br": 661559,
+                            "fid": 0,
+                            "it": "aac2",
+                            "size": 17399922,
+                            "sr": 44100
+                          },
+                          {
+                            "br": 992763,
+                            "fid": 0,
+                            "it": "ste2",
+                            "size": 26099370,
+                            "sr": 44100
+                          },
+                          {
+                            "br": 1793297,
+                            "fid": 0,
+                            "it": "ste3",
+                            "size": 47146385,
+                            "sr": 48000
+                          },
+                          {
+                            "br": 768068,
+                            "fid": 0,
+                            "it": "c513",
+                            "size": 20233737,
+                            "sr": 48000
+                          },
+                          {
+                            "br": 2373420,
+                            "fid": 0,
+                            "it": "c512",
+                            "size": 62390920,
+                            "sr": 44100
+                          }
+                        ],
+                        "songId": 3445943822,
+                        "sq": {
+                          "br": 1027175,
+                          "fid": 0,
+                          "size": 27003912,
+                          "sr": 48000
+                        },
+                        "vi": {
+                          "br": 832042,
+                          "fid": 0,
+                          "it": "vi",
+                          "size": 21871043,
+                          "sr": 44100
+                        },
+                        "vis": [
+                          {
+                            "br": 832042,
+                            "fid": 0,
+                            "it": "vi",
+                            "size": 21871043,
+                            "sr": 44100
+                          },
+                          {
+                            "br": 832042,
+                            "fid": 0,
+                            "it": "vi2",
+                            "size": 21871043,
+                            "sr": 44100
+                          },
+                          {
+                            "br": 1798050,
+                            "fid": 0,
+                            "it": "bi2",
+                            "size": 47271309,
+                            "sr": 48000
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "additionalProperties": true,
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SongMusicDetailData"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/SongMusicDetailData"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
             "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {
@@ -6070,6 +10091,67 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "百科摘要": {
+                    "summary": "百科摘要",
+                    "value": {
+                      "code": 200,
+                      "data": {
+                        "blocks": [
+                          {
+                            "alg": "",
+                            "canRefresh": false,
+                            "channel": "SONG_PLAY_ABOUT_TAB_SIM_CHANNEL",
+                            "code": "SONG_PLAY_ABOUT_MUSIC_MEMORY",
+                            "hasMore": false,
+                            "hideTitle": false,
+                            "id": "35999e58003240d3bff559b6bc1da946",
+                            "position": "5",
+                            "showType": "MUSIC_MEMORY_MULTI_TWO_GRID"
+                          },
+                          {
+                            "alg": "",
+                            "canRefresh": false,
+                            "channel": "SONG_PLAY_ABOUT_TAB_BASIC_CHANNEL",
+                            "code": "SONG_PLAY_ABOUT_SONG_BASIC",
+                            "hasMore": false,
+                            "hideTitle": false,
+                            "id": "71ddb6daff6944faba539d5a7addff3c",
+                            "position": "10",
+                            "showType": "SONG_PLAY_ABOUT_TAB_SONG_BASIC"
+                          }
+                        ],
+                        "cursor": "{\"SONG_PLAY_ABOUT_TAB_SIM_CHANNEL\":\"{\\\"blockCodes\\\":[\\\"SONG_PLAY_ABOUT_MUSIC_SONG_GRADE\\\",\\\"SONG_PLAY_ABOUT_MUSIC_MEMORY\\\",\\\"SONG_PLAY_ABOUT_SIMILAR_SONG\\\",\\\"SONG_PLAY_ABOUT_RELATED_PLAYLIST\\\"],\\\"offset\\\":4}\",\"SONG_PLAY_ABOUT_TAB_BASIC_CHANNEL\":\"{\\\"blockCodes\\\":[\\\"SONG_PLAY_ABOUT_SONG_BASIC\\\"],\\\"offset\\\":1}\"}",
+                        "hasMore": false
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "additionalProperties": true,
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SongWikiSummaryData"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/SongWikiSummaryData"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
             "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {

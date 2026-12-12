@@ -31,7 +31,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         println!("message = {message}");
     }
     match response.payload() {
-        Some(payload) => println!("{}", serde_json::to_string_pretty(payload)?),
+        Some(payload) => {
+            println!("songs = {}", payload.songs.as_ref().map_or(0, Vec::len));
+            for song in payload.songs.iter().flatten() {
+                println!("id={} name={:?}", song.id, song.name);
+            }
+        }
         None => println!("no payload"),
     }
     Ok(())

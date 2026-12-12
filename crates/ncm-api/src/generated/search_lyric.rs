@@ -92,7 +92,7 @@ impl SearchLyric {
 }
 impl RequestBuilder for SearchLyric {
     type Params = SearchLyricParams;
-    type Response = serde_json::Value;
+    type Response = LyricSearchData;
     const LABEL: &'static str = "search.lyric";
     const PATH: &'static str = "/api/search/resource/lyric";
     const METHOD: http::Method = http::Method::POST;

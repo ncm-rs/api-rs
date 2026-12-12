@@ -36,7 +36,7 @@ wire = "freeTrialPrivilege"
 * `play_max_br` `number` (optional) - 播放可用的最高码率
 * `download_max_br` `number` (optional) - 下载可用的最高码率
 * `fl` `number` (optional) - 免费试听码率
-* `st` `number` (optional) - 权限状态
+* `st` `object` (optional) - 权限状态；可按整数读取，不可播放时为负数
 * `pl` `number` (optional) - 播放码率
 * `dl` `number` (optional) - 下载码率
 * `sp` `number` (optional) - 权限来源

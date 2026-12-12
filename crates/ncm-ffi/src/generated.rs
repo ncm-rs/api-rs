@@ -127,6 +127,28 @@ impl From<ncm_api::Album> for Album {
         }
     }
 }
+/// 匿名注册的响应载荷，身份令牌通过 `Set-Cookie` 写入 `MUSIC_A`。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct AnonymousRegisterData {
+    /// 身份令牌，通常同时写入 `MUSIC_A` Cookie
+    pub token: Option<String>,
+    /// 创建时间，Unix 毫秒
+    pub create_time: Option<u64>,
+    /// 匿名用户 id
+    pub user_id: Option<u64>,
+    /// 登录扩展数据
+    pub login_ext_data: Option<String>,
+}
+impl From<ncm_api::AnonymousRegisterData> for AnonymousRegisterData {
+    fn from(value: ncm_api::AnonymousRegisterData) -> Self {
+        Self {
+            token: value.token,
+            create_time: value.create_time,
+            user_id: value.user_id,
+            login_ext_data: value.login_ext_data.map(|value| value.to_string()),
+        }
+    }
+}
 /// 歌曲详情里的歌手引用。
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct Artist {
@@ -187,6 +209,349 @@ impl From<ncm_api::FreeTrialPrivilege> for FreeTrialPrivilege {
         }
     }
 }
+/// 热搜榜条目。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct HotSearchItem {
+    /// 关键词
+    pub search_word: Option<String>,
+    /// 热度
+    pub score: Option<u64>,
+    /// 附加文案
+    pub content: Option<String>,
+    /// 图标类型
+    pub icon_type: Option<u64>,
+    /// 图标地址
+    pub icon_url: Option<String>,
+    /// 来源
+    pub source: Option<u64>,
+    /// 跳转地址
+    pub url: Option<String>,
+    /// 推荐算法标识
+    pub alg: Option<String>,
+}
+impl From<ncm_api::HotSearchItem> for HotSearchItem {
+    fn from(value: ncm_api::HotSearchItem) -> Self {
+        Self {
+            search_word: value.search_word,
+            score: value.score,
+            content: value.content,
+            icon_type: value.icon_type,
+            icon_url: value.icon_url,
+            source: value.source,
+            url: value.url,
+            alg: value.alg,
+        }
+    }
+}
+/// 按歌词搜索的响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct LyricSearchData {
+    /// 是否还有更多
+    pub more: Option<bool>,
+    /// “更多”按钮文案
+    pub more_text: Option<String>,
+    /// 匹配到的歌曲总数
+    pub total_count: Option<u64>,
+    /// 歌词匹配结果
+    pub resources: Option<Vec<LyricSearchResource>>,
+    /// 场景透传信息
+    pub scene_transmission_info: Option<String>,
+    /// 搜索质检提醒
+    pub search_qc_reminder: Option<String>,
+    /// 搜索结果扩展
+    pub search_result_ext_dto: Option<String>,
+}
+impl From<ncm_api::LyricSearchData> for LyricSearchData {
+    fn from(value: ncm_api::LyricSearchData) -> Self {
+        Self {
+            more: value.more,
+            more_text: value.more_text,
+            total_count: value.total_count,
+            resources: value
+                .resources
+                .map(|items| items.into_iter().map(Into::into).collect()),
+            scene_transmission_info: value.scene_transmission_info.map(|value| value.to_string()),
+            search_qc_reminder: value.search_qc_reminder.map(|value| value.to_string()),
+            search_result_ext_dto: value.search_result_ext_dto.map(|value| value.to_string()),
+        }
+    }
+}
+/// 一条歌词匹配结果。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct LyricSearchResource {
+    /// 高亮词
+    pub highlight_text: Option<String>,
+    /// 完整歌词
+    pub lyric: Option<String>,
+    /// 命中的歌词片段
+    pub matched_lyric: Option<String>,
+    /// 对应歌曲
+    pub song: Option<Song>,
+}
+impl From<ncm_api::LyricSearchResource> for LyricSearchResource {
+    fn from(value: ncm_api::LyricSearchResource) -> Self {
+        Self {
+            highlight_text: value.highlight_text,
+            lyric: value.lyric,
+            matched_lyric: value.matched_lyric,
+            song: value.song.map(Into::into),
+        }
+    }
+}
+/// 歌单分类目录。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PlaylistCategoriesData {
+    /// “全部歌单”分类
+    pub all: Option<PlaylistCategory>,
+    /// 分类 id 到分类名的映射
+    pub categories: Option<String>,
+    /// 子分类
+    pub sub: Option<Vec<PlaylistCategory>>,
+}
+impl From<ncm_api::PlaylistCategoriesData> for PlaylistCategoriesData {
+    fn from(value: ncm_api::PlaylistCategoriesData) -> Self {
+        Self {
+            all: value.all.map(Into::into),
+            categories: value.categories.map(|value| value.to_string()),
+            sub: value
+                .sub
+                .map(|items| items.into_iter().map(Into::into).collect()),
+        }
+    }
+}
+/// 歌单分类或子分类。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PlaylistCategory {
+    /// 分类名
+    pub name: Option<String>,
+    /// 所属分类 id
+    pub category: Option<u64>,
+    /// 资源数量
+    pub resource_count: Option<u64>,
+    /// 资源类型
+    pub resource_type: Option<u64>,
+    /// 标签类型
+    pub kind: Option<u64>,
+    /// 是否热门
+    pub hot: Option<bool>,
+    /// 是否活动分类
+    pub activity: Option<bool>,
+    /// 图标资源 id
+    pub img_id: Option<u64>,
+    /// 图标地址
+    pub img_url: Option<String>,
+}
+impl From<ncm_api::PlaylistCategory> for PlaylistCategory {
+    fn from(value: ncm_api::PlaylistCategory) -> Self {
+        Self {
+            name: value.name,
+            category: value.category,
+            resource_count: value.resource_count,
+            resource_type: value.resource_type,
+            kind: value.kind,
+            hot: value.hot,
+            activity: value.activity,
+            img_id: value.img_id,
+            img_url: value.img_url,
+        }
+    }
+}
+/// 歌单详情的响应载荷，`playlist` 与 `privileges` 同处顶层。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PlaylistDetailData {
+    /// 歌单详情
+    pub playlist: Playlist,
+    /// 与歌单歌曲对应的播放权限
+    pub privileges: Option<Vec<Privilege>>,
+    /// 最近收藏该歌单的用户数
+    pub from_user_count: Option<u64>,
+}
+impl From<ncm_api::PlaylistDetailData> for PlaylistDetailData {
+    fn from(value: ncm_api::PlaylistDetailData) -> Self {
+        Self {
+            playlist: value.playlist.into(),
+            privileges: value
+                .privileges
+                .map(|items| items.into_iter().map(Into::into).collect()),
+            from_user_count: value.from_user_count,
+        }
+    }
+}
+/// 热门歌单标签。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PlaylistHotData {
+    /// 热门标签
+    pub tags: Option<Vec<PlaylistTag>>,
+}
+impl From<ncm_api::PlaylistHotData> for PlaylistHotData {
+    fn from(value: ncm_api::PlaylistHotData) -> Self {
+        Self {
+            tags: value
+                .tags
+                .map(|items| items.into_iter().map(Into::into).collect()),
+        }
+    }
+}
+/// 歌单标签。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PlaylistTag {
+    /// 标签 id
+    pub id: u64,
+    /// 标签名
+    pub name: Option<String>,
+    /// 所属分类 id
+    pub category: Option<u64>,
+    /// 是否热门
+    pub hot: Option<bool>,
+    /// 是否活动标签
+    pub activity: Option<bool>,
+    /// 创建时间，Unix 毫秒
+    pub create_time: Option<u64>,
+    /// 使用次数
+    pub used_count: Option<u64>,
+    /// 标签类型
+    pub kind: Option<u64>,
+    /// 排序位置
+    pub position: Option<u64>,
+    /// 标签的完整信息
+    pub playlist_tag: Option<String>,
+}
+impl From<ncm_api::PlaylistTag> for PlaylistTag {
+    fn from(value: ncm_api::PlaylistTag) -> Self {
+        Self {
+            id: value.id,
+            name: value.name,
+            category: value.category,
+            hot: value.hot,
+            activity: value.activity,
+            create_time: value.create_time,
+            used_count: value.used_count,
+            kind: value.kind,
+            position: value.position,
+            playlist_tag: value.playlist_tag.map(|value| value.to_string()),
+        }
+    }
+}
+/// 歌单中的歌曲条目引用。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct PlaylistTrackId {
+    /// 歌曲 id
+    pub id: u64,
+    /// 加入时间，Unix 毫秒
+    pub at: Option<u64>,
+    /// 版本号
+    pub v: Option<u64>,
+    /// 添加者的用户 id
+    pub uid: Option<u64>,
+    /// 类型
+    pub t: Option<u64>,
+    /// 排序值
+    pub tr: Option<u64>,
+}
+impl From<ncm_api::PlaylistTrackId> for PlaylistTrackId {
+    fn from(value: ncm_api::PlaylistTrackId) -> Self {
+        Self {
+            id: value.id,
+            at: value.at,
+            v: value.v,
+            uid: value.uid,
+            t: value.t,
+            tr: value.tr,
+        }
+    }
+}
+/// 歌单详情。只列出调用方常用的字段，其余字段保留在 `extra` 中。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct Playlist {
+    /// 歌单 id
+    pub id: u64,
+    /// 歌单名
+    pub name: Option<String>,
+    /// 封面资源 id
+    pub cover_img_id: Option<u64>,
+    /// 封面资源 id 的字符串形式
+    pub cover_img_id_str: Option<String>,
+    /// 封面地址
+    pub cover_img_url: Option<String>,
+    /// 歌曲数量
+    pub track_count: Option<u64>,
+    /// 播放次数
+    pub play_count: Option<u64>,
+    /// 评论数
+    pub comment_count: Option<u64>,
+    /// 分享数
+    pub share_count: Option<u64>,
+    /// 收藏数
+    pub subscribed_count: Option<u64>,
+    /// 创建时间，Unix 毫秒
+    pub create_time: Option<u64>,
+    /// 更新时间，Unix 毫秒
+    pub update_time: Option<u64>,
+    /// 歌曲更新时间，Unix 毫秒
+    pub track_update_time: Option<u64>,
+    /// 歌曲数量更新时间，Unix 毫秒
+    pub track_number_update_time: Option<u64>,
+    /// 歌单简介
+    pub description: Option<String>,
+    /// 标签
+    pub tags: Option<Vec<String>>,
+    /// 是否按顺序播放
+    pub ordered: Option<bool>,
+    /// 可见性
+    pub privacy: Option<u64>,
+    /// 是否精品歌单
+    pub high_quality: Option<bool>,
+    /// 特殊类型
+    pub special_type: Option<u64>,
+    /// 状态
+    pub status: Option<u64>,
+    /// 当前账号是否已收藏
+    pub subscribed: Option<bool>,
+    /// 歌单类型
+    pub playlist_type: Option<String>,
+    /// 创建者
+    pub creator: Option<String>,
+    /// 歌曲 id 列表，可能比 `tracks` 更完整
+    pub track_ids: Option<Vec<PlaylistTrackId>>,
+    /// 歌曲详情，受 `track_limit` 限制
+    pub tracks: Option<Vec<Song>>,
+}
+impl From<ncm_api::Playlist> for Playlist {
+    fn from(value: ncm_api::Playlist) -> Self {
+        Self {
+            id: value.id,
+            name: value.name,
+            cover_img_id: value.cover_img_id,
+            cover_img_id_str: value.cover_img_id_str,
+            cover_img_url: value.cover_img_url,
+            track_count: value.track_count,
+            play_count: value.play_count,
+            comment_count: value.comment_count,
+            share_count: value.share_count,
+            subscribed_count: value.subscribed_count,
+            create_time: value.create_time,
+            update_time: value.update_time,
+            track_update_time: value.track_update_time,
+            track_number_update_time: value.track_number_update_time,
+            description: value.description,
+            tags: value.tags,
+            ordered: value.ordered,
+            privacy: value.privacy,
+            high_quality: value.high_quality,
+            special_type: value.special_type,
+            status: value.status,
+            subscribed: value.subscribed,
+            playlist_type: value.playlist_type,
+            creator: value.creator.map(|value| value.to_string()),
+            track_ids: value
+                .track_ids
+                .map(|items| items.into_iter().map(Into::into).collect()),
+            tracks: value
+                .tracks
+                .map(|items| items.into_iter().map(Into::into).collect()),
+        }
+    }
+}
 /// 歌曲的播放权限，与 `Song` 一一对应。
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct Privilege {
@@ -202,8 +567,8 @@ pub struct Privilege {
     pub download_max_br: Option<u64>,
     /// 免费试听码率
     pub fl: Option<u64>,
-    /// 权限状态
-    pub st: Option<u64>,
+    /// 权限状态；可按整数读取，不可播放时为负数
+    pub st: Option<String>,
     /// 播放码率
     pub pl: Option<u64>,
     /// 下载码率
@@ -242,7 +607,7 @@ impl From<ncm_api::Privilege> for Privilege {
             play_max_br: value.play_max_br,
             download_max_br: value.download_max_br,
             fl: value.fl,
-            st: value.st,
+            st: value.st.map(|value| value.to_string()),
             pl: value.pl,
             dl: value.dl,
             sp: value.sp,
@@ -259,6 +624,432 @@ impl From<ncm_api::Privilege> for Privilege {
                 .charge_info_list
                 .map(|items| items.into_iter().map(Into::into).collect()),
             free_trial_privilege: value.free_trial_privilege.map(Into::into),
+        }
+    }
+}
+/// 搜索结果中的专辑引用。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SearchAlbum {
+    /// 专辑 id
+    pub id: u64,
+    /// 专辑名
+    pub name: Option<String>,
+    /// 封面资源 id
+    pub pic_id: Option<u64>,
+    /// 发布时间，Unix 毫秒
+    pub publish_time: Option<u64>,
+    /// 专辑歌曲数
+    pub size: Option<u64>,
+    /// 状态
+    pub status: Option<u64>,
+    /// 专辑标识
+    pub mark: Option<u64>,
+    /// 版权 id
+    pub copyright_id: Option<u64>,
+    /// 专辑歌手
+    pub artist: Option<SearchArtist>,
+}
+impl From<ncm_api::SearchAlbum> for SearchAlbum {
+    fn from(value: ncm_api::SearchAlbum) -> Self {
+        Self {
+            id: value.id,
+            name: value.name,
+            pic_id: value.pic_id,
+            publish_time: value.publish_time,
+            size: value.size,
+            status: value.status,
+            mark: value.mark,
+            copyright_id: value.copyright_id,
+            artist: value.artist.map(Into::into),
+        }
+    }
+}
+/// 搜索结果中的歌手引用。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SearchArtist {
+    /// 歌手 id
+    pub id: u64,
+    /// 歌手名
+    pub name: Option<String>,
+    /// 别名
+    pub alias: Option<Vec<String>>,
+    /// 专辑数
+    pub album_size: Option<u64>,
+    /// 歌曲数
+    pub music_size: Option<u64>,
+    /// 头像资源 id
+    pub pic_id: Option<u64>,
+    /// 头像地址
+    pub pic_url: Option<String>,
+    /// 旧版头像资源 id
+    pub img1v1: Option<u64>,
+    /// 旧版头像地址
+    pub img1v1_url: Option<String>,
+}
+impl From<ncm_api::SearchArtist> for SearchArtist {
+    fn from(value: ncm_api::SearchArtist) -> Self {
+        Self {
+            id: value.id,
+            name: value.name,
+            alias: value.alias,
+            album_size: value.album_size,
+            music_size: value.music_size,
+            pic_id: value.pic_id,
+            pic_url: value.pic_url,
+            img1v1: value.img1v1,
+            img1v1_url: value.img1v1_url,
+        }
+    }
+}
+/// 云搜索单曲的响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SearchCloudData {
+    /// 匹配到的歌曲总数
+    pub song_count: Option<u64>,
+    /// 歌曲结果
+    pub songs: Option<Vec<Song>>,
+}
+impl From<ncm_api::SearchCloudData> for SearchCloudData {
+    fn from(value: ncm_api::SearchCloudData) -> Self {
+        Self {
+            song_count: value.song_count,
+            songs: value
+                .songs
+                .map(|items| items.into_iter().map(Into::into).collect()),
+        }
+    }
+}
+/// 搜索框默认关键词。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SearchDefaultData {
+    /// 展示给用户的默认关键词
+    pub show_keyword: Option<String>,
+    /// 实际搜索的关键词
+    pub real_keyword: Option<String>,
+    /// 搜索类型
+    pub search_type: Option<u64>,
+    /// 点击行为
+    pub action: Option<u64>,
+    /// 间隔
+    pub gap: Option<u64>,
+    /// 推荐算法标识
+    pub alg: Option<String>,
+    /// 业务查询信息
+    pub biz_query_info: Option<String>,
+    /// 配图地址
+    pub image_url: Option<String>,
+    /// 日志信息
+    pub log_info: Option<String>,
+    /// 来源信息
+    pub source: Option<String>,
+    /// 关键词样式
+    pub style_keyword: Option<SearchStyleKeyword>,
+    /// 推荐位 id
+    pub trp_id: Option<String>,
+    /// 推荐位类型
+    pub trp_type: Option<String>,
+}
+impl From<ncm_api::SearchDefaultData> for SearchDefaultData {
+    fn from(value: ncm_api::SearchDefaultData) -> Self {
+        Self {
+            show_keyword: value.show_keyword,
+            real_keyword: value.real_keyword,
+            search_type: value.search_type,
+            action: value.action,
+            gap: value.gap,
+            alg: value.alg,
+            biz_query_info: value.biz_query_info,
+            image_url: value.image_url,
+            log_info: value.log_info.map(|value| value.to_string()),
+            source: value.source.map(|value| value.to_string()),
+            style_keyword: value.style_keyword.map(Into::into),
+            trp_id: value.trp_id.map(|value| value.to_string()),
+            trp_type: value.trp_type.map(|value| value.to_string()),
+        }
+    }
+}
+/// 普通搜索的响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SearchGetData {
+    /// 匹配到的歌曲总数
+    pub song_count: Option<u64>,
+    /// 是否还有下一页
+    pub has_more: Option<bool>,
+    /// 歌曲结果
+    pub songs: Option<Vec<SearchSong>>,
+}
+impl From<ncm_api::SearchGetData> for SearchGetData {
+    fn from(value: ncm_api::SearchGetData) -> Self {
+        Self {
+            song_count: value.song_count,
+            has_more: value.has_more,
+            songs: value
+                .songs
+                .map(|items| items.into_iter().map(Into::into).collect()),
+        }
+    }
+}
+/// 热门搜索简表。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SearchHotData {
+    /// 热门搜索条目
+    pub hots: Option<Vec<SearchHotItem>>,
+}
+impl From<ncm_api::SearchHotData> for SearchHotData {
+    fn from(value: ncm_api::SearchHotData) -> Self {
+        Self {
+            hots: value
+                .hots
+                .map(|items| items.into_iter().map(Into::into).collect()),
+        }
+    }
+}
+/// 热门搜索简表中的条目。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SearchHotItem {
+    /// 关键词
+    pub first: Option<String>,
+    /// 二级标识
+    pub second: Option<u64>,
+    /// 三级标识
+    pub third: Option<u64>,
+    /// 图标类型
+    pub icon_type: Option<u64>,
+}
+impl From<ncm_api::SearchHotItem> for SearchHotItem {
+    fn from(value: ncm_api::SearchHotItem) -> Self {
+        Self {
+            first: value.first,
+            second: value.second,
+            third: value.third,
+            icon_type: value.icon_type,
+        }
+    }
+}
+/// 多重匹配搜索的响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SearchMultimatchData {
+    /// 命中资源的分组顺序
+    pub orders: Option<Vec<String>>,
+    /// 命中的歌手
+    pub artist: Option<Vec<SearchArtist>>,
+}
+impl From<ncm_api::SearchMultimatchData> for SearchMultimatchData {
+    fn from(value: ncm_api::SearchMultimatchData) -> Self {
+        Self {
+            orders: value.orders,
+            artist: value
+                .artist
+                .map(|items| items.into_iter().map(Into::into).collect()),
+        }
+    }
+}
+/// 搜索结果中的歌曲条目。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SearchSong {
+    /// 歌曲 id
+    pub id: u64,
+    /// 歌曲名
+    pub name: Option<String>,
+    /// 时长，单位毫秒
+    pub duration: Option<u64>,
+    /// 收费类型
+    pub fee: Option<u64>,
+    /// MV id，`0` 表示没有 MV
+    pub mvid: Option<u64>,
+    /// 歌曲标识
+    pub mark: Option<u64>,
+    /// 状态
+    pub status: Option<u64>,
+    /// 资源类型
+    pub rtype: Option<u64>,
+    /// 版权 id
+    pub copyright_id: Option<u64>,
+    /// 别名
+    pub alias: Option<Vec<String>>,
+    /// 歌手
+    pub artists: Option<Vec<SearchArtist>>,
+    /// 所属专辑
+    pub album: Option<SearchAlbum>,
+}
+impl From<ncm_api::SearchSong> for SearchSong {
+    fn from(value: ncm_api::SearchSong) -> Self {
+        Self {
+            id: value.id,
+            name: value.name,
+            duration: value.duration,
+            fee: value.fee,
+            mvid: value.mvid,
+            mark: value.mark,
+            status: value.status,
+            rtype: value.rtype,
+            copyright_id: value.copyright_id,
+            alias: value.alias,
+            artists: value
+                .artists
+                .map(|items| items.into_iter().map(Into::into).collect()),
+            album: value.album.map(Into::into),
+        }
+    }
+}
+/// 默认搜索关键词的展示样式。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SearchStyleKeyword {
+    /// 关键词
+    pub key_word: Option<String>,
+    /// 描述文案
+    pub desc_word: Option<String>,
+}
+impl From<ncm_api::SearchStyleKeyword> for SearchStyleKeyword {
+    fn from(value: ncm_api::SearchStyleKeyword) -> Self {
+        Self {
+            key_word: value.key_word,
+            desc_word: value.desc_word,
+        }
+    }
+}
+/// 旧版搜索建议的响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SearchSuggestData {
+    /// 单曲建议
+    pub songs: Option<Vec<SearchSong>>,
+    /// 专辑建议
+    pub albums: Option<Vec<SearchAlbum>>,
+    /// 建议分组顺序
+    pub order: Option<Vec<String>>,
+}
+impl From<ncm_api::SearchSuggestData> for SearchSuggestData {
+    fn from(value: ncm_api::SearchSuggestData) -> Self {
+        Self {
+            songs: value
+                .songs
+                .map(|items| items.into_iter().map(Into::into).collect()),
+            albums: value
+                .albums
+                .map(|items| items.into_iter().map(Into::into).collect()),
+            order: value.order,
+        }
+    }
+}
+/// 桌面端和移动端搜索建议的响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SearchSuggestKeywordData {
+    /// 是否降级
+    pub demote: Option<bool>,
+    /// 推荐区标题
+    pub rec_title: Option<String>,
+    /// 联想词
+    pub suggests: Option<Vec<SearchSuggestKeyword>>,
+}
+impl From<ncm_api::SearchSuggestKeywordData> for SearchSuggestKeywordData {
+    fn from(value: ncm_api::SearchSuggestKeywordData) -> Self {
+        Self {
+            demote: value.demote,
+            rec_title: value.rec_title,
+            suggests: value
+                .suggests
+                .map(|items| items.into_iter().map(Into::into).collect()),
+        }
+    }
+}
+/// 一条搜索联想词。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SearchSuggestKeyword {
+    /// 联想词
+    pub keyword: Option<String>,
+    /// 推荐算法标识
+    pub alg: Option<String>,
+    /// 业务查询信息
+    pub biz_query_info: Option<String>,
+    /// 高亮信息
+    pub high_light_info: Option<String>,
+    /// 图标地址
+    pub icon_url: Option<String>,
+    /// 关联资源 id
+    pub resource_id: Option<String>,
+    /// 关联资源名
+    pub resource_name: Option<String>,
+}
+impl From<ncm_api::SearchSuggestKeyword> for SearchSuggestKeyword {
+    fn from(value: ncm_api::SearchSuggestKeyword) -> Self {
+        Self {
+            keyword: value.keyword,
+            alg: value.alg,
+            biz_query_info: value.biz_query_info,
+            high_light_info: value.high_light_info,
+            icon_url: value.icon_url,
+            resource_id: value.resource_id,
+            resource_name: value.resource_name,
+        }
+    }
+}
+/// 旧版移动端搜索建议的响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SearchSuggestLegacyData {
+    /// 全部联想词
+    pub all_match: Option<Vec<SearchSuggestMatch>>,
+}
+impl From<ncm_api::SearchSuggestLegacyData> for SearchSuggestLegacyData {
+    fn from(value: ncm_api::SearchSuggestLegacyData) -> Self {
+        Self {
+            all_match: value
+                .all_match
+                .map(|items| items.into_iter().map(Into::into).collect()),
+        }
+    }
+}
+/// 一条联想词。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SearchSuggestMatch {
+    /// 推荐算法标识
+    pub alg: Option<String>,
+    /// 特征标识
+    pub feature: Option<String>,
+    /// 联想词
+    pub keyword: Option<String>,
+    /// 上一次的关键词
+    pub last_keyword: Option<String>,
+    /// 建议类型
+    pub kind: Option<u64>,
+}
+impl From<ncm_api::SearchSuggestMatch> for SearchSuggestMatch {
+    fn from(value: ncm_api::SearchSuggestMatch) -> Self {
+        Self {
+            alg: value.alg,
+            feature: value.feature,
+            keyword: value.keyword,
+            last_keyword: value.last_keyword,
+            kind: value.kind,
+        }
+    }
+}
+/// 声音搜索的响应载荷。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SearchVoiceData {
+    /// 是否还有下一页
+    pub has_more: Option<bool>,
+    /// 高亮词
+    pub hl_words: Option<Vec<String>>,
+    /// 匹配到的声音总数
+    pub total_count: Option<u64>,
+    /// “更多”按钮文案
+    pub more_text: Option<String>,
+    /// 是否降级
+    pub demote: Option<bool>,
+    /// 声音结果
+    pub resources: Option<Vec<VoiceResource>>,
+}
+impl From<ncm_api::SearchVoiceData> for SearchVoiceData {
+    fn from(value: ncm_api::SearchVoiceData) -> Self {
+        Self {
+            has_more: value.has_more,
+            hl_words: value.hl_words,
+            total_count: value.total_count,
+            more_text: value.more_text,
+            demote: value.demote,
+            resources: value
+                .resources
+                .map(|items| items.into_iter().map(Into::into).collect()),
         }
     }
 }
@@ -279,6 +1070,59 @@ impl From<ncm_api::SongDetailData> for SongDetailData {
         }
     }
 }
+/// 歌曲各音质档位的音频文件信息。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SongMusicDetailData {
+    /// 歌曲 id
+    pub song_id: Option<u64>,
+    /// 杜比全景声文件
+    pub db: Option<SongQuality>,
+    /// 高音质文件
+    pub h: Option<SongQuality>,
+    /// 高解析度文件
+    pub hr: Option<SongQuality>,
+    /// 沉浸环绕声文件
+    pub je: Option<SongQuality>,
+    /// 母带文件
+    pub jm: Option<SongQuality>,
+    /// 低音质文件
+    pub l: Option<SongQuality>,
+    /// 中音质文件
+    pub m: Option<SongQuality>,
+    /// 无损文件
+    pub sq: Option<SongQuality>,
+    /// 空间音频文件
+    pub sk: Option<SongQuality>,
+    /// 空间音频文件列表
+    pub sks: Option<Vec<SongQuality>>,
+    /// 人声伴奏文件
+    pub vi: Option<SongQuality>,
+    /// 人声伴奏文件列表
+    pub vis: Option<Vec<SongQuality>>,
+}
+impl From<ncm_api::SongMusicDetailData> for SongMusicDetailData {
+    fn from(value: ncm_api::SongMusicDetailData) -> Self {
+        Self {
+            song_id: value.song_id,
+            db: value.db.map(Into::into),
+            h: value.h.map(Into::into),
+            hr: value.hr.map(Into::into),
+            je: value.je.map(Into::into),
+            jm: value.jm.map(Into::into),
+            l: value.l.map(Into::into),
+            m: value.m.map(Into::into),
+            sq: value.sq.map(Into::into),
+            sk: value.sk.map(Into::into),
+            sks: value
+                .sks
+                .map(|items| items.into_iter().map(Into::into).collect()),
+            vi: value.vi.map(Into::into),
+            vis: value
+                .vis
+                .map(|items| items.into_iter().map(Into::into).collect()),
+        }
+    }
+}
 /// 歌曲某一音质档位的文件信息。
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct SongQuality {
@@ -290,6 +1134,8 @@ pub struct SongQuality {
     pub size: Option<u64>,
     /// 采样率
     pub sr: Option<u64>,
+    /// 编码或轨道标识
+    pub it: Option<String>,
 }
 impl From<ncm_api::SongQuality> for SongQuality {
     fn from(value: ncm_api::SongQuality) -> Self {
@@ -298,6 +1144,7 @@ impl From<ncm_api::SongQuality> for SongQuality {
             fid: value.fid,
             size: value.size,
             sr: value.sr,
+            it: value.it,
         }
     }
 }
@@ -335,6 +1182,88 @@ impl From<ncm_api::SongUrlItem> for SongUrlItem {
         }
     }
 }
+/// 百科摘要中的一个内容块。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SongWikiBlock {
+    /// 内容块 id
+    pub id: Option<String>,
+    /// 内容块类型
+    pub code: Option<String>,
+    /// 渠道
+    pub channel: Option<String>,
+    /// 展示类型
+    pub show_type: Option<String>,
+    /// 位置
+    pub position: Option<String>,
+    /// 是否还有更多
+    pub has_more: Option<bool>,
+    /// 是否隐藏标题
+    pub hide_title: Option<bool>,
+    /// 是否可刷新
+    pub can_refresh: Option<bool>,
+    /// 推荐算法标识
+    pub alg: Option<String>,
+    /// 展示元素
+    pub ui_element: Option<String>,
+    /// 分页游标
+    pub block_cursor: Option<String>,
+    /// 内容块参数
+    pub block_param: Option<String>,
+    /// 扩展信息
+    pub ext_info: Option<String>,
+    /// 广告信息
+    pub ad_info: Option<String>,
+    /// 可见状态
+    pub visible_status: Option<String>,
+}
+impl From<ncm_api::SongWikiBlock> for SongWikiBlock {
+    fn from(value: ncm_api::SongWikiBlock) -> Self {
+        Self {
+            id: value.id,
+            code: value.code,
+            channel: value.channel,
+            show_type: value.show_type,
+            position: value.position,
+            has_more: value.has_more,
+            hide_title: value.hide_title,
+            can_refresh: value.can_refresh,
+            alg: value.alg,
+            ui_element: value.ui_element.map(|value| value.to_string()),
+            block_cursor: value.block_cursor.map(|value| value.to_string()),
+            block_param: value.block_param.map(|value| value.to_string()),
+            ext_info: value.ext_info.map(|value| value.to_string()),
+            ad_info: value.ad_info.map(|value| value.to_string()),
+            visible_status: value.visible_status.map(|value| value.to_string()),
+        }
+    }
+}
+/// 歌曲百科摘要。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SongWikiSummaryData {
+    /// 本页内容块
+    pub blocks: Option<Vec<SongWikiBlock>>,
+    /// 下一页游标
+    pub cursor: Option<String>,
+    /// 是否还有下一页
+    pub has_more: Option<bool>,
+    /// 页面上下文
+    pub page_code_context: Option<String>,
+    /// 页面配置
+    pub page_config: Option<String>,
+}
+impl From<ncm_api::SongWikiSummaryData> for SongWikiSummaryData {
+    fn from(value: ncm_api::SongWikiSummaryData) -> Self {
+        Self {
+            blocks: value
+                .blocks
+                .map(|items| items.into_iter().map(Into::into).collect()),
+            cursor: value.cursor,
+            has_more: value.has_more,
+            page_code_context: value.page_code_context.map(|value| value.to_string()),
+            page_config: value.page_config.map(|value| value.to_string()),
+        }
+    }
+}
 /// 歌曲详情条目。只列出调用方常用的字段，其余字段保留在 `extra` 中。
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct Song {
@@ -352,6 +1281,8 @@ pub struct Song {
     pub al: Option<Album>,
     /// 歌曲别名
     pub alia: Option<Vec<String>>,
+    /// 播放权限，搜索结果中可能内联
+    pub privilege: Option<Privilege>,
     /// 时长，单位毫秒
     pub dt: Option<u64>,
     /// 收费类型
@@ -389,6 +1320,7 @@ impl From<ncm_api::Song> for Song {
                 .map(|items| items.into_iter().map(Into::into).collect()),
             al: value.al.map(Into::into),
             alia: value.alia,
+            privilege: value.privilege.map(Into::into),
             dt: value.dt,
             fee: value.fee,
             mv: value.mv,
@@ -401,6 +1333,101 @@ impl From<ncm_api::Song> for Song {
             l: value.l.map(Into::into),
             sq: value.sq.map(Into::into),
             hr: value.hr.map(Into::into),
+        }
+    }
+}
+/// 声音的详情字段。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct VoiceBaseInfo {
+    /// 声音 id
+    pub id: u64,
+    /// 声音名
+    pub name: Option<String>,
+    /// 封面地址
+    pub cover_url: Option<String>,
+    /// 时长，单位毫秒
+    pub duration: Option<u64>,
+    /// 创建时间，Unix 毫秒
+    pub create_time: Option<u64>,
+    /// 简介
+    pub description: Option<String>,
+    /// 评论数
+    pub comment_count: Option<u64>,
+    /// 点赞数
+    pub liked_count: Option<u64>,
+    /// 收听人数
+    pub listener_count: Option<u64>,
+    /// 分享数
+    pub share_count: Option<u64>,
+    /// 收藏数
+    pub subscribed_count: Option<u64>,
+    /// 收费类型
+    pub program_fee_type: Option<u64>,
+    /// 主轨道 id
+    pub main_track_id: Option<u64>,
+    /// 主播信息
+    pub dj: Option<String>,
+}
+impl From<ncm_api::VoiceBaseInfo> for VoiceBaseInfo {
+    fn from(value: ncm_api::VoiceBaseInfo) -> Self {
+        Self {
+            id: value.id,
+            name: value.name,
+            cover_url: value.cover_url,
+            duration: value.duration,
+            create_time: value.create_time,
+            description: value.description,
+            comment_count: value.comment_count,
+            liked_count: value.liked_count,
+            listener_count: value.listener_count,
+            share_count: value.share_count,
+            subscribed_count: value.subscribed_count,
+            program_fee_type: value.program_fee_type,
+            main_track_id: value.main_track_id,
+            dj: value.dj.map(|value| value.to_string()),
+        }
+    }
+}
+/// 声音搜索结果条目。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct VoiceResource {
+    /// 声音 id
+    pub resource_id: Option<String>,
+    /// 资源名
+    pub resource_name: Option<String>,
+    /// 资源类型
+    pub resource_type: Option<String>,
+    /// 条目类型
+    pub kind: Option<String>,
+    /// 点击行为
+    pub action: Option<String>,
+    /// 行为类型
+    pub action_type: Option<String>,
+    /// 推荐算法标识
+    pub alg: Option<String>,
+    /// 列表内 id
+    pub id_in_list: Option<String>,
+    /// 声音详情
+    pub base_info: Option<VoiceBaseInfo>,
+    /// 扩展信息
+    pub ext_info: Option<String>,
+    /// 展示元素
+    pub ui_element: Option<String>,
+}
+impl From<ncm_api::VoiceResource> for VoiceResource {
+    fn from(value: ncm_api::VoiceResource) -> Self {
+        Self {
+            resource_id: value.resource_id,
+            resource_name: value.resource_name,
+            resource_type: value.resource_type,
+            kind: value.kind,
+            action: value.action,
+            action_type: value.action_type,
+            alg: value.alg,
+            id_in_list: value.id_in_list,
+            base_info: value.base_info.map(Into::into),
+            ext_info: value.ext_info.map(|value| value.to_string()),
+            ui_element: value.ui_element.map(|value| value.to_string()),
         }
     }
 }
@@ -837,7 +1864,7 @@ impl NcmClient {
         &self,
         session: std::sync::Arc<NcmSession>,
         args: PlaylistDetailArgs,
-    ) -> Result<String, FfiError> {
+    ) -> Result<PlaylistDetailData, FfiError> {
         let mut builder = self.client.playlist_detail().playlist_id(args.playlist_id);
         if let Some(value) = args.track_limit {
             builder = builder.track_limit(value);
@@ -846,11 +1873,7 @@ impl NcmClient {
             builder = builder.client_version(value);
         }
         let response = builder.execute_store(&session.store).await?;
-        Ok(json_string(
-            response
-                .into_optional_result()?
-                .unwrap_or(serde_json::Value::Null),
-        ))
+        Ok(response.into_result()?.into())
     }
     /// 歌单详情；要拿全部歌曲需再调 song/detail。 (raw response: status, headers, body, JSON, location).
     pub async fn playlist_detail_raw(
@@ -872,14 +1895,10 @@ impl NcmClient {
     pub async fn playlist_catlist(
         &self,
         session: std::sync::Arc<NcmSession>,
-    ) -> Result<String, FfiError> {
+    ) -> Result<PlaylistCategoriesData, FfiError> {
         let mut builder = self.client.playlist_catlist();
         let response = builder.execute_store(&session.store).await?;
-        Ok(json_string(
-            response
-                .into_optional_result()?
-                .unwrap_or(serde_json::Value::Null),
-        ))
+        Ok(response.into_result()?.into())
     }
     /// 获取歌单分类目录。`categories` 包含分类名称，`sub` 中的标签通过 `category` 关联分类。 (raw response: status, headers, body, JSON, location).
     pub async fn playlist_catlist_raw(
@@ -894,14 +1913,10 @@ impl NcmClient {
     pub async fn playlist_hot(
         &self,
         session: std::sync::Arc<NcmSession>,
-    ) -> Result<String, FfiError> {
+    ) -> Result<PlaylistHotData, FfiError> {
         let mut builder = self.client.playlist_hot();
         let response = builder.execute_store(&session.store).await?;
-        Ok(json_string(
-            response
-                .into_optional_result()?
-                .unwrap_or(serde_json::Value::Null),
-        ))
+        Ok(response.into_result()?.into())
     }
     /// 获取热门歌单分类，返回对象的 `tags` 列出热门标签。 (raw response: status, headers, body, JSON, location).
     pub async fn playlist_hot_raw(
@@ -917,14 +1932,10 @@ impl NcmClient {
         &self,
         session: std::sync::Arc<NcmSession>,
         args: RegisterAnonimousArgs,
-    ) -> Result<String, FfiError> {
+    ) -> Result<AnonymousRegisterData, FfiError> {
         let mut builder = self.client.register_anonimous().username(args.username);
         let response = builder.execute_store(&session.store).await?;
-        Ok(json_string(
-            response
-                .into_optional_result()?
-                .unwrap_or(serde_json::Value::Null),
-        ))
+        Ok(response.into_result()?.into())
     }
     /// 发送匿名注册请求。响应体的 `token` 对应 `MUSIC_A`。需要自动派生用户名并保存身份时，使用 `ncm_flows::identity::register_anonymous`。新会话会先完成 xeapi 握手，再发送注册请求。 (raw response: status, headers, body, JSON, location).
     pub async fn register_anonimous_raw(
@@ -941,7 +1952,7 @@ impl NcmClient {
         &self,
         session: std::sync::Arc<NcmSession>,
         args: SearchGetArgs,
-    ) -> Result<String, FfiError> {
+    ) -> Result<SearchGetData, FfiError> {
         let mut builder = self
             .client
             .search_get()
@@ -954,11 +1965,7 @@ impl NcmClient {
             builder = builder.offset(value);
         }
         let response = builder.execute_store(&session.store).await?;
-        Ok(json_string(
-            response
-                .into_optional_result()?
-                .unwrap_or(serde_json::Value::Null),
-        ))
+        Ok(response.into_result()?.into())
     }
     /// 按资源类型搜索单曲、专辑、歌手、歌单、用户、MV、歌词、电台、视频或综合结果。声音搜索使用 `search.voice()`。 (raw response: status, headers, body, JSON, location).
     pub async fn search_get_raw(
@@ -985,7 +1992,7 @@ impl NcmClient {
         &self,
         session: std::sync::Arc<NcmSession>,
         args: SearchCloudArgs,
-    ) -> Result<String, FfiError> {
+    ) -> Result<SearchCloudData, FfiError> {
         let mut builder = self.client.search_cloud().keyword(args.keyword);
         if let Some(value) = args.search_type {
             builder = builder.search_type(value.into());
@@ -997,11 +2004,7 @@ impl NcmClient {
             builder = builder.offset(value);
         }
         let response = builder.execute_store(&session.store).await?;
-        Ok(json_string(
-            response
-                .into_optional_result()?
-                .unwrap_or(serde_json::Value::Null),
-        ))
+        Ok(response.into_result()?.into())
     }
     /// 云搜索使用 `SearchType` 中的资源类别，默认查询单曲。单曲列表位于业务载荷的 `songs` 字段，其他类别使用各自的结果字段。 (raw response: status, headers, body, JSON, location).
     pub async fn search_cloud_raw(
@@ -1027,7 +2030,7 @@ impl NcmClient {
         &self,
         session: std::sync::Arc<NcmSession>,
         args: SearchVoiceArgs,
-    ) -> Result<String, FfiError> {
+    ) -> Result<SearchVoiceData, FfiError> {
         let mut builder = self.client.search_voice().keyword(args.keyword);
         if let Some(value) = args.limit {
             builder = builder.limit(value);
@@ -1036,11 +2039,7 @@ impl NcmClient {
             builder = builder.offset(value);
         }
         let response = builder.execute_store(&session.store).await?;
-        Ok(json_string(
-            response
-                .into_optional_result()?
-                .unwrap_or(serde_json::Value::Null),
-        ))
+        Ok(response.into_result()?.into())
     }
     /// 搜索声音，对应 api-enhanced 的 `/search?type=2000`。本项目通过独立入口 `search.voice()` 与本地路由 `/search/voice` 提供该查询。 (raw response: status, headers, body, JSON, location).
     pub async fn search_voice_raw(
@@ -1062,14 +2061,10 @@ impl NcmClient {
     pub async fn search_default(
         &self,
         session: std::sync::Arc<NcmSession>,
-    ) -> Result<String, FfiError> {
+    ) -> Result<SearchDefaultData, FfiError> {
         let mut builder = self.client.search_default();
         let response = builder.execute_store(&session.store).await?;
-        Ok(json_string(
-            response
-                .into_optional_result()?
-                .unwrap_or(serde_json::Value::Null),
-        ))
+        Ok(response.into_result()?.into())
     }
     /// 获取搜索框的默认关键词。 (raw response: status, headers, body, JSON, location).
     pub async fn search_default_raw(
@@ -1084,14 +2079,10 @@ impl NcmClient {
     pub async fn search_hot(
         &self,
         session: std::sync::Arc<NcmSession>,
-    ) -> Result<String, FfiError> {
+    ) -> Result<SearchHotData, FfiError> {
         let mut builder = self.client.search_hot();
         let response = builder.execute_store(&session.store).await?;
-        Ok(json_string(
-            response
-                .into_optional_result()?
-                .unwrap_or(serde_json::Value::Null),
-        ))
+        Ok(response.into_result()?.into())
     }
     /// 获取热门搜索关键词的简表。 (raw response: status, headers, body, JSON, location).
     pub async fn search_hot_raw(
@@ -1106,14 +2097,14 @@ impl NcmClient {
     pub async fn search_hot_detail(
         &self,
         session: std::sync::Arc<NcmSession>,
-    ) -> Result<String, FfiError> {
+    ) -> Result<Vec<HotSearchItem>, FfiError> {
         let mut builder = self.client.search_hot_detail();
         let response = builder.execute_store(&session.store).await?;
-        Ok(json_string(
-            response
-                .into_optional_result()?
-                .unwrap_or(serde_json::Value::Null),
-        ))
+        Ok(response
+            .into_result()?
+            .into_iter()
+            .map(Into::into)
+            .collect())
     }
     /// 获取热搜榜及各关键词的热度信息。 (raw response: status, headers, body, JSON, location).
     pub async fn search_hot_detail_raw(
@@ -1129,7 +2120,7 @@ impl NcmClient {
         &self,
         session: std::sync::Arc<NcmSession>,
         args: SearchMultimatchArgs,
-    ) -> Result<String, FfiError> {
+    ) -> Result<SearchMultimatchData, FfiError> {
         let mut builder = self.client.search_multimatch();
         if let Some(value) = args.keyword {
             builder = builder.keyword(value);
@@ -1138,11 +2129,7 @@ impl NcmClient {
             builder = builder.search_type(value);
         }
         let response = builder.execute_store(&session.store).await?;
-        Ok(json_string(
-            response
-                .into_optional_result()?
-                .unwrap_or(serde_json::Value::Null),
-        ))
+        Ok(response.into_result()?.into())
     }
     /// 获取与关键词匹配的多种资源。 (raw response: status, headers, body, JSON, location).
     pub async fn search_multimatch_raw(
@@ -1165,7 +2152,7 @@ impl NcmClient {
         &self,
         session: std::sync::Arc<NcmSession>,
         args: SearchLyricArgs,
-    ) -> Result<String, FfiError> {
+    ) -> Result<LyricSearchData, FfiError> {
         let mut builder = self.client.search_lyric();
         if let Some(value) = args.keyword {
             builder = builder.keyword(value);
@@ -1177,11 +2164,7 @@ impl NcmClient {
             builder = builder.offset(value);
         }
         let response = builder.execute_store(&session.store).await?;
-        Ok(json_string(
-            response
-                .into_optional_result()?
-                .unwrap_or(serde_json::Value::Null),
-        ))
+        Ok(response.into_result()?.into())
     }
     /// 按歌词片段搜索歌曲。`resources` 中包含匹配的歌词行和歌曲信息。 (raw response: status, headers, body, JSON, location).
     pub async fn search_lyric_raw(
@@ -1255,17 +2238,13 @@ impl NcmClient {
         &self,
         session: std::sync::Arc<NcmSession>,
         args: SearchSuggestArgs,
-    ) -> Result<String, FfiError> {
+    ) -> Result<SearchSuggestData, FfiError> {
         let mut builder = self.client.search_suggest();
         if let Some(value) = args.keyword {
             builder = builder.keyword(value);
         }
         let response = builder.execute_store(&session.store).await?;
-        Ok(json_string(
-            response
-                .into_optional_result()?
-                .unwrap_or(serde_json::Value::Null),
-        ))
+        Ok(response.into_result()?.into())
     }
     /// 获取旧版搜索建议，可包含单曲、歌手和歌单。对应 api-enhanced 的 `/search/suggest` 默认分支。 (raw response: status, headers, body, JSON, location).
     pub async fn search_suggest_raw(
@@ -1285,17 +2264,13 @@ impl NcmClient {
         &self,
         session: std::sync::Arc<NcmSession>,
         args: SearchSuggestLegacyMobileArgs,
-    ) -> Result<String, FfiError> {
+    ) -> Result<SearchSuggestLegacyData, FfiError> {
         let mut builder = self.client.search_suggest_legacy_mobile();
         if let Some(value) = args.keyword {
             builder = builder.keyword(value);
         }
         let response = builder.execute_store(&session.store).await?;
-        Ok(json_string(
-            response
-                .into_optional_result()?
-                .unwrap_or(serde_json::Value::Null),
-        ))
+        Ok(response.into_result()?.into())
     }
     /// 获取旧版移动端搜索建议，对应 api-enhanced 的 `/search/suggest?type=mobile`。本项目的本地路由为 `/search/suggest/legacy/mobile`。 (raw response: status, headers, body, JSON, location).
     pub async fn search_suggest_legacy_mobile_raw(
@@ -1315,17 +2290,13 @@ impl NcmClient {
         &self,
         session: std::sync::Arc<NcmSession>,
         args: SearchSuggestPcArgs,
-    ) -> Result<String, FfiError> {
+    ) -> Result<SearchSuggestKeywordData, FfiError> {
         let mut builder = self.client.search_suggest_pc();
         if let Some(value) = args.keyword {
             builder = builder.keyword(value);
         }
         let response = builder.execute_store(&session.store).await?;
-        Ok(json_string(
-            response
-                .into_optional_result()?
-                .unwrap_or(serde_json::Value::Null),
-        ))
+        Ok(response.into_result()?.into())
     }
     /// 获取桌面端搜索框的关键词建议。 (raw response: status, headers, body, JSON, location).
     pub async fn search_suggest_pc_raw(
@@ -1345,17 +2316,13 @@ impl NcmClient {
         &self,
         session: std::sync::Arc<NcmSession>,
         args: SearchSuggestMobileArgs,
-    ) -> Result<String, FfiError> {
+    ) -> Result<SearchSuggestKeywordData, FfiError> {
         let mut builder = self.client.search_suggest_mobile();
         if let Some(value) = args.keyword {
             builder = builder.keyword(value);
         }
         let response = builder.execute_store(&session.store).await?;
-        Ok(json_string(
-            response
-                .into_optional_result()?
-                .unwrap_or(serde_json::Value::Null),
-        ))
+        Ok(response.into_result()?.into())
     }
     /// 获取移动端搜索框的联想结果，可包含歌曲卡片、联想词和高亮位置。 (raw response: status, headers, body, JSON, location).
     pub async fn search_suggest_mobile_raw(
@@ -1509,14 +2476,10 @@ impl NcmClient {
         &self,
         session: std::sync::Arc<NcmSession>,
         args: SongMusicDetailArgs,
-    ) -> Result<String, FfiError> {
+    ) -> Result<SongMusicDetailData, FfiError> {
         let mut builder = self.client.song_music_detail().song_id(args.song_id);
         let response = builder.execute_store(&session.store).await?;
-        Ok(json_string(
-            response
-                .into_optional_result()?
-                .unwrap_or(serde_json::Value::Null),
-        ))
+        Ok(response.into_result()?.into())
     }
     /// 获取指定歌曲各音质对应的音频文件信息。`h`、`sq`、`hr` 等字段可能为 `null`。 (raw response: status, headers, body, JSON, location).
     pub async fn song_music_detail_raw(
@@ -1557,14 +2520,10 @@ impl NcmClient {
         &self,
         session: std::sync::Arc<NcmSession>,
         args: SongWikiSummaryArgs,
-    ) -> Result<String, FfiError> {
+    ) -> Result<SongWikiSummaryData, FfiError> {
         let mut builder = self.client.song_wiki_summary().song_id(args.song_id);
         let response = builder.execute_store(&session.store).await?;
-        Ok(json_string(
-            response
-                .into_optional_result()?
-                .unwrap_or(serde_json::Value::Null),
-        ))
+        Ok(response.into_result()?.into())
     }
     /// 获取指定歌曲的音乐百科摘要。返回对象的 `blocks` 列出本页内容。 (raw response: status, headers, body, JSON, location).
     pub async fn song_wiki_summary_raw(

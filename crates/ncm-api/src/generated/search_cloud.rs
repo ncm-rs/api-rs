@@ -121,7 +121,7 @@ impl SearchCloud<false> {
 }
 impl RequestBuilder for SearchCloud<true> {
     type Params = SearchCloudParams;
-    type Response = serde_json::Value;
+    type Response = SearchCloudData;
     const LABEL: &'static str = "search.cloud";
     const PATH: &'static str = "/api/cloudsearch/pc";
     const METHOD: http::Method = http::Method::POST;

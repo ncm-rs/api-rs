@@ -44,7 +44,7 @@ impl SearchHot {
 }
 impl RequestBuilder for SearchHot {
     type Params = SearchHotParams;
-    type Response = serde_json::Value;
+    type Response = SearchHotData;
     const LABEL: &'static str = "search.hot";
     const PATH: &'static str = "/api/search/hot";
     const METHOD: http::Method = http::Method::POST;

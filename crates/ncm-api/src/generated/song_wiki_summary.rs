@@ -73,7 +73,7 @@ impl SongWikiSummary<false> {
 }
 impl RequestBuilder for SongWikiSummary<true> {
     type Params = SongWikiSummaryParams;
-    type Response = serde_json::Value;
+    type Response = SongWikiSummaryData;
     const LABEL: &'static str = "song.wiki.summary";
     const PATH: &'static str = "/api/song/play/about/block/page";
     const METHOD: http::Method = http::Method::POST;

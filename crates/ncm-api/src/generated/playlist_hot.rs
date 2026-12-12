@@ -43,7 +43,7 @@ impl PlaylistHot {
 }
 impl RequestBuilder for PlaylistHot {
     type Params = PlaylistHotParams;
-    type Response = serde_json::Value;
+    type Response = PlaylistHotData;
     const LABEL: &'static str = "playlist.hot";
     const PATH: &'static str = "/api/playlist/hottags";
     const METHOD: http::Method = http::Method::POST;

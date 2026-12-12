@@ -212,6 +212,23 @@ pub struct Album {
     #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
+/// 匿名注册的响应载荷，身份令牌通过 `Set-Cookie` 写入 `MUSIC_A`。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct AnonymousRegisterData {
+    /// 身份令牌，通常同时写入 `MUSIC_A` Cookie
+    pub token: Option<String>,
+    /// 创建时间，Unix 毫秒
+    #[serde(rename = "createTime")]
+    pub create_time: Option<u64>,
+    /// 匿名用户 id
+    #[serde(rename = "userId")]
+    pub user_id: Option<u64>,
+    /// 登录扩展数据
+    #[serde(rename = "loginExtData")]
+    pub login_ext_data: Option<serde_json::Value>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
 /// 歌曲详情里的歌手引用。
 #[derive(Debug, Clone, serde::Deserialize)]
 pub struct Artist {
@@ -255,6 +272,256 @@ pub struct FreeTrialPrivilege {
     #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
+/// 热搜榜条目。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct HotSearchItem {
+    /// 关键词
+    #[serde(rename = "searchWord")]
+    pub search_word: Option<String>,
+    /// 热度
+    pub score: Option<u64>,
+    /// 附加文案
+    pub content: Option<String>,
+    /// 图标类型
+    #[serde(rename = "iconType")]
+    pub icon_type: Option<u64>,
+    /// 图标地址
+    #[serde(rename = "iconUrl")]
+    pub icon_url: Option<String>,
+    /// 来源
+    pub source: Option<u64>,
+    /// 跳转地址
+    pub url: Option<String>,
+    /// 推荐算法标识
+    pub alg: Option<String>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 按歌词搜索的响应载荷。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct LyricSearchData {
+    /// 是否还有更多
+    pub more: Option<bool>,
+    /// “更多”按钮文案
+    #[serde(rename = "moreText")]
+    pub more_text: Option<String>,
+    /// 匹配到的歌曲总数
+    #[serde(rename = "totalCount")]
+    pub total_count: Option<u64>,
+    /// 歌词匹配结果
+    pub resources: Option<Vec<LyricSearchResource>>,
+    /// 场景透传信息
+    #[serde(rename = "sceneTransmissionInfo")]
+    pub scene_transmission_info: Option<serde_json::Value>,
+    /// 搜索质检提醒
+    #[serde(rename = "searchQcReminder")]
+    pub search_qc_reminder: Option<serde_json::Value>,
+    /// 搜索结果扩展
+    #[serde(rename = "searchResultExtDTO")]
+    pub search_result_ext_dto: Option<serde_json::Value>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 一条歌词匹配结果。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct LyricSearchResource {
+    /// 高亮词
+    #[serde(rename = "highlightText")]
+    pub highlight_text: Option<String>,
+    /// 完整歌词
+    pub lyric: Option<String>,
+    /// 命中的歌词片段
+    #[serde(rename = "matchedLyric")]
+    pub matched_lyric: Option<String>,
+    /// 对应歌曲
+    pub song: Option<Song>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 歌单分类目录。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct PlaylistCategoriesData {
+    /// “全部歌单”分类
+    pub all: Option<PlaylistCategory>,
+    /// 分类 id 到分类名的映射
+    pub categories: Option<serde_json::Value>,
+    /// 子分类
+    pub sub: Option<Vec<PlaylistCategory>>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 歌单分类或子分类。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct PlaylistCategory {
+    /// 分类名
+    pub name: Option<String>,
+    /// 所属分类 id
+    pub category: Option<u64>,
+    /// 资源数量
+    #[serde(rename = "resourceCount")]
+    pub resource_count: Option<u64>,
+    /// 资源类型
+    #[serde(rename = "resourceType")]
+    pub resource_type: Option<u64>,
+    /// 标签类型
+    #[serde(rename = "type")]
+    pub kind: Option<u64>,
+    /// 是否热门
+    pub hot: Option<bool>,
+    /// 是否活动分类
+    pub activity: Option<bool>,
+    /// 图标资源 id
+    #[serde(rename = "imgId")]
+    pub img_id: Option<u64>,
+    /// 图标地址
+    #[serde(rename = "imgUrl")]
+    pub img_url: Option<String>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 歌单详情的响应载荷，`playlist` 与 `privileges` 同处顶层。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct PlaylistDetailData {
+    /// 歌单详情
+    pub playlist: Playlist,
+    /// 与歌单歌曲对应的播放权限
+    pub privileges: Option<Vec<Privilege>>,
+    /// 最近收藏该歌单的用户数
+    #[serde(rename = "fromUserCount")]
+    pub from_user_count: Option<u64>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 热门歌单标签。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct PlaylistHotData {
+    /// 热门标签
+    pub tags: Option<Vec<PlaylistTag>>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 歌单标签。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct PlaylistTag {
+    /// 标签 id
+    pub id: u64,
+    /// 标签名
+    pub name: Option<String>,
+    /// 所属分类 id
+    pub category: Option<u64>,
+    /// 是否热门
+    pub hot: Option<bool>,
+    /// 是否活动标签
+    pub activity: Option<bool>,
+    /// 创建时间，Unix 毫秒
+    #[serde(rename = "createTime")]
+    pub create_time: Option<u64>,
+    /// 使用次数
+    #[serde(rename = "usedCount")]
+    pub used_count: Option<u64>,
+    /// 标签类型
+    #[serde(rename = "type")]
+    pub kind: Option<u64>,
+    /// 排序位置
+    pub position: Option<u64>,
+    /// 标签的完整信息
+    #[serde(rename = "playlistTag")]
+    pub playlist_tag: Option<serde_json::Value>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 歌单中的歌曲条目引用。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct PlaylistTrackId {
+    /// 歌曲 id
+    pub id: u64,
+    /// 加入时间，Unix 毫秒
+    pub at: Option<u64>,
+    /// 版本号
+    pub v: Option<u64>,
+    /// 添加者的用户 id
+    pub uid: Option<u64>,
+    /// 类型
+    pub t: Option<u64>,
+    /// 排序值
+    pub tr: Option<u64>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 歌单详情。只列出调用方常用的字段，其余字段保留在 `extra` 中。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct Playlist {
+    /// 歌单 id
+    pub id: u64,
+    /// 歌单名
+    pub name: Option<String>,
+    /// 封面资源 id
+    #[serde(rename = "coverImgId")]
+    pub cover_img_id: Option<u64>,
+    /// 封面资源 id 的字符串形式
+    #[serde(rename = "coverImgId_str")]
+    pub cover_img_id_str: Option<String>,
+    /// 封面地址
+    #[serde(rename = "coverImgUrl")]
+    pub cover_img_url: Option<String>,
+    /// 歌曲数量
+    #[serde(rename = "trackCount")]
+    pub track_count: Option<u64>,
+    /// 播放次数
+    #[serde(rename = "playCount")]
+    pub play_count: Option<u64>,
+    /// 评论数
+    #[serde(rename = "commentCount")]
+    pub comment_count: Option<u64>,
+    /// 分享数
+    #[serde(rename = "shareCount")]
+    pub share_count: Option<u64>,
+    /// 收藏数
+    #[serde(rename = "subscribedCount")]
+    pub subscribed_count: Option<u64>,
+    /// 创建时间，Unix 毫秒
+    #[serde(rename = "createTime")]
+    pub create_time: Option<u64>,
+    /// 更新时间，Unix 毫秒
+    #[serde(rename = "updateTime")]
+    pub update_time: Option<u64>,
+    /// 歌曲更新时间，Unix 毫秒
+    #[serde(rename = "trackUpdateTime")]
+    pub track_update_time: Option<u64>,
+    /// 歌曲数量更新时间，Unix 毫秒
+    #[serde(rename = "trackNumberUpdateTime")]
+    pub track_number_update_time: Option<u64>,
+    /// 歌单简介
+    pub description: Option<String>,
+    /// 标签
+    pub tags: Option<Vec<String>>,
+    /// 是否按顺序播放
+    pub ordered: Option<bool>,
+    /// 可见性
+    pub privacy: Option<u64>,
+    /// 是否精品歌单
+    #[serde(rename = "highQuality")]
+    pub high_quality: Option<bool>,
+    /// 特殊类型
+    #[serde(rename = "specialType")]
+    pub special_type: Option<u64>,
+    /// 状态
+    pub status: Option<u64>,
+    /// 当前账号是否已收藏
+    pub subscribed: Option<bool>,
+    /// 歌单类型
+    #[serde(rename = "playlistType")]
+    pub playlist_type: Option<String>,
+    /// 创建者
+    pub creator: Option<serde_json::Value>,
+    /// 歌曲 id 列表，可能比 `tracks` 更完整
+    #[serde(rename = "trackIds")]
+    pub track_ids: Option<Vec<PlaylistTrackId>>,
+    /// 歌曲详情，受 `track_limit` 限制
+    pub tracks: Option<Vec<Song>>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
 /// 歌曲的播放权限，与 `Song` 一一对应。
 #[derive(Debug, Clone, serde::Deserialize)]
 pub struct Privilege {
@@ -272,8 +539,8 @@ pub struct Privilege {
     pub download_max_br: Option<u64>,
     /// 免费试听码率
     pub fl: Option<u64>,
-    /// 权限状态
-    pub st: Option<u64>,
+    /// 权限状态；可按整数读取，不可播放时为负数
+    pub st: Option<serde_json::Value>,
     /// 播放码率
     pub pl: Option<u64>,
     /// 下载码率
@@ -311,6 +578,301 @@ pub struct Privilege {
     #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
+/// 搜索结果中的专辑引用。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct SearchAlbum {
+    /// 专辑 id
+    pub id: u64,
+    /// 专辑名
+    pub name: Option<String>,
+    /// 封面资源 id
+    #[serde(rename = "picId")]
+    pub pic_id: Option<u64>,
+    /// 发布时间，Unix 毫秒
+    #[serde(rename = "publishTime")]
+    pub publish_time: Option<u64>,
+    /// 专辑歌曲数
+    pub size: Option<u64>,
+    /// 状态
+    pub status: Option<u64>,
+    /// 专辑标识
+    pub mark: Option<u64>,
+    /// 版权 id
+    #[serde(rename = "copyrightId")]
+    pub copyright_id: Option<u64>,
+    /// 专辑歌手
+    pub artist: Option<SearchArtist>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 搜索结果中的歌手引用。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct SearchArtist {
+    /// 歌手 id
+    pub id: u64,
+    /// 歌手名
+    pub name: Option<String>,
+    /// 别名
+    pub alias: Option<Vec<String>>,
+    /// 专辑数
+    #[serde(rename = "albumSize")]
+    pub album_size: Option<u64>,
+    /// 歌曲数
+    #[serde(rename = "musicSize")]
+    pub music_size: Option<u64>,
+    /// 头像资源 id
+    #[serde(rename = "picId")]
+    pub pic_id: Option<u64>,
+    /// 头像地址
+    #[serde(rename = "picUrl")]
+    pub pic_url: Option<String>,
+    /// 旧版头像资源 id
+    pub img1v1: Option<u64>,
+    /// 旧版头像地址
+    #[serde(rename = "img1v1Url")]
+    pub img1v1_url: Option<String>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 云搜索单曲的响应载荷。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct SearchCloudData {
+    /// 匹配到的歌曲总数
+    #[serde(rename = "songCount")]
+    pub song_count: Option<u64>,
+    /// 歌曲结果
+    pub songs: Option<Vec<Song>>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 搜索框默认关键词。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct SearchDefaultData {
+    /// 展示给用户的默认关键词
+    #[serde(rename = "showKeyword")]
+    pub show_keyword: Option<String>,
+    /// 实际搜索的关键词
+    #[serde(rename = "realkeyword")]
+    pub real_keyword: Option<String>,
+    /// 搜索类型
+    #[serde(rename = "searchType")]
+    pub search_type: Option<u64>,
+    /// 点击行为
+    pub action: Option<u64>,
+    /// 间隔
+    pub gap: Option<u64>,
+    /// 推荐算法标识
+    pub alg: Option<String>,
+    /// 业务查询信息
+    #[serde(rename = "bizQueryInfo")]
+    pub biz_query_info: Option<String>,
+    /// 配图地址
+    #[serde(rename = "imageUrl")]
+    pub image_url: Option<String>,
+    /// 日志信息
+    #[serde(rename = "logInfo")]
+    pub log_info: Option<serde_json::Value>,
+    /// 来源信息
+    pub source: Option<serde_json::Value>,
+    /// 关键词样式
+    #[serde(rename = "styleKeyword")]
+    pub style_keyword: Option<SearchStyleKeyword>,
+    /// 推荐位 id
+    pub trp_id: Option<serde_json::Value>,
+    /// 推荐位类型
+    pub trp_type: Option<serde_json::Value>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 普通搜索的响应载荷。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct SearchGetData {
+    /// 匹配到的歌曲总数
+    #[serde(rename = "songCount")]
+    pub song_count: Option<u64>,
+    /// 是否还有下一页
+    #[serde(rename = "hasMore")]
+    pub has_more: Option<bool>,
+    /// 歌曲结果
+    pub songs: Option<Vec<SearchSong>>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 热门搜索简表。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct SearchHotData {
+    /// 热门搜索条目
+    pub hots: Option<Vec<SearchHotItem>>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 热门搜索简表中的条目。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct SearchHotItem {
+    /// 关键词
+    pub first: Option<String>,
+    /// 二级标识
+    pub second: Option<u64>,
+    /// 三级标识
+    pub third: Option<u64>,
+    /// 图标类型
+    #[serde(rename = "iconType")]
+    pub icon_type: Option<u64>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 多重匹配搜索的响应载荷。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct SearchMultimatchData {
+    /// 命中资源的分组顺序
+    pub orders: Option<Vec<String>>,
+    /// 命中的歌手
+    pub artist: Option<Vec<SearchArtist>>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 搜索结果中的歌曲条目。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct SearchSong {
+    /// 歌曲 id
+    pub id: u64,
+    /// 歌曲名
+    pub name: Option<String>,
+    /// 时长，单位毫秒
+    pub duration: Option<u64>,
+    /// 收费类型
+    pub fee: Option<u64>,
+    /// MV id，`0` 表示没有 MV
+    pub mvid: Option<u64>,
+    /// 歌曲标识
+    pub mark: Option<u64>,
+    /// 状态
+    pub status: Option<u64>,
+    /// 资源类型
+    pub rtype: Option<u64>,
+    /// 版权 id
+    #[serde(rename = "copyrightId")]
+    pub copyright_id: Option<u64>,
+    /// 别名
+    pub alias: Option<Vec<String>>,
+    /// 歌手
+    pub artists: Option<Vec<SearchArtist>>,
+    /// 所属专辑
+    pub album: Option<SearchAlbum>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 默认搜索关键词的展示样式。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct SearchStyleKeyword {
+    /// 关键词
+    #[serde(rename = "keyWord")]
+    pub key_word: Option<String>,
+    /// 描述文案
+    #[serde(rename = "descWord")]
+    pub desc_word: Option<String>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 旧版搜索建议的响应载荷。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct SearchSuggestData {
+    /// 单曲建议
+    pub songs: Option<Vec<SearchSong>>,
+    /// 专辑建议
+    pub albums: Option<Vec<SearchAlbum>>,
+    /// 建议分组顺序
+    pub order: Option<Vec<String>>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 桌面端和移动端搜索建议的响应载荷。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct SearchSuggestKeywordData {
+    /// 是否降级
+    pub demote: Option<bool>,
+    /// 推荐区标题
+    #[serde(rename = "recTitle")]
+    pub rec_title: Option<String>,
+    /// 联想词
+    pub suggests: Option<Vec<SearchSuggestKeyword>>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 一条搜索联想词。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct SearchSuggestKeyword {
+    /// 联想词
+    pub keyword: Option<String>,
+    /// 推荐算法标识
+    pub alg: Option<String>,
+    /// 业务查询信息
+    #[serde(rename = "bizQueryInfo")]
+    pub biz_query_info: Option<String>,
+    /// 高亮信息
+    #[serde(rename = "highLightInfo")]
+    pub high_light_info: Option<String>,
+    /// 图标地址
+    #[serde(rename = "iconUrl")]
+    pub icon_url: Option<String>,
+    /// 关联资源 id
+    #[serde(rename = "resourceId")]
+    pub resource_id: Option<String>,
+    /// 关联资源名
+    #[serde(rename = "resourceName")]
+    pub resource_name: Option<String>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 旧版移动端搜索建议的响应载荷。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct SearchSuggestLegacyData {
+    /// 全部联想词
+    #[serde(rename = "allMatch")]
+    pub all_match: Option<Vec<SearchSuggestMatch>>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 一条联想词。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct SearchSuggestMatch {
+    /// 推荐算法标识
+    pub alg: Option<String>,
+    /// 特征标识
+    pub feature: Option<String>,
+    /// 联想词
+    pub keyword: Option<String>,
+    /// 上一次的关键词
+    #[serde(rename = "lastKeyword")]
+    pub last_keyword: Option<String>,
+    /// 建议类型
+    #[serde(rename = "type")]
+    pub kind: Option<u64>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 声音搜索的响应载荷。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct SearchVoiceData {
+    /// 是否还有下一页
+    #[serde(rename = "hasMore")]
+    pub has_more: Option<bool>,
+    /// 高亮词
+    #[serde(rename = "hlWords")]
+    pub hl_words: Option<Vec<String>>,
+    /// 匹配到的声音总数
+    #[serde(rename = "totalCount")]
+    pub total_count: Option<u64>,
+    /// “更多”按钮文案
+    #[serde(rename = "moreText")]
+    pub more_text: Option<String>,
+    /// 是否降级
+    pub demote: Option<bool>,
+    /// 声音结果
+    pub resources: Option<Vec<VoiceResource>>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
 /** 歌曲详情的响应载荷，`songs` 与 `privileges` 同处顶层。
 命名避开同名的 `song.detail` builder，避免生成后与 `SongDetail` 类型冲突。*/
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -319,6 +881,39 @@ pub struct SongDetailData {
     pub songs: Vec<Song>,
     /// 与 `songs` 一一对应的播放权限
     pub privileges: Vec<Privilege>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 歌曲各音质档位的音频文件信息。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct SongMusicDetailData {
+    /// 歌曲 id
+    #[serde(rename = "songId")]
+    pub song_id: Option<u64>,
+    /// 杜比全景声文件
+    pub db: Option<SongQuality>,
+    /// 高音质文件
+    pub h: Option<SongQuality>,
+    /// 高解析度文件
+    pub hr: Option<SongQuality>,
+    /// 沉浸环绕声文件
+    pub je: Option<SongQuality>,
+    /// 母带文件
+    pub jm: Option<SongQuality>,
+    /// 低音质文件
+    pub l: Option<SongQuality>,
+    /// 中音质文件
+    pub m: Option<SongQuality>,
+    /// 无损文件
+    pub sq: Option<SongQuality>,
+    /// 空间音频文件
+    pub sk: Option<SongQuality>,
+    /// 空间音频文件列表
+    pub sks: Option<Vec<SongQuality>>,
+    /// 人声伴奏文件
+    pub vi: Option<SongQuality>,
+    /// 人声伴奏文件列表
+    pub vis: Option<Vec<SongQuality>>,
     #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
@@ -333,6 +928,8 @@ pub struct SongQuality {
     pub size: Option<u64>,
     /// 采样率
     pub sr: Option<u64>,
+    /// 编码或轨道标识
+    pub it: Option<String>,
     #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
@@ -360,6 +957,71 @@ pub struct SongUrlItem {
     #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
+/// 百科摘要中的一个内容块。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct SongWikiBlock {
+    /// 内容块 id
+    pub id: Option<String>,
+    /// 内容块类型
+    pub code: Option<String>,
+    /// 渠道
+    pub channel: Option<String>,
+    /// 展示类型
+    #[serde(rename = "showType")]
+    pub show_type: Option<String>,
+    /// 位置
+    pub position: Option<String>,
+    /// 是否还有更多
+    #[serde(rename = "hasMore")]
+    pub has_more: Option<bool>,
+    /// 是否隐藏标题
+    #[serde(rename = "hideTitle")]
+    pub hide_title: Option<bool>,
+    /// 是否可刷新
+    #[serde(rename = "canRefresh")]
+    pub can_refresh: Option<bool>,
+    /// 推荐算法标识
+    pub alg: Option<String>,
+    /// 展示元素
+    #[serde(rename = "uiElement")]
+    pub ui_element: Option<serde_json::Value>,
+    /// 分页游标
+    #[serde(rename = "blockCursor")]
+    pub block_cursor: Option<serde_json::Value>,
+    /// 内容块参数
+    #[serde(rename = "blockParam")]
+    pub block_param: Option<serde_json::Value>,
+    /// 扩展信息
+    #[serde(rename = "extInfo")]
+    pub ext_info: Option<serde_json::Value>,
+    /// 广告信息
+    #[serde(rename = "adInfo")]
+    pub ad_info: Option<serde_json::Value>,
+    /// 可见状态
+    #[serde(rename = "visibleStatus")]
+    pub visible_status: Option<serde_json::Value>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 歌曲百科摘要。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct SongWikiSummaryData {
+    /// 本页内容块
+    pub blocks: Option<Vec<SongWikiBlock>>,
+    /// 下一页游标
+    pub cursor: Option<String>,
+    /// 是否还有下一页
+    #[serde(rename = "hasMore")]
+    pub has_more: Option<bool>,
+    /// 页面上下文
+    #[serde(rename = "pageCodeContext")]
+    pub page_code_context: Option<serde_json::Value>,
+    /// 页面配置
+    #[serde(rename = "pageConfig")]
+    pub page_config: Option<serde_json::Value>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
 /// 歌曲详情条目。只列出调用方常用的字段，其余字段保留在 `extra` 中。
 #[derive(Debug, Clone, serde::Deserialize)]
 pub struct Song {
@@ -379,6 +1041,8 @@ pub struct Song {
     pub al: Option<Album>,
     /// 歌曲别名
     pub alia: Option<Vec<String>>,
+    /// 播放权限，搜索结果中可能内联
+    pub privilege: Option<Privilege>,
     /// 时长，单位毫秒
     pub dt: Option<u64>,
     /// 收费类型
@@ -404,6 +1068,86 @@ pub struct Song {
     pub sq: Option<SongQuality>,
     /// 高解析度文件，未提供时为 `null`
     pub hr: Option<SongQuality>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 声音的详情字段。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct VoiceBaseInfo {
+    /// 声音 id
+    pub id: u64,
+    /// 声音名
+    pub name: Option<String>,
+    /// 封面地址
+    #[serde(rename = "coverUrl")]
+    pub cover_url: Option<String>,
+    /// 时长，单位毫秒
+    pub duration: Option<u64>,
+    /// 创建时间，Unix 毫秒
+    #[serde(rename = "createTime")]
+    pub create_time: Option<u64>,
+    /// 简介
+    pub description: Option<String>,
+    /// 评论数
+    #[serde(rename = "commentCount")]
+    pub comment_count: Option<u64>,
+    /// 点赞数
+    #[serde(rename = "likedCount")]
+    pub liked_count: Option<u64>,
+    /// 收听人数
+    #[serde(rename = "listenerCount")]
+    pub listener_count: Option<u64>,
+    /// 分享数
+    #[serde(rename = "shareCount")]
+    pub share_count: Option<u64>,
+    /// 收藏数
+    #[serde(rename = "subscribedCount")]
+    pub subscribed_count: Option<u64>,
+    /// 收费类型
+    #[serde(rename = "programFeeType")]
+    pub program_fee_type: Option<u64>,
+    /// 主轨道 id
+    #[serde(rename = "mainTrackId")]
+    pub main_track_id: Option<u64>,
+    /// 主播信息
+    pub dj: Option<serde_json::Value>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 声音搜索结果条目。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct VoiceResource {
+    /// 声音 id
+    #[serde(rename = "resourceId")]
+    pub resource_id: Option<String>,
+    /// 资源名
+    #[serde(rename = "resourceName")]
+    pub resource_name: Option<String>,
+    /// 资源类型
+    #[serde(rename = "resourceType")]
+    pub resource_type: Option<String>,
+    /// 条目类型
+    #[serde(rename = "type")]
+    pub kind: Option<String>,
+    /// 点击行为
+    pub action: Option<String>,
+    /// 行为类型
+    #[serde(rename = "actionType")]
+    pub action_type: Option<String>,
+    /// 推荐算法标识
+    pub alg: Option<String>,
+    /// 列表内 id
+    #[serde(rename = "idInList")]
+    pub id_in_list: Option<String>,
+    /// 声音详情
+    #[serde(rename = "baseInfo")]
+    pub base_info: Option<VoiceBaseInfo>,
+    /// 扩展信息
+    #[serde(rename = "extInfo")]
+    pub ext_info: Option<serde_json::Value>,
+    /// 展示元素
+    #[serde(rename = "uiElement")]
+    pub ui_element: Option<serde_json::Value>,
     #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
 }

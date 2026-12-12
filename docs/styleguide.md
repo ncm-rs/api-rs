@@ -124,6 +124,8 @@ API 正文里可以写任意多个原生 `<details>` 块，站点会按顺序原
 
 示例应是完整响应，不是单独的 `data` 或 `result`。页面 summary 和 OpenAPI example key 都使用 `Example:` 后面的名称；重名时自动加 ` (2)`、` (3)`。`<details open>` 可以让该示例默认展开。
 
+JSON fence 前后可以写说明，例如失败响应的原因或暂时无法建模的字段；这些文字会成为该示例的描述，显示在页面上并进入 OpenAPI example 的 `description`。说明不要重复 JSON 里已有的内容。
+
 ## 枚举页：`docs/api/enums/<name>.md`
 
 一个枚举一页。页面标题是 Rust 类型名，bullet 写成 `Rust 变体 = wire 值 - 说明`；bullet 顺序决定默认 variant：

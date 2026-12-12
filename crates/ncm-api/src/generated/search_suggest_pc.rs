@@ -62,7 +62,7 @@ impl SearchSuggestPc {
 }
 impl RequestBuilder for SearchSuggestPc {
     type Params = SearchSuggestPcParams;
-    type Response = serde_json::Value;
+    type Response = SearchSuggestKeywordData;
     const LABEL: &'static str = "search.suggest.pc";
     const PATH: &'static str = "/api/search/pc/suggest/keyword/get";
     const METHOD: http::Method = http::Method::POST;

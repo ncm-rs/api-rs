@@ -1612,13 +1612,14 @@ fn openapi(spec: &Spec) -> Result<String, String> {
         if !api.examples.is_empty() {
             let mut examples = serde_json::Map::new();
             for example in &api.examples {
-                examples.insert(
-                    example.name.clone(),
-                    json!({
-                        "summary": example.name,
-                        "value": example.value,
-                    }),
-                );
+                let mut spec = json!({
+                    "summary": example.name,
+                    "value": example.value,
+                });
+                if let Some(description) = &example.description {
+                    spec["description"] = json!(description);
+                }
+                examples.insert(example.name.clone(), spec);
             }
             operation["responses"]["200"]["content"]["application/json"]["examples"] =
                 Value::Object(examples);
@@ -1910,7 +1911,7 @@ default_on_falsy = true
     fn openapi_omits_unknown_success_bodies() {
         let document = openapi_document();
         assert!(
-            document["paths"]["/playlist/catlist"]["get"]["responses"]["200"]
+            document["paths"]["/comment/hotwall/square/info"]["get"]["responses"]["200"]
                 .get("content")
                 .is_none()
         );
@@ -1948,6 +1949,18 @@ default_on_falsy = true
             example["result"]["songs"]
                 .as_array()
                 .is_some_and(|songs| !songs.is_empty())
+        );
+
+        let examples = document["paths"]["/search/song/list/page"]["get"]["responses"]["200"]
+            ["content"]["application/json"]["examples"]
+            .as_object()
+            .unwrap();
+        let example = &examples["失败响应"];
+        assert_eq!(example["value"]["code"], 400);
+        assert!(
+            example["description"]
+                .as_str()
+                .is_some_and(|text| text.contains("暂时拿不到成功响应"))
         );
     }
 

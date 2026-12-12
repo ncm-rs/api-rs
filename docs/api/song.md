@@ -353,14 +353,146 @@ http.method = "GET"
 
 [params.song_id]
 wire = "songId"
+
+[response]
+model = "SongMusicDetailData"
 ```
 -->
 
 * `song_id` `number` - 歌曲 id。
 
-**Returns** `Promise<unknown>`
+**Returns** `Promise<SongMusicDetailData>`
 
 获取指定歌曲各音质对应的音频文件信息。`h`、`sq`、`hr` 等字段可能为 `null`。
+
+<details>
+<summary>Example: 音频信息</summary>
+
+```json
+{
+  "code": 200,
+  "data": {
+    "songId": 3445943822,
+    "h": {
+      "br": 320000,
+      "fid": 0,
+      "size": 8413485,
+      "sr": 48000
+    },
+    "hr": {
+      "br": 1791779,
+      "fid": 0,
+      "size": 47102081,
+      "sr": 48000
+    },
+    "je": {
+      "br": 3056720,
+      "fid": 0,
+      "size": 80356366,
+      "sr": 96000
+    },
+    "jm": {
+      "br": 5200949,
+      "fid": 0,
+      "size": 136718941,
+      "sr": 192000
+    },
+    "l": {
+      "br": 128000,
+      "fid": 0,
+      "size": 3365421,
+      "sr": 48000
+    },
+    "m": {
+      "br": 192000,
+      "fid": 0,
+      "size": 5048109,
+      "sr": 48000
+    },
+    "sq": {
+      "br": 1027175,
+      "fid": 0,
+      "size": 27003912,
+      "sr": 48000
+    },
+    "sk": {
+      "br": 992763,
+      "fid": 0,
+      "size": 26099370,
+      "sr": 44100,
+      "it": "ste2"
+    },
+    "vi": {
+      "br": 832042,
+      "fid": 0,
+      "size": 21871043,
+      "sr": 44100,
+      "it": "vi"
+    },
+    "sks": [
+      {
+        "br": 661559,
+        "fid": 0,
+        "size": 17399922,
+        "sr": 44100,
+        "it": "aac2"
+      },
+      {
+        "br": 992763,
+        "fid": 0,
+        "size": 26099370,
+        "sr": 44100,
+        "it": "ste2"
+      },
+      {
+        "br": 1793297,
+        "fid": 0,
+        "size": 47146385,
+        "sr": 48000,
+        "it": "ste3"
+      },
+      {
+        "br": 768068,
+        "fid": 0,
+        "size": 20233737,
+        "sr": 48000,
+        "it": "c513"
+      },
+      {
+        "br": 2373420,
+        "fid": 0,
+        "size": 62390920,
+        "sr": 44100,
+        "it": "c512"
+      }
+    ],
+    "vis": [
+      {
+        "br": 832042,
+        "fid": 0,
+        "size": 21871043,
+        "sr": 44100,
+        "it": "vi"
+      },
+      {
+        "br": 832042,
+        "fid": 0,
+        "size": 21871043,
+        "sr": 44100,
+        "it": "vi2"
+      },
+      {
+        "br": 1798050,
+        "fid": 0,
+        "size": 47271309,
+        "sr": 48000,
+        "it": "bi2"
+      }
+    ]
+  }
+}
+```
+</details>
 
 ## `song.dynamic.cover()`
 
@@ -399,11 +531,52 @@ http.method = "GET"
 
 [params.song_id]
 wire = "songId"
+
+[response]
+model = "SongWikiSummaryData"
 ```
 -->
 
 * `song_id` `number` - 歌曲 id。
 
-**Returns** `Promise<unknown>`
+**Returns** `Promise<SongWikiSummaryData>`
 
 获取指定歌曲的音乐百科摘要。返回对象的 `blocks` 列出本页内容。
+
+<details>
+<summary>Example: 百科摘要</summary>
+
+```json
+{
+  "code": 200,
+  "data": {
+    "blocks": [
+      {
+        "id": "35999e58003240d3bff559b6bc1da946",
+        "code": "SONG_PLAY_ABOUT_MUSIC_MEMORY",
+        "channel": "SONG_PLAY_ABOUT_TAB_SIM_CHANNEL",
+        "showType": "MUSIC_MEMORY_MULTI_TWO_GRID",
+        "position": "5",
+        "hasMore": false,
+        "hideTitle": false,
+        "canRefresh": false,
+        "alg": ""
+      },
+      {
+        "id": "71ddb6daff6944faba539d5a7addff3c",
+        "code": "SONG_PLAY_ABOUT_SONG_BASIC",
+        "channel": "SONG_PLAY_ABOUT_TAB_BASIC_CHANNEL",
+        "showType": "SONG_PLAY_ABOUT_TAB_SONG_BASIC",
+        "position": "10",
+        "hasMore": false,
+        "hideTitle": false,
+        "canRefresh": false,
+        "alg": ""
+      }
+    ],
+    "cursor": "{\"SONG_PLAY_ABOUT_TAB_SIM_CHANNEL\":\"{\\\"blockCodes\\\":[\\\"SONG_PLAY_ABOUT_MUSIC_SONG_GRADE\\\",\\\"SONG_PLAY_ABOUT_MUSIC_MEMORY\\\",\\\"SONG_PLAY_ABOUT_SIMILAR_SONG\\\",\\\"SONG_PLAY_ABOUT_RELATED_PLAYLIST\\\"],\\\"offset\\\":4}\",\"SONG_PLAY_ABOUT_TAB_BASIC_CHANNEL\":\"{\\\"blockCodes\\\":[\\\"SONG_PLAY_ABOUT_SONG_BASIC\\\"],\\\"offset\\\":1}\"}",
+    "hasMore": false
+  }
+}
+```
+</details>

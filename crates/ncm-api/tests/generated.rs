@@ -81,8 +81,25 @@ async fn typed_registration_returns_the_body_token() {
         .unwrap()
         .into_result()
         .unwrap();
-    assert_eq!(data["token"], "anon-token");
+    assert_eq!(data.token.as_deref(), Some("anon-token"));
     assert!(!session.has_identity());
+}
+
+#[cfg(feature = "api-playlist")]
+#[tokio::test]
+async fn playlist_detail_keeps_negative_privilege_status() {
+    let (_, client, mut session) =
+        setup(r#"{"code":200,"playlist":{"id":17},"privileges":[{"id":9,"st":-200}]}"#);
+    let data = client
+        .playlist_detail()
+        .playlist_id(17)
+        .execute(&mut session)
+        .await
+        .unwrap()
+        .into_result()
+        .unwrap();
+    let privilege = &data.privileges.as_ref().unwrap()[0];
+    assert_eq!(privilege.st.as_ref().unwrap().as_i64(), Some(-200));
 }
 
 #[cfg(feature = "api-song")]

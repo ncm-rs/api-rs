@@ -43,7 +43,7 @@ impl PlaylistCatlist {
 }
 impl RequestBuilder for PlaylistCatlist {
     type Params = PlaylistCatlistParams;
-    type Response = serde_json::Value;
+    type Response = PlaylistCategoriesData;
     const LABEL: &'static str = "playlist.catlist";
     const PATH: &'static str = "/api/playlist/catalogue";
     const METHOD: http::Method = http::Method::POST;

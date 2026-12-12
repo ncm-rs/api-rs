@@ -78,7 +78,7 @@ impl SearchMultimatch {
 }
 impl RequestBuilder for SearchMultimatch {
     type Params = SearchMultimatchParams;
-    type Response = serde_json::Value;
+    type Response = SearchMultimatchData;
     const LABEL: &'static str = "search.multimatch";
     const PATH: &'static str = "/api/search/suggest/multimatch";
     const METHOD: http::Method = http::Method::POST;

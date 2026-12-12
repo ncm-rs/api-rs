@@ -136,6 +136,9 @@ pub struct Api {
 #[derive(Debug, Clone, Deserialize)]
 pub struct Example {
     pub name: String,
+    /// Markdown authored around the JSON fence inside the example block.
+    #[serde(default)]
+    pub description: Option<String>,
     pub value: Value,
 }
 

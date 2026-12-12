@@ -107,7 +107,7 @@ impl PlaylistDetail<false> {
 }
 impl RequestBuilder for PlaylistDetail<true> {
     type Params = PlaylistDetailParams;
-    type Response = serde_json::Value;
+    type Response = PlaylistDetailData;
     const LABEL: &'static str = "playlist.detail";
     const PATH: &'static str = "/api/v6/playlist/detail";
     const METHOD: http::Method = http::Method::POST;

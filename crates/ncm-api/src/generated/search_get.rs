@@ -129,7 +129,7 @@ impl<const KEYWORD_SET: bool> SearchGet<KEYWORD_SET, false> {
 }
 impl RequestBuilder for SearchGet<true, true> {
     type Params = SearchGetParams;
-    type Response = serde_json::Value;
+    type Response = SearchGetData;
     const LABEL: &'static str = "search.get";
     const PATH: &'static str = "/api/search/get";
     const METHOD: http::Method = http::Method::POST;

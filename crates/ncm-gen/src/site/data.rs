@@ -99,6 +99,7 @@ struct ParamData {
 #[derive(Serialize)]
 struct ExampleData {
     name: String,
+    description_html: Option<String>,
     json: String,
 }
 
@@ -421,6 +422,7 @@ fn api_data(root: &Path, config: &Config, api: &Api, base: &str) -> ApiData {
             .iter()
             .map(|example| ExampleData {
                 name: example.name.clone(),
+                description_html: example.description.as_deref().map(markdown::block_html),
                 json: serde_json::to_string_pretty(&example.value)
                     .unwrap_or_else(|_| "null".into()),
             })

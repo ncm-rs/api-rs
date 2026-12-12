@@ -61,7 +61,7 @@ impl SearchSuggestLegacyMobile {
 }
 impl RequestBuilder for SearchSuggestLegacyMobile {
     type Params = SearchSuggestLegacyMobileParams;
-    type Response = serde_json::Value;
+    type Response = SearchSuggestLegacyData;
     const LABEL: &'static str = "search.suggest.legacy.mobile";
     const PATH: &'static str = "/api/search/suggest/keyword";
     const METHOD: http::Method = http::Method::POST;

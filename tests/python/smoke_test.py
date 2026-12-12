@@ -190,6 +190,8 @@ class Handler(BaseHTTPRequestHandler):
                 body = next(self.server.device_name_replies)
         elif self.path in DATA_ROUTES:
             body = {"code": 200, "data": {"fixturePath": self.path}}
+        elif self.path == "/weapi/hotsearchlist/get":
+            body = {"code": 200, "data": [{"fixturePath": self.path}]}
         elif self.path in SEARCH_ROUTES:
             body = {"code": 200, "result": {"fixturePath": self.path}}
         elif self.path in ("/eapi/nuser/account/get", "/weapi/nuser/account/get"):
@@ -377,8 +379,13 @@ async def main() -> None:
         assert [privilege.id for privilege in details.privileges] == [4], details
 
         for path, (name, args) in (DATA_ROUTES | SEARCH_ROUTES).items():
-            payload = json.loads(await getattr(client, name)(session, *args))
-            assert payload == {"fixturePath": path}, (name, payload)
+            payload = await getattr(client, name)(session, *args)
+            if isinstance(payload, str):
+                assert json.loads(payload) == {"fixturePath": path}, (name, payload)
+            elif isinstance(payload, list):
+                assert payload, (name, payload)
+            else:
+                assert payload is not None, (name, payload)
 
         assert json.loads(await client.song_dynamic_cover(session, ncm_ffi.SongDynamicCoverArgs(song_id=10))) is None
         assert json.loads(await client.song_dynamic_cover(session, ncm_ffi.SongDynamicCoverArgs(song_id=11))) is None

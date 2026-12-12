@@ -164,14 +164,18 @@ fn parse_section(path: &Path, category: &str, id: &str, lines: &[&str]) -> Resul
         if let Some(block) = &mut details {
             block.push(line);
             if trimmed.starts_with("</details>") {
-                let (html, value) =
+                let (html, value, description) =
                     example_block(block).map_err(|error| format!("{where_}: {error}"))?;
                 let mut is_example = false;
                 if let (Some(summary), Some(value)) = (summary_text(&html), value)
                     && let Some(name) = example_name(&summary)
                 {
                     let name = unique_name(&name, &examples);
-                    examples.push(crate::ir::Example { name, value });
+                    examples.push(crate::ir::Example {
+                        name,
+                        description,
+                        value,
+                    });
                     is_example = true;
                 }
                 if !is_example {
@@ -368,8 +372,11 @@ fn unique_name(summary: &str, examples: &[crate::ir::Example]) -> String {
     }
 }
 
-fn example_block(lines: &[&str]) -> Result<(String, Option<serde_json::Value>), String> {
+type ExampleBlock = (String, Option<serde_json::Value>, Option<String>);
+
+fn example_block(lines: &[&str]) -> Result<ExampleBlock, String> {
     let mut rendered = Vec::new();
+    let mut description = Vec::new();
     let mut value = None;
     let mut in_json = false;
     let mut text = String::new();
@@ -398,12 +405,28 @@ fn example_block(lines: &[&str]) -> Result<(String, Option<serde_json::Value>), 
             text.push('\n');
             continue;
         }
+        if !is_details_tag(trimmed) {
+            description.push(*line);
+        }
         rendered.push((*line).to_owned());
     }
     if in_json {
         return Err("unterminated JSON fence in `<details>`".into());
     }
-    Ok((rendered.join("\n"), value))
+    let description = description.join("\n");
+    let description = description.trim();
+    Ok((
+        rendered.join("\n"),
+        value,
+        Some(description.to_owned()).filter(|text| !text.is_empty()),
+    ))
+}
+
+fn is_details_tag(line: &str) -> bool {
+    line.starts_with("<details")
+        || line.starts_with("</details")
+        || line.starts_with("<summary")
+        || line.starts_with("</summary")
 }
 
 fn escape_html(value: &str) -> String {
@@ -572,8 +595,9 @@ typo = 1
             "```",
             "</details>",
         ];
-        let (html, value) = example_block(&block).unwrap();
+        let (html, value, description) = example_block(&block).unwrap();
         assert!(html.contains("<pre><code class=\"language-json\">"));
+        assert!(description.is_none());
         assert_eq!(summary_text(&html).as_deref(), Some("Example: 成功响应"));
         assert_eq!(
             example_name("Example: 成功响应").as_deref(),
@@ -585,8 +609,29 @@ typo = 1
         assert_eq!(value.unwrap()["code"], 200);
 
         let block = ["<details>", "<summary>说明</summary>", "</details>"];
-        let (_, value) = example_block(&block).unwrap();
+        let (_, value, _) = example_block(&block).unwrap();
         assert!(value.is_none());
+    }
+
+    #[test]
+    fn example_text_around_the_fence_becomes_the_description() {
+        let block = [
+            "<details>",
+            "<summary>Example: 失败响应</summary>",
+            "",
+            "上游返回业务错误，暂时无法确定成功响应的结构。",
+            "",
+            "```json",
+            r#"{"code":400,"message":"no result"}"#,
+            "```",
+            "</details>",
+        ];
+        let (_, value, description) = example_block(&block).unwrap();
+        assert_eq!(value.unwrap()["code"], 400);
+        assert_eq!(
+            description.as_deref(),
+            Some("上游返回业务错误，暂时无法确定成功响应的结构。")
+        );
     }
 
     #[test]

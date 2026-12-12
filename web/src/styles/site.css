@@ -1164,3 +1164,8 @@ h4 {
 .api-examples h3 {
   margin-bottom: 0.5rem;
 }
+
+.api-example-description {
+  color: var(--c-muted);
+  margin: 0 0 0.75rem;
+}

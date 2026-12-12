@@ -43,7 +43,7 @@ impl SearchHotDetail {
 }
 impl RequestBuilder for SearchHotDetail {
     type Params = SearchHotDetailParams;
-    type Response = serde_json::Value;
+    type Response = Vec<HotSearchItem>;
     const LABEL: &'static str = "search.hot.detail";
     const PATH: &'static str = "/api/hotsearchlist/get";
     const METHOD: http::Method = http::Method::POST;

@@ -43,7 +43,7 @@ impl SearchDefault {
 }
 impl RequestBuilder for SearchDefault {
     type Params = SearchDefaultParams;
-    type Response = serde_json::Value;
+    type Response = SearchDefaultData;
     const LABEL: &'static str = "search.default";
     const PATH: &'static str = "/api/search/defaultkeyword/get";
     const METHOD: http::Method = http::Method::POST;

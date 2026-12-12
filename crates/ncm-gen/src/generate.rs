@@ -1699,7 +1699,16 @@ fn schema_for(ty: &Ty, spec: &Spec) -> Result<Value, String> {
 }
 
 fn u64_schema() -> Value {
-    json!({ "type": "integer", "minimum": 0, "maximum": u64::MAX })
+    // `u64::MAX` is not exactly representable as an IEEE-754 double, so
+    // browser-based viewers print a rounded maximum. Express the range as
+    // annotations instead: `format` names the width, `x-ncm-type` keeps the
+    // Rust type visible without claiming a JavaScript-safe bound.
+    json!({
+        "type": "integer",
+        "minimum": 0,
+        "format": "uint64",
+        "x-ncm-type": "u64",
+    })
 }
 
 fn model_schema(model: &Model, spec: &Spec) -> Result<Value, String> {
@@ -1770,7 +1779,13 @@ mod tests {
         );
         assert_eq!(
             schema["properties"]["resource_type"],
-            json!({"type": "integer", "minimum": 0, "maximum": 7})
+            json!({
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 7,
+                "format": "uint64",
+                "x-ncm-type": "u64",
+            })
         );
         assert_eq!(
             schema["properties"]["resource_id"]["x-ncm-name"],
@@ -1871,7 +1886,12 @@ default_on_falsy = true
     #[test]
     fn openapi_preserves_unsigned_integer_bounds_in_requests_and_responses() {
         let document = openapi_document();
-        let integer = json!({ "type": "integer", "minimum": 0, "maximum": u64::MAX });
+        let integer = json!({
+            "type": "integer",
+            "minimum": 0,
+            "format": "uint64",
+            "x-ncm-type": "u64",
+        });
         let mut playlist_id = integer.clone();
         playlist_id["x-ncm-name"] = json!("id");
         assert_eq!(

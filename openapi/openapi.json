@@ -5,9 +5,10 @@
         "additionalProperties": true,
         "properties": {
           "id": {
-            "maximum": 18446744073709551615,
+            "format": "uint64",
             "minimum": 0,
-            "type": "integer"
+            "type": "integer",
+            "x-ncm-type": "u64"
           },
           "name": {
             "anyOf": [
@@ -22,9 +23,10 @@
           "pic": {
             "anyOf": [
               {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               {
                 "type": "null"
@@ -87,9 +89,10 @@
             ]
           },
           "id": {
-            "maximum": 18446744073709551615,
+            "format": "uint64",
             "minimum": 0,
-            "type": "integer"
+            "type": "integer",
+            "x-ncm-type": "u64"
           },
           "name": {
             "anyOf": [
@@ -136,9 +139,10 @@
           "chargeType": {
             "anyOf": [
               {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               {
                 "type": "null"
@@ -158,9 +162,10 @@
           "rate": {
             "anyOf": [
               {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               {
                 "type": "null"
@@ -250,9 +255,10 @@
           "cp": {
             "anyOf": [
               {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               {
                 "type": "null"
@@ -272,9 +278,10 @@
           "dl": {
             "anyOf": [
               {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               {
                 "type": "null"
@@ -294,9 +301,10 @@
           "downloadMaxbr": {
             "anyOf": [
               {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               {
                 "type": "null"
@@ -306,9 +314,10 @@
           "fee": {
             "anyOf": [
               {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               {
                 "type": "null"
@@ -318,9 +327,10 @@
           "fl": {
             "anyOf": [
               {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               {
                 "type": "null"
@@ -340,9 +350,10 @@
           "flag": {
             "anyOf": [
               {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               {
                 "type": "null"
@@ -360,9 +371,10 @@
             ]
           },
           "id": {
-            "maximum": 18446744073709551615,
+            "format": "uint64",
             "minimum": 0,
-            "type": "integer"
+            "type": "integer",
+            "x-ncm-type": "u64"
           },
           "maxBrLevel": {
             "anyOf": [
@@ -377,9 +389,10 @@
           "maxbr": {
             "anyOf": [
               {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               {
                 "type": "null"
@@ -389,9 +402,10 @@
           "payed": {
             "anyOf": [
               {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               {
                 "type": "null"
@@ -401,9 +415,10 @@
           "pl": {
             "anyOf": [
               {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               {
                 "type": "null"
@@ -423,9 +438,10 @@
           "playMaxbr": {
             "anyOf": [
               {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               {
                 "type": "null"
@@ -435,9 +451,10 @@
           "sp": {
             "anyOf": [
               {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               {
                 "type": "null"
@@ -447,9 +464,10 @@
           "st": {
             "anyOf": [
               {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               {
                 "type": "null"
@@ -459,9 +477,10 @@
           "subp": {
             "anyOf": [
               {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               {
                 "type": "null"
@@ -551,9 +570,10 @@
           "dt": {
             "anyOf": [
               {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               {
                 "type": "null"
@@ -563,9 +583,10 @@
           "fee": {
             "anyOf": [
               {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               {
                 "type": "null"
@@ -593,9 +614,10 @@
             ]
           },
           "id": {
-            "maximum": 18446744073709551615,
+            "format": "uint64",
             "minimum": 0,
-            "type": "integer"
+            "type": "integer",
+            "x-ncm-type": "u64"
           },
           "l": {
             "anyOf": [
@@ -630,9 +652,10 @@
           "mark": {
             "anyOf": [
               {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               {
                 "type": "null"
@@ -642,9 +665,10 @@
           "mv": {
             "anyOf": [
               {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               {
                 "type": "null"
@@ -664,9 +688,10 @@
           "no": {
             "anyOf": [
               {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               {
                 "type": "null"
@@ -676,9 +701,10 @@
           "publishTime": {
             "anyOf": [
               {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               {
                 "type": "null"
@@ -729,9 +755,10 @@
           "br": {
             "anyOf": [
               {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               {
                 "type": "null"
@@ -741,9 +768,10 @@
           "fid": {
             "anyOf": [
               {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               {
                 "type": "null"
@@ -753,9 +781,10 @@
           "size": {
             "anyOf": [
               {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               {
                 "type": "null"
@@ -765,9 +794,10 @@
           "sr": {
             "anyOf": [
               {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               {
                 "type": "null"
@@ -784,9 +814,10 @@
           "br": {
             "anyOf": [
               {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               {
                 "type": "null"
@@ -806,9 +837,10 @@
           "fee": {
             "anyOf": [
               {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               {
                 "type": "null"
@@ -817,9 +849,10 @@
           },
           "freeTrialInfo": {},
           "id": {
-            "maximum": 18446744073709551615,
+            "format": "uint64",
             "minimum": 0,
-            "type": "integer"
+            "type": "integer",
+            "x-ncm-type": "u64"
           },
           "level": {
             "anyOf": [
@@ -834,9 +867,10 @@
           "size": {
             "anyOf": [
               {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               {
                 "type": "null"
@@ -879,10 +913,11 @@
             "name": "song_id",
             "required": true,
             "schema": {
-              "maximum": 18446744073709551615,
+              "format": "uint64",
               "minimum": 0,
               "type": "integer",
-              "x-ncm-name": "id"
+              "x-ncm-name": "id",
+              "x-ncm-type": "u64"
             }
           },
           {
@@ -1068,9 +1103,10 @@
             "required": true,
             "schema": {
               "items": {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               "type": "array",
               "x-ncm-name": "id"
@@ -1083,9 +1119,10 @@
             "required": false,
             "schema": {
               "default": 999000,
-              "maximum": 18446744073709551615,
+              "format": "uint64",
               "minimum": 0,
-              "type": "integer"
+              "type": "integer",
+              "x-ncm-type": "u64"
             }
           }
         ],
@@ -1247,9 +1284,10 @@
             "required": true,
             "schema": {
               "items": {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               "type": "array"
             }
@@ -1566,9 +1604,10 @@
             "required": false,
             "schema": {
               "default": 30,
-              "maximum": 18446744073709551615,
+              "format": "uint64",
               "minimum": 0,
-              "type": "integer"
+              "type": "integer",
+              "x-ncm-type": "u64"
             }
           },
           {
@@ -1578,9 +1617,10 @@
             "required": false,
             "schema": {
               "default": 0,
-              "maximum": 18446744073709551615,
+              "format": "uint64",
               "minimum": 0,
-              "type": "integer"
+              "type": "integer",
+              "x-ncm-type": "u64"
             }
           }
         ],
@@ -1710,9 +1750,11 @@
             "name": "resource_type",
             "required": true,
             "schema": {
+              "format": "uint64",
               "maximum": 7,
               "minimum": 0,
-              "type": "integer"
+              "type": "integer",
+              "x-ncm-type": "u64"
             }
           },
           {
@@ -1721,10 +1763,11 @@
             "name": "resource_id",
             "required": true,
             "schema": {
-              "maximum": 18446744073709551615,
+              "format": "uint64",
               "minimum": 0,
               "type": "integer",
-              "x-ncm-name": "threadId"
+              "x-ncm-name": "threadId",
+              "x-ncm-type": "u64"
             }
           },
           {
@@ -1746,15 +1789,18 @@
                     "type": "string"
                   },
                   "resource_id": {
-                    "maximum": 18446744073709551615,
+                    "format": "uint64",
                     "minimum": 0,
                     "type": "integer",
-                    "x-ncm-name": "threadId"
+                    "x-ncm-name": "threadId",
+                    "x-ncm-type": "u64"
                   },
                   "resource_type": {
+                    "format": "uint64",
                     "maximum": 7,
                     "minimum": 0,
-                    "type": "integer"
+                    "type": "integer",
+                    "x-ncm-type": "u64"
                   }
                 },
                 "required": [
@@ -1772,15 +1818,18 @@
                     "type": "string"
                   },
                   "resource_id": {
-                    "maximum": 18446744073709551615,
+                    "format": "uint64",
                     "minimum": 0,
                     "type": "integer",
-                    "x-ncm-name": "threadId"
+                    "x-ncm-name": "threadId",
+                    "x-ncm-type": "u64"
                   },
                   "resource_type": {
+                    "format": "uint64",
                     "maximum": 7,
                     "minimum": 0,
-                    "type": "integer"
+                    "type": "integer",
+                    "x-ncm-type": "u64"
                   }
                 },
                 "required": [
@@ -2970,10 +3019,11 @@
             "name": "playlist_id",
             "required": true,
             "schema": {
-              "maximum": 18446744073709551615,
+              "format": "uint64",
               "minimum": 0,
               "type": "integer",
-              "x-ncm-name": "id"
+              "x-ncm-name": "id",
+              "x-ncm-type": "u64"
             }
           },
           {
@@ -2983,10 +3033,11 @@
             "required": false,
             "schema": {
               "default": 100000,
-              "maximum": 18446744073709551615,
+              "format": "uint64",
               "minimum": 0,
               "type": "integer",
-              "x-ncm-name": "n"
+              "x-ncm-name": "n",
+              "x-ncm-type": "u64"
             }
           },
           {
@@ -2996,10 +3047,11 @@
             "required": false,
             "schema": {
               "default": 8,
-              "maximum": 18446744073709551615,
+              "format": "uint64",
               "minimum": 0,
               "type": "integer",
-              "x-ncm-name": "s"
+              "x-ncm-name": "s",
+              "x-ncm-type": "u64"
             }
           }
         ],
@@ -3250,9 +3302,10 @@
             "required": false,
             "schema": {
               "default": 100,
-              "maximum": 18446744073709551615,
+              "format": "uint64",
               "minimum": 0,
-              "type": "integer"
+              "type": "integer",
+              "x-ncm-type": "u64"
             }
           }
         ],
@@ -3576,9 +3629,10 @@
             "required": false,
             "schema": {
               "default": 30,
-              "maximum": 18446744073709551615,
+              "format": "uint64",
               "minimum": 0,
-              "type": "integer"
+              "type": "integer",
+              "x-ncm-type": "u64"
             }
           },
           {
@@ -3588,9 +3642,10 @@
             "required": false,
             "schema": {
               "default": 0,
-              "maximum": 18446744073709551615,
+              "format": "uint64",
               "minimum": 0,
-              "type": "integer"
+              "type": "integer",
+              "x-ncm-type": "u64"
             }
           }
         ],
@@ -4284,9 +4339,10 @@
             "required": false,
             "schema": {
               "default": 30,
-              "maximum": 18446744073709551615,
+              "format": "uint64",
               "minimum": 0,
-              "type": "integer"
+              "type": "integer",
+              "x-ncm-type": "u64"
             }
           },
           {
@@ -4296,9 +4352,10 @@
             "required": false,
             "schema": {
               "default": 0,
-              "maximum": 18446744073709551615,
+              "format": "uint64",
               "minimum": 0,
-              "type": "integer"
+              "type": "integer",
+              "x-ncm-type": "u64"
             }
           }
         ],
@@ -4440,10 +4497,11 @@
             "required": false,
             "schema": {
               "default": 1,
-              "maximum": 18446744073709551615,
+              "format": "uint64",
               "minimum": 0,
               "type": "integer",
-              "x-ncm-name": "type"
+              "x-ncm-name": "type",
+              "x-ncm-type": "u64"
             }
           }
         ],
@@ -4584,9 +4642,10 @@
             "required": false,
             "schema": {
               "default": 30,
-              "maximum": 18446744073709551615,
+              "format": "uint64",
               "minimum": 0,
-              "type": "integer"
+              "type": "integer",
+              "x-ncm-type": "u64"
             }
           },
           {
@@ -4596,9 +4655,10 @@
             "required": false,
             "schema": {
               "default": 0,
-              "maximum": 18446744073709551615,
+              "format": "uint64",
               "minimum": 0,
-              "type": "integer"
+              "type": "integer",
+              "x-ncm-type": "u64"
             }
           },
           {
@@ -5274,9 +5334,10 @@
             "required": false,
             "schema": {
               "default": 30,
-              "maximum": 18446744073709551615,
+              "format": "uint64",
               "minimum": 0,
-              "type": "integer"
+              "type": "integer",
+              "x-ncm-type": "u64"
             }
           },
           {
@@ -5286,9 +5347,10 @@
             "required": false,
             "schema": {
               "default": 0,
-              "maximum": 18446744073709551615,
+              "format": "uint64",
               "minimum": 0,
-              "type": "integer"
+              "type": "integer",
+              "x-ncm-type": "u64"
             }
           }
         ],
@@ -5419,9 +5481,10 @@
             "required": true,
             "schema": {
               "items": {
-                "maximum": 18446744073709551615,
+                "format": "uint64",
                 "minimum": 0,
-                "type": "integer"
+                "type": "integer",
+                "x-ncm-type": "u64"
               },
               "type": "array",
               "x-ncm-name": "c"
@@ -5729,10 +5792,11 @@
             "name": "song_id",
             "required": true,
             "schema": {
-              "maximum": 18446744073709551615,
+              "format": "uint64",
               "minimum": 0,
               "type": "integer",
-              "x-ncm-name": "songId"
+              "x-ncm-name": "songId",
+              "x-ncm-type": "u64"
             }
           }
         ],
@@ -5862,10 +5926,11 @@
             "name": "song_id",
             "required": true,
             "schema": {
-              "maximum": 18446744073709551615,
+              "format": "uint64",
               "minimum": 0,
               "type": "integer",
-              "x-ncm-name": "songId"
+              "x-ncm-name": "songId",
+              "x-ncm-type": "u64"
             }
           }
         ],
@@ -5995,10 +6060,11 @@
             "name": "song_id",
             "required": true,
             "schema": {
-              "maximum": 18446744073709551615,
+              "format": "uint64",
               "minimum": 0,
               "type": "integer",
-              "x-ncm-name": "songId"
+              "x-ncm-name": "songId",
+              "x-ncm-type": "u64"
             }
           }
         ],
@@ -6368,10 +6434,11 @@
             "name": "user_id",
             "required": true,
             "schema": {
-              "maximum": 18446744073709551615,
+              "format": "uint64",
               "minimum": 0,
               "type": "integer",
-              "x-ncm-name": "uid"
+              "x-ncm-name": "uid",
+              "x-ncm-type": "u64"
             }
           },
           {

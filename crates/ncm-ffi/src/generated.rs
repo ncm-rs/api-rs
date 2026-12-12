@@ -3477,6 +3477,31 @@ pub struct ListentogetherSyncPlaylistGetArgs {
     pub room_id: u64,
 }
 #[derive(Debug, Clone, uniffi::Record)]
+pub struct LoginArgs {
+    /// 邮箱地址。
+    pub email: String,
+    /// 密码的 MD5 十六进制摘要，可用 `ncm_crypto::md5_password` 计算。
+    pub password: String,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct LoginCellphoneArgs {
+    /// 手机号。
+    pub phone: String,
+    /// 国家区号，默认 `86`；传入空串时使用默认值。
+    pub countrycode: Option<String>,
+    /// 密码的 MD5 十六进制摘要；使用短信验证码时传入与 `captcha` 相同的值。
+    pub password: String,
+    /// 短信验证码；验证码登录时同时将该值传给 `password`。
+    pub captcha: Option<String>,
+    /// 易盾安全验证令牌，默认空串。
+    pub secure_captcha: Option<String>,
+}
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct LoginQrCheckArgs {
+    /// `login.qr.key()` 返回的 key。
+    pub key: String,
+}
+#[derive(Debug, Clone, uniffi::Record)]
 pub struct LyricGetArgs {
     /// 查询条件。
     pub id: u64,
@@ -6357,6 +6382,178 @@ impl NcmClient {
             .client
             .listentogether_sync_playlist_get()
             .room_id(args.room_id);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 使用邮箱和密码登录。响应中的登录 Cookie 会由 Session 自动保存。
+    pub async fn login(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: LoginArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self
+            .client
+            .login()
+            .email(args.email)
+            .password(args.password);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 使用邮箱和密码登录。响应中的登录 Cookie 会由 Session 自动保存。 (raw response: status, headers, body, JSON, location).
+    pub async fn login_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: LoginArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self
+            .client
+            .login()
+            .email(args.email)
+            .password(args.password);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 使用手机号和密码或短信验证码登录。`ncm_flows::login::cellphone_password` 与 `ncm_flows::login::cellphone_captcha` 会处理密码摘要或验证码字段。响应中的登录 Cookie 会由 Session 自动保存。
+    pub async fn login_cellphone(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: LoginCellphoneArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self
+            .client
+            .login_cellphone()
+            .phone(args.phone)
+            .password(args.password);
+        if let Some(value) = args.countrycode {
+            builder = builder.countrycode(value);
+        }
+        if let Some(value) = args.captcha {
+            builder = builder.captcha(value);
+        }
+        if let Some(value) = args.secure_captcha {
+            builder = builder.secure_captcha(value);
+        }
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 使用手机号和密码或短信验证码登录。`ncm_flows::login::cellphone_password` 与 `ncm_flows::login::cellphone_captcha` 会处理密码摘要或验证码字段。响应中的登录 Cookie 会由 Session 自动保存。 (raw response: status, headers, body, JSON, location).
+    pub async fn login_cellphone_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: LoginCellphoneArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self
+            .client
+            .login_cellphone()
+            .phone(args.phone)
+            .password(args.password);
+        if let Some(value) = args.countrycode {
+            builder = builder.countrycode(value);
+        }
+        if let Some(value) = args.captcha {
+            builder = builder.captcha(value);
+        }
+        if let Some(value) = args.secure_captcha {
+            builder = builder.secure_captcha(value);
+        }
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 获取二维码登录 key。可将响应中的 `unikey` 交给 `ncm_flows::login::qr_url`，生成二维码内容 `https://music.163.com/login?codekey=<unikey>`。
+    pub async fn login_qr_key(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.login_qr_key();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 获取二维码登录 key。可将响应中的 `unikey` 交给 `ncm_flows::login::qr_url`，生成二维码内容 `https://music.163.com/login?codekey=<unikey>`。 (raw response: status, headers, body, JSON, location).
+    pub async fn login_qr_key_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.login_qr_key();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 轮询二维码状态。业务码 `801` 表示等待扫码，`802` 表示已扫码待确认，`803` 表示登录成功；成功响应的 Cookie 会由 Session 自动保存。
+    pub async fn login_qr_check(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: LoginQrCheckArgs,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.login_qr_check().key(args.key);
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 轮询二维码状态。业务码 `801` 表示等待扫码，`802` 表示已扫码待确认，`803` 表示登录成功；成功响应的 Cookie 会由 Session 自动保存。 (raw response: status, headers, body, JSON, location).
+    pub async fn login_qr_check_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+        args: LoginQrCheckArgs,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.login_qr_check().key(args.key);
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 使用当前 Session 中的登录凭证刷新登录状态。服务端返回的新 Cookie 会由 Session 自动保存。
+    pub async fn login_refresh(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.login_refresh();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 使用当前 Session 中的登录凭证刷新登录状态。服务端返回的新 Cookie 会由 Session 自动保存。 (raw response: status, headers, body, JSON, location).
+    pub async fn login_refresh_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.login_refresh();
+        let decoded = builder.execute_raw_store(&session.store).await?;
+        Ok(raw_response(decoded))
+    }
+    /// 获取当前 Session 对应的账号信息。
+    pub async fn login_status(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<String, FfiError> {
+        let mut builder = self.client.login_status();
+        let response = builder.execute_store(&session.store).await?;
+        Ok(json_string(
+            response
+                .into_optional_result()?
+                .unwrap_or(serde_json::Value::Null),
+        ))
+    }
+    /// 获取当前 Session 对应的账号信息。 (raw response: status, headers, body, JSON, location).
+    pub async fn login_status_raw(
+        &self,
+        session: std::sync::Arc<NcmSession>,
+    ) -> Result<FfiRawResponse, FfiError> {
+        let mut builder = self.client.login_status();
         let decoded = builder.execute_raw_store(&session.store).await?;
         Ok(raw_response(decoded))
     }

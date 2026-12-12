@@ -11,7 +11,7 @@ default = ["reqwest-transport"]
 reqwest-transport = ["ncm-api/reqwest-transport"]
 
 [dependencies]
-ncm-api = { path = "../ncm-api", default-features = false, features = ["api-playback", "api-register", "api-song"] }
+ncm-api = { path = "../ncm-api", default-features = false, features = ["api-login", "api-playback", "api-register", "api-song"] }
 ncm-core = { path = "../ncm-core", default-features = false }
 ncm-crypto = { path = "../ncm-crypto", default-features = false }
 serde.workspace = true

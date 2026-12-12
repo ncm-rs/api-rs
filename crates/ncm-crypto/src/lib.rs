@@ -18,6 +18,7 @@ use std::io::Read;
 
 pub mod anonymous;
 pub mod eapi;
+pub mod login;
 #[cfg(feature = "ncbl")]
 pub mod ncbl;
 pub mod weapi;
@@ -25,6 +26,7 @@ pub mod xeapi;
 
 pub use anonymous::anonymous_username;
 pub use eapi::{eapi_decrypt, eapi_decrypt_body, eapi_seal};
+pub use login::md5_password;
 pub use weapi::{WeapiSealed, weapi_open_outer, weapi_seal, weapi_seal_with_key, weapi_secret_key};
 pub use xeapi::{
     XeapiSealInput, XeapiSealed, XeapiServerKey, xeapi_decrypt_response,

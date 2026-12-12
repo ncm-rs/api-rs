@@ -58,6 +58,57 @@ fn eapi_payload(body: &str) -> serde_json::Value {
     serde_json::from_str(plain.split(ncm_crypto::EAPI_SEP).nth(1).unwrap()).unwrap()
 }
 
+#[cfg(feature = "api-login")]
+#[test]
+fn login_builders_match_upstream_fields_and_replay_safety() {
+    let client = Client::new();
+    let email = client.login().email("user@example.com").password("digest");
+    let email_spec = email.prepare().unwrap();
+    assert_eq!(email_spec.path, "/api/w/login");
+    assert!(!email_spec.idempotent);
+    assert_eq!(email_spec.params["type"], "0");
+    assert_eq!(email_spec.params["username"], "user@example.com");
+    assert_eq!(email_spec.params["password"], "digest");
+    assert_eq!(email_spec.params["rememberLogin"], "true");
+
+    let cellphone = client
+        .login_cellphone()
+        .phone("13800000000")
+        .password("123456");
+    let cellphone_spec = cellphone.prepare().unwrap();
+    assert_eq!(cellphone_spec.path, "/api/w/login/cellphone");
+    assert!(!cellphone_spec.idempotent);
+    assert_eq!(cellphone_spec.params["type"], "1");
+    assert_eq!(cellphone_spec.params["phone"], "13800000000");
+    assert_eq!(cellphone_spec.params["countrycode"], "86");
+    assert_eq!(cellphone_spec.params["password"], "123456");
+    assert_eq!(cellphone_spec.params["secureCaptcha"], "");
+
+    let code_login = client
+        .login_cellphone()
+        .phone("13800000000")
+        .password("654321")
+        .captcha("654321");
+    let code_spec = code_login.prepare().unwrap();
+    assert_eq!(code_spec.params["password"], "654321");
+    assert_eq!(code_spec.params["captcha"], "654321");
+}
+
+#[cfg(feature = "api-login")]
+#[test]
+fn qr_login_builders_use_upstream_paths_and_non_idempotent_polling() {
+    let client = Client::new();
+    let key_spec = client.login_qr_key().prepare().unwrap();
+    assert_eq!(key_spec.path, "/api/login/qrcode/unikey");
+    assert_eq!(key_spec.params["type"], 3);
+
+    let check_spec = client.login_qr_check().key("qr-key").prepare().unwrap();
+    assert_eq!(check_spec.path, "/api/login/qrcode/client/login");
+    assert!(!check_spec.idempotent);
+    assert_eq!(check_spec.params["key"], "qr-key");
+    assert_eq!(check_spec.params["type"], 3);
+}
+
 #[cfg(feature = "api-register")]
 #[tokio::test]
 async fn typed_registration_returns_the_body_token() {

@@ -450,6 +450,66 @@ impl NcmClient {
         Ok(())
     }
 
+    /// Log in with an email address and plaintext password.
+    pub async fn login_email(
+        &self,
+        session: Arc<NcmSession>,
+        email: String,
+        password: String,
+    ) -> Result<(), FfiError> {
+        ncm_flows::login::email_store(&self.client, &session.store, &email, &password).await?;
+        Ok(())
+    }
+
+    /// Log in with a phone number and plaintext password.
+    #[uniffi::method(default(countrycode = None, secure_captcha = None))]
+    pub async fn login_cellphone_password(
+        &self,
+        session: Arc<NcmSession>,
+        phone: String,
+        password: String,
+        countrycode: Option<String>,
+        secure_captcha: Option<String>,
+    ) -> Result<(), FfiError> {
+        ncm_flows::login::cellphone_password_store(
+            &self.client,
+            &session.store,
+            &phone,
+            &password,
+            countrycode.as_deref(),
+            secure_captcha.as_deref(),
+        )
+        .await?;
+        Ok(())
+    }
+
+    /// Log in with a phone number and SMS verification code.
+    #[uniffi::method(default(countrycode = None, secure_captcha = None))]
+    pub async fn login_cellphone_captcha(
+        &self,
+        session: Arc<NcmSession>,
+        phone: String,
+        captcha: String,
+        countrycode: Option<String>,
+        secure_captcha: Option<String>,
+    ) -> Result<(), FfiError> {
+        ncm_flows::login::cellphone_captcha_store(
+            &self.client,
+            &session.store,
+            &phone,
+            &captcha,
+            countrycode.as_deref(),
+            secure_captcha.as_deref(),
+        )
+        .await?;
+        Ok(())
+    }
+
+    /// Build the URL encoded in a QR login image.
+    pub fn login_qr_url(&self, key: String) -> String {
+        ncm_flows::login::qr_url(&key)
+    }
+
     /// Report an actual playback and return both upstream JSON bodies.
     ///
     /// The optional time is elapsed seconds in HTTP query text form. A failure

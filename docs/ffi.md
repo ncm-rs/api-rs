@@ -32,8 +32,16 @@ async def main():
         restored, ncm_ffi.SongUrlArgs(id=[33894312], br=None)
     )
 
+    login_session = client.new_session()
+    await client.login_cellphone_password(
+        login_session, "13800000000", "your-password"
+    )
+    saved_login = login_session.to_json()
+
 asyncio.run(main())
 ```
+
+登录 flow 接收明文密码并在请求前计算 MD5。短信验证码可使用 `login_cellphone_captcha`，邮箱可使用 `login_email`。登录返回的 Cookie 保存在传入的 `NcmSession` 中。
 
 FFI 的 enums、Args、响应模型、typed 方法和 `_raw` 变体由 `ncm-gen` 生成；手写部分只剩 client、session、transport、flow 和错误映射。
 

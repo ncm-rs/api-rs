@@ -20914,6 +20914,997 @@
         }
       }
     },
+    "/login": {
+      "post": {
+        "description": "使用邮箱和密码登录。响应中的登录 Cookie 会由 Session 自动保存。",
+        "operationId": "login",
+        "parameters": [
+          {
+            "description": "邮箱地址。",
+            "in": "query",
+            "name": "email",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "x-ncm-name": "username"
+            }
+          },
+          {
+            "description": "密码的 MD5 十六进制摘要，可用 `ncm_crypto::md5_password` 计算。",
+            "in": "query",
+            "name": "password",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "x-ncm-name": "username"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email",
+                  "password"
+                ],
+                "type": "object"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "x-ncm-name": "username"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email",
+                  "password"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Invalid local parameters",
+                    "value": {
+                      "code": 400,
+                      "msg": "missing required parameter \"email\""
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Method not allowed",
+                    "value": {
+                      "code": 405,
+                      "msg": "method not allowed"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "该路由不支持此 HTTP 方法"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Upstream error",
+                    "value": {
+                      "code": 502,
+                      "msg": "upstream returned no JSON"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "上游传输失败，或响应不是合法 JSON"
+          }
+        },
+        "summary": "邮箱登录",
+        "tags": [
+          "login"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "anonymous",
+          "envelope": "eapi",
+          "kind": "json",
+          "method": "POST",
+          "path": "/api/w/login",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
+    "/login/cellphone": {
+      "post": {
+        "description": "使用手机号和密码或短信验证码登录。`ncm_flows::login::cellphone_password` 与 `ncm_flows::login::cellphone_captcha` 会处理密码摘要或验证码字段。响应中的登录 Cookie 会由 Session 自动保存。",
+        "operationId": "login_cellphone",
+        "parameters": [
+          {
+            "description": "手机号。",
+            "in": "query",
+            "name": "phone",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "国家区号，默认 `86`；传入空串时使用默认值。",
+            "in": "query",
+            "name": "countrycode",
+            "required": false,
+            "schema": {
+              "default": "86",
+              "type": "string"
+            }
+          },
+          {
+            "description": "密码的 MD5 十六进制摘要；使用短信验证码时传入与 `captcha` 相同的值。",
+            "in": "query",
+            "name": "password",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "短信验证码；验证码登录时同时将该值传给 `password`。",
+            "in": "query",
+            "name": "captcha",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "易盾安全验证令牌，默认空串。",
+            "in": "query",
+            "name": "secure_captcha",
+            "required": false,
+            "schema": {
+              "default": "",
+              "type": "string",
+              "x-ncm-name": "secureCaptcha"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "captcha": {
+                    "type": "string"
+                  },
+                  "countrycode": {
+                    "default": "86",
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "secure_captcha": {
+                    "default": "",
+                    "type": "string",
+                    "x-ncm-name": "secureCaptcha"
+                  }
+                },
+                "required": [
+                  "phone",
+                  "password"
+                ],
+                "type": "object"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "properties": {
+                  "captcha": {
+                    "type": "string"
+                  },
+                  "countrycode": {
+                    "default": "86",
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "secure_captcha": {
+                    "default": "",
+                    "type": "string",
+                    "x-ncm-name": "secureCaptcha"
+                  }
+                },
+                "required": [
+                  "phone",
+                  "password"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Invalid local parameters",
+                    "value": {
+                      "code": 400,
+                      "msg": "missing required parameter \"phone\""
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Method not allowed",
+                    "value": {
+                      "code": 405,
+                      "msg": "method not allowed"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "该路由不支持此 HTTP 方法"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Upstream error",
+                    "value": {
+                      "code": 502,
+                      "msg": "upstream returned no JSON"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "上游传输失败，或响应不是合法 JSON"
+          }
+        },
+        "summary": "手机号登录",
+        "tags": [
+          "login"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "anonymous",
+          "envelope": "weapi",
+          "kind": "json",
+          "method": "POST",
+          "path": "/api/w/login/cellphone",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
+    "/login/qr/check": {
+      "post": {
+        "description": "轮询二维码状态。业务码 `801` 表示等待扫码，`802` 表示已扫码待确认，`803` 表示登录成功；成功响应的 Cookie 会由 Session 自动保存。",
+        "operationId": "login_qr_check",
+        "parameters": [
+          {
+            "description": "`login.qr.key()` 返回的 key。",
+            "in": "query",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "key"
+                ],
+                "type": "object"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "key"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Invalid local parameters",
+                    "value": {
+                      "code": 400,
+                      "msg": "missing required parameter \"key\""
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Method not allowed",
+                    "value": {
+                      "code": 405,
+                      "msg": "method not allowed"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "该路由不支持此 HTTP 方法"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Upstream error",
+                    "value": {
+                      "code": 502,
+                      "msg": "upstream returned no JSON"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "上游传输失败，或响应不是合法 JSON"
+          }
+        },
+        "summary": "检查二维码登录状态",
+        "tags": [
+          "login"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "anonymous",
+          "envelope": "eapi",
+          "kind": "json",
+          "method": "POST",
+          "path": "/api/login/qrcode/client/login",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
+    "/login/qr/key": {
+      "post": {
+        "description": "获取二维码登录 key。可将响应中的 `unikey` 交给 `ncm_flows::login::qr_url`，生成二维码内容 `https://music.163.com/login?codekey=<unikey>`。",
+        "operationId": "login_qr_key",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {},
+                "required": [],
+                "type": "object"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "properties": {},
+                "required": [],
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Invalid local parameters",
+                    "value": {
+                      "code": 400,
+                      "msg": "unknown parameter \"unknown\""
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Method not allowed",
+                    "value": {
+                      "code": 405,
+                      "msg": "method not allowed"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "该路由不支持此 HTTP 方法"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Upstream error",
+                    "value": {
+                      "code": 502,
+                      "msg": "upstream returned no JSON"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "上游传输失败，或响应不是合法 JSON"
+          }
+        },
+        "summary": "生成二维码登录 key",
+        "tags": [
+          "login"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "anonymous",
+          "envelope": "eapi",
+          "kind": "json",
+          "method": "POST",
+          "path": "/api/login/qrcode/unikey",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
+    "/login/refresh": {
+      "post": {
+        "description": "使用当前 Session 中的登录凭证刷新登录状态。服务端返回的新 Cookie 会由 Session 自动保存。",
+        "operationId": "login_refresh",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {},
+                "required": [],
+                "type": "object"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "properties": {},
+                "required": [],
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Invalid local parameters",
+                    "value": {
+                      "code": 400,
+                      "msg": "unknown parameter \"unknown\""
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Method not allowed",
+                    "value": {
+                      "code": 405,
+                      "msg": "method not allowed"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "该路由不支持此 HTTP 方法"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Upstream error",
+                    "value": {
+                      "code": 502,
+                      "msg": "upstream returned no JSON"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "上游传输失败，或响应不是合法 JSON"
+          }
+        },
+        "summary": "刷新登录",
+        "tags": [
+          "login"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "authenticated",
+          "envelope": "eapi",
+          "kind": "json",
+          "method": "POST",
+          "path": "/api/login/token/refresh",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
+    "/login/status": {
+      "post": {
+        "description": "获取当前 Session 对应的账号信息。",
+        "operationId": "login_status",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {},
+                "required": [],
+                "type": "object"
+              }
+            },
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "properties": {},
+                "required": [],
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Invalid local parameters",
+                    "value": {
+                      "code": 400,
+                      "msg": "unknown parameter \"unknown\""
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "参数错误：缺少必填参数、未知参数或类型不匹配"
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Method not allowed",
+                    "value": {
+                      "code": 405,
+                      "msg": "method not allowed"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "该路由不支持此 HTTP 方法"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "summary": "Upstream error",
+                    "value": {
+                      "code": 502,
+                      "msg": "upstream returned no JSON"
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "msg": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "msg"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "上游传输失败，或响应不是合法 JSON"
+          }
+        },
+        "summary": "查询登录状态",
+        "tags": [
+          "login"
+        ],
+        "x-ncm-upstream": {
+          "anti_cheat": null,
+          "auth": "authenticated",
+          "envelope": "weapi",
+          "kind": "json",
+          "method": "POST",
+          "path": "/api/w/nuser/account/get",
+          "platforms": [
+            "pc"
+          ]
+        }
+      }
+    },
     "/lyric/get": {
       "get": {
         "description": "获取歌词。",

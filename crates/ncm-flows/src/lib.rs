@@ -4,6 +4,7 @@
 //! results, including operations that complete in a single request.
 
 pub mod identity;
+pub mod login;
 pub mod playback;
 pub mod song;
 

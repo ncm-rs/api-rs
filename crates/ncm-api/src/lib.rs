@@ -451,6 +451,36 @@ impl Client {
             self.handle(),
         )
     }
+    /// 使用邮箱和密码登录。响应中的登录 Cookie 会由 Session 自动保存。
+    #[cfg(feature = "api-login")]
+    pub fn login(&self) -> generated::login::Login {
+        generated::login::Login::new(self.handle())
+    }
+    /// 使用手机号和密码或短信验证码登录。`ncm_flows::login::cellphone_password` 与 `ncm_flows::login::cellphone_captcha` 会处理密码摘要或验证码字段。响应中的登录 Cookie 会由 Session 自动保存。
+    #[cfg(feature = "api-login")]
+    pub fn login_cellphone(&self) -> generated::login_cellphone::LoginCellphone {
+        generated::login_cellphone::LoginCellphone::new(self.handle())
+    }
+    /// 获取二维码登录 key。可将响应中的 `unikey` 交给 `ncm_flows::login::qr_url`，生成二维码内容 `https://music.163.com/login?codekey=<unikey>`。
+    #[cfg(feature = "api-login")]
+    pub fn login_qr_key(&self) -> generated::login_qr_key::LoginQrKey {
+        generated::login_qr_key::LoginQrKey::new(self.handle())
+    }
+    /// 轮询二维码状态。业务码 `801` 表示等待扫码，`802` 表示已扫码待确认，`803` 表示登录成功；成功响应的 Cookie 会由 Session 自动保存。
+    #[cfg(feature = "api-login")]
+    pub fn login_qr_check(&self) -> generated::login_qr_check::LoginQrCheck {
+        generated::login_qr_check::LoginQrCheck::new(self.handle())
+    }
+    /// 使用当前 Session 中的登录凭证刷新登录状态。服务端返回的新 Cookie 会由 Session 自动保存。
+    #[cfg(feature = "api-login")]
+    pub fn login_refresh(&self) -> generated::login_refresh::LoginRefresh {
+        generated::login_refresh::LoginRefresh::new(self.handle())
+    }
+    /// 获取当前 Session 对应的账号信息。
+    #[cfg(feature = "api-login")]
+    pub fn login_status(&self) -> generated::login_status::LoginStatus {
+        generated::login_status::LoginStatus::new(self.handle())
+    }
     /// 获取歌词。
     #[cfg(feature = "api-lyric")]
     pub fn lyric_get(&self) -> generated::lyric_get::LyricGet {

@@ -1,0 +1,26 @@
+---
+import { url } from '../lib/url';
+
+interface Props {
+  class?: string;
+  linkClass?: string;
+  id?: string;
+}
+
+const { class: className = 'site-nav', linkClass = '', id } = Astro.props;
+
+const path = Astro.url.pathname;
+const section = path.startsWith(url('/docs/'))
+  ? 'docs'
+  : path.startsWith(url('/api/'))
+    ? 'api'
+    : path.startsWith(url('/rustdoc/'))
+      ? 'rustdoc'
+      : 'home';
+---
+<nav class={className} id={id} aria-label="主导航">
+  <a href={url('/')} class:list={[{ active: section === 'home' }, linkClass]}>首页</a>
+  <a href={url('/docs/')} class:list={[{ active: section === 'docs' }, linkClass]}>文档</a>
+  <a href={url('/api/')} class:list={[{ active: section === 'api' }, linkClass]}>API</a>
+  <a href={url('/rustdoc/')} class:list={[{ active: section === 'rustdoc' }, linkClass]}>Rust API</a>
+</nav>

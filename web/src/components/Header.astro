@@ -1,35 +1,24 @@
 ---
 import site from 'virtual:ncm/site';
 import PagefindConfig from 'astro-pagefind/components/PagefindConfig.astro';
+import SiteNav from './SiteNav.astro';
 import { url } from '../lib/url';
 
 const base = import.meta.env.BASE_URL;
-const path = Astro.url.pathname;
-const section = path.startsWith(url('/docs/'))
-  ? 'docs'
-  : path.startsWith(url('/api/'))
-    ? 'api'
-    : path.startsWith(url('/rustdoc/'))
-      ? 'rustdoc'
-      : 'home';
 ---
 <header class="site-header">
   <div class="header-inner">
     <button
       class="menu-toggle"
       type="button"
-      aria-label="打开目录"
+      aria-label="打开导航"
+      aria-expanded="false"
       data-menu-toggle>☰</button
     >
     <a class="brand" href={url('/')}>
       <span class="brand-mark">ncm</span><span class="brand-name">api-rs</span>
     </a>
-    <nav class="site-nav" aria-label="主导航">
-      <a href={url('/')} class:list={{ active: section === 'home' }}>首页</a>
-      <a href={url('/docs/')} class:list={{ active: section === 'docs' }}>文档</a>
-      <a href={url('/api/')} class:list={{ active: section === 'api' }}>API</a>
-      <a href={url('/rustdoc/')} class:list={{ active: section === 'rustdoc' }}>Rust API</a>
-    </nav>
+    <SiteNav id="site-nav" />
     <div class="header-tools">
       <div class="search-mount">
         <PagefindConfig />

@@ -1,4 +1,6 @@
 ---
+import SiteNav from './SiteNav.astro';
+
 interface NavItem {
   title: string;
   href: string;
@@ -15,7 +17,8 @@ const { items } = Astro.props;
 const normalize = (path: string) => path.replace(/\/+$/, '') || '/';
 const current = normalize(Astro.url.pathname);
 ---
-<aside class="sidebar" data-sidebar>
+<aside class="sidebar" id="site-sidebar" data-sidebar>
+  <SiteNav class="sidebar-site-nav" linkClass="nav-link" />
   <nav aria-label="总目录">
     {
       items.map((item) =>

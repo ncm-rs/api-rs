@@ -226,6 +226,7 @@ pagefind-searchbox {
   --pf-font: var(--font-sans);
   --pf-shadow-md: var(--c-shadow);
   --pf-shadow-lg: var(--c-shadow);
+  --pf-searchbox-max-width: 100%;
   display: block;
   width: 100%;
 }
@@ -407,6 +408,10 @@ pagefind-searchbox {
   align-self: stretch;
   border-right: 1px solid var(--c-line);
   padding: var(--space-5) var(--space-4) 0 var(--space-5);
+}
+
+.sidebar .sidebar-site-nav {
+  display: none;
 }
 
 .sidebar nav {
@@ -980,12 +985,29 @@ h4 {
 }
 
 @media (max-width: 860px) {
+  /* Narrow screens get an icon-sized search control that expands across the
+   * banner on focus, so the header keeps room for the brand and navigation. */
   .search-mount {
-    width: 9rem;
+    width: 2.2rem;
+    overflow: hidden;
   }
 
   .search-mount:focus-within {
-    width: 16rem;
+    position: absolute;
+    top: 0;
+    right: var(--space-3);
+    bottom: 0;
+    left: var(--space-3);
+    z-index: 60;
+    width: auto;
+    overflow: visible;
+    background: var(--c-bg);
+  }
+
+  /* The searchbox uses three ID-level :is() selectors; !important is the only
+   * way to hide its shortcut badge from this stylesheet. */
+  .search-mount .pf-trigger-shortcut {
+    display: none !important;
   }
 
   .layout {
@@ -1029,6 +1051,42 @@ h4 {
     display: none;
   }
 
+  /* Pages without a sidebar use the header nav itself as the drawer. */
+  .site-nav.open {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    z-index: 45;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--c-line);
+    background: var(--c-bg);
+    box-shadow: var(--c-shadow);
+  }
+
+  .site-nav.open a {
+    padding: 0.55rem var(--space-3);
+    font-size: 0.95rem;
+  }
+
+  /* Sidebar pages expose the section links at the top of the drawer. */
+  .sidebar .sidebar-site-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    margin-bottom: var(--space-3);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--c-line);
+  }
+
+  .sidebar-site-nav a {
+    padding: 0.45rem var(--space-2);
+  }
+
   .header-inner {
     gap: var(--space-2);
     padding: 0 var(--space-3);
@@ -1044,14 +1102,6 @@ h4 {
 }
 
 @media (max-width: 560px) {
-  .search-mount {
-    width: 7rem;
-  }
-
-  .search-mount:focus-within {
-    width: 12rem;
-  }
-
   .header-tools .github-link {
     display: none;
   }

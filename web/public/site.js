@@ -63,16 +63,71 @@
   }
 
   var sidebar = document.querySelector("[data-sidebar]");
+  var siteNav = document.querySelector("#site-nav");
   var menuToggle = document.querySelector("[data-menu-toggle]");
-  if (sidebar && menuToggle) {
-    menuToggle.addEventListener("click", function () {
-      sidebar.classList.toggle("open");
-    });
-    sidebar.addEventListener("click", function (event) {
-      if (event.target.closest("a")) {
-        sidebar.classList.remove("open");
+  var menu = sidebar || siteNav;
+
+  function closeMenu() {
+    [sidebar, siteNav].forEach(function (panel) {
+      if (panel) {
+        panel.classList.remove("open");
       }
     });
+    if (menuToggle) {
+      menuToggle.setAttribute("aria-expanded", "false");
+    }
+  }
+
+  function toggleMenu() {
+    var open = !menu.classList.contains("open");
+    closeMenu();
+    if (open) {
+      menu.classList.add("open");
+      menuToggle.setAttribute("aria-expanded", "true");
+    }
+  }
+
+  if (menu && menuToggle) {
+    menuToggle.setAttribute("aria-controls", menu.id);
+    menuToggle.addEventListener("click", function (event) {
+      event.stopPropagation();
+      toggleMenu();
+    });
+    [sidebar, siteNav].forEach(function (panel) {
+      if (!panel) {
+        return;
+      }
+      panel.addEventListener("click", function (event) {
+        if (event.target.closest("a")) {
+          closeMenu();
+        }
+      });
+    });
+    document.addEventListener("click", function (event) {
+      if (!menu.classList.contains("open")) {
+        return;
+      }
+      if (!menu.contains(event.target) && !menuToggle.contains(event.target)) {
+        closeMenu();
+      }
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") {
+        closeMenu();
+      }
+    });
+    if (typeof window.matchMedia === "function") {
+      window.matchMedia("(max-width: 860px)").addEventListener("change", function (event) {
+        if (!event.matches) {
+          closeMenu();
+        }
+      });
+    }
+  }
+
+  var searchMount = document.querySelector(".search-mount");
+  if (searchMount && menu) {
+    searchMount.addEventListener("focusin", closeMenu);
   }
 
   var links = Array.prototype.slice.call(

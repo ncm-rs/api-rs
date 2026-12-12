@@ -7,7 +7,7 @@ use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 use serde_json::{Value, json};
 
-use crate::ir::{Api, Encoding, Model, Spec, Ty, WireType, to_snake};
+use crate::ir::{Api, Encoding, Model, Payload, Spec, Ty, WireType, to_snake};
 
 pub struct GeneratedFile {
     pub path: PathBuf,
@@ -404,10 +404,10 @@ fn api_tokens(api: &Api) -> Result<TokenStream, String> {
     let method: syn::Expr = syn::parse_str(&format!("http::Method::{}", api.method()))
         .map_err(|error| format!("{}: bad method: {error}", api.id))?;
     let envelope = envelope_expr(&api.envelope)?;
-    let platform_name = api
-        .platforms
-        .first()
-        .ok_or_else(|| format!("{}: platforms must not be empty", api.id))?;
+    // `platforms` lists the official clients that use the endpoint; the first
+    // entry is the client this request emulates. Empty means unknown, and the
+    // request falls back to the `pc` fingerprint.
+    let platform_name = api.platforms.first().map(String::as_str).unwrap_or("pc");
     let platform = platform_expr(platform_name)?;
     let decode: syn::Expr = match api.kind() {
         "json" => syn::parse_str("DecodeKind::Json").unwrap(),
@@ -864,6 +864,10 @@ fn ffi_type(ty: &Ty) -> String {
         Ty::U64List => "Vec<u64>".into(),
         Ty::StringList => "Vec<String>".into(),
         Ty::Enum(name) => format!("Ffi{name}"),
+        // Response structs keep the documented name on both sides; they live in
+        // separate crates and the FFI record is converted with `From`.
+        Ty::Model(name) => name.clone(),
+        Ty::ModelList(name) => format!("Vec<{name}>"),
     }
 }
 
@@ -981,6 +985,14 @@ fn ffi_model_tokens(model: &Model, spec: &Spec) -> Result<TokenStream, String> {
                 (Ty::Json, false) => quote! { value.#field_ident.to_string() },
                 (Ty::Enum(_), true) => quote! { value.#field_ident.map(Into::into) },
                 (Ty::Enum(_), false) => quote! { value.#field_ident.into() },
+                (Ty::Model(_), true) => quote! { value.#field_ident.map(Into::into) },
+                (Ty::Model(_), false) => quote! { value.#field_ident.into() },
+                (Ty::ModelList(_), true) => quote! {
+                    value.#field_ident.map(|items| items.into_iter().map(Into::into).collect())
+                },
+                (Ty::ModelList(_), false) => quote! {
+                    value.#field_ident.into_iter().map(Into::into).collect()
+                },
                 (_, _) => quote! { value.#field_ident },
             };
             quote! {
@@ -1200,6 +1212,9 @@ fn http_routes_tokens(spec: &Spec) -> Result<TokenStream, String> {
                         Ty::U64List => "u64_list",
                         Ty::StringList => "string_list",
                         Ty::Enum(_) => "enum",
+                        Ty::Model(_) | Ty::ModelList(_) => {
+                            unreachable!("struct types are only valid in response models")
+                        }
                     };
                     let enum_values = match &ty {
                         Ty::Enum(enum_name) => {
@@ -1389,6 +1404,9 @@ fn encode_expr(ty: &Ty, encoding: &Encoding, wire_type: WireType) -> TokenStream
         (Ty::String, _) => quote! { value.clone() },
         (Ty::Enum(_), _) => quote! { value.as_str().to_string() },
         (Ty::Json, _) => quote! { serde_json::to_string(value)? },
+        (Ty::Model(_) | Ty::ModelList(_), _) => {
+            unreachable!("struct types are only valid in response models")
+        }
         (Ty::U64List | Ty::StringList, Encoding::JsonObjectArray(key)) => quote! {{
             #[derive(serde::Serialize)]
             struct Item<T> {
@@ -1452,26 +1470,50 @@ fn openapi(spec: &Spec) -> Result<String, String> {
             "required": required,
         });
 
-        let data_schema = match &api.response {
-            Some(response) if response.model.is_some() => {
-                let model = response.model.as_deref().unwrap_or_default();
-                let schema = json!({ "$ref": format!("#/components/schemas/{model}") });
-                Some(if response.list {
-                    json!({ "type": "array", "items": schema })
-                } else {
-                    schema
-                })
-            }
-            _ => None,
-        };
+        let response_model = api.response.as_ref().and_then(|r| r.model.as_deref());
+        let payload = api.response.as_ref().map(|r| r.payload).unwrap_or_default();
         let mut response_properties = json!({
             "code": { "type": "integer" },
             "msg": { "type": "string" },
             "message": { "type": "string" },
         });
-        if let Some(schema) = &data_schema {
-            response_properties["data"] = schema.clone();
-            response_properties["result"] = schema.clone();
+        let mut data_schema = None;
+        let mut top_required: Option<Vec<Value>> = None;
+        if let Some(model) = response_model {
+            let schema = json!({ "$ref": format!("#/components/schemas/{model}") });
+            let list = api.response.as_ref().is_some_and(|r| r.list);
+            if payload == Payload::Top {
+                let model_schema = model_schema(
+                    spec.model
+                        .iter()
+                        .find(|item| item.name == model)
+                        .ok_or_else(|| format!("unknown struct {model}"))?,
+                    spec,
+                )?;
+                let mut properties = model_schema["properties"]
+                    .as_object()
+                    .cloned()
+                    .ok_or_else(|| format!("struct {model} has no properties"))?;
+                properties.insert("code".into(), json!({ "type": "integer" }));
+                properties.insert("msg".into(), json!({ "type": "string" }));
+                properties.insert("message".into(), json!({ "type": "string" }));
+                response_properties = Value::Object(properties);
+                let mut required = model_schema["required"]
+                    .as_array()
+                    .cloned()
+                    .unwrap_or_default();
+                required.insert(0, json!("code"));
+                top_required = Some(required);
+            } else {
+                let schema = if list {
+                    json!({ "type": "array", "items": schema })
+                } else {
+                    schema
+                };
+                response_properties["data"] = schema.clone();
+                response_properties["result"] = schema.clone();
+                data_schema = Some(schema);
+            }
         }
 
         let error_schema = json!({
@@ -1553,15 +1595,17 @@ fn openapi(spec: &Spec) -> Result<String, String> {
             }
         });
 
-        if data_schema.is_some() || !api.examples.is_empty() {
+        if data_schema.is_some() || top_required.is_some() || !api.examples.is_empty() {
+            let mut schema = json!({
+                "type": "object",
+                "properties": response_properties,
+                "additionalProperties": true,
+            });
+            if let Some(required) = top_required {
+                schema["required"] = json!(required);
+            }
             operation["responses"]["200"]["content"] = json!({
-                "application/json": {
-                    "schema": {
-                        "type": "object",
-                        "properties": response_properties,
-                        "additionalProperties": true,
-                    }
-                }
+                "application/json": { "schema": schema }
             });
         }
 
@@ -1646,6 +1690,11 @@ fn schema_for(ty: &Ty, spec: &Spec) -> Result<Value, String> {
                 "enum": def.variants.iter().map(|variant| &variant.wire).collect::<Vec<_>>(),
             })
         }
+        Ty::Model(name) => json!({ "$ref": format!("#/components/schemas/{name}") }),
+        Ty::ModelList(name) => json!({
+            "type": "array",
+            "items": { "$ref": format!("#/components/schemas/{name}") },
+        }),
     })
 }
 
@@ -1895,6 +1944,47 @@ default_on_falsy = true
             document["paths"]["/search"]["get"]["x-ncm-upstream"]["method"],
             "POST"
         );
+    }
+
+    #[test]
+    fn openapi_references_nested_response_structs() {
+        let document = openapi_document();
+        let schemas = &document["components"]["schemas"];
+        assert_eq!(
+            schemas["SongDetailData"]["properties"]["songs"],
+            json!({
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/Song" },
+            })
+        );
+        assert_eq!(
+            schemas["Song"]["properties"]["al"],
+            json!({
+                "anyOf": [
+                    { "$ref": "#/components/schemas/Album" },
+                    { "type": "null" },
+                ]
+            })
+        );
+        assert_eq!(
+            schemas["Song"]["properties"]["ar"]["anyOf"][0]["items"]["$ref"],
+            "#/components/schemas/Artist"
+        );
+        assert_eq!(schemas["Song"]["required"], json!(["id"]));
+    }
+
+    #[test]
+    fn openapi_merges_top_level_payload_models_next_to_code() {
+        let document = openapi_document();
+        let schema = &document["paths"]["/song/detail"]["get"]["responses"]["200"]["content"]["application/json"]
+            ["schema"];
+        assert_eq!(schema["required"], json!(["code", "songs", "privileges"]));
+        assert_eq!(schema["properties"]["code"]["type"], "integer");
+        assert_eq!(
+            schema["properties"]["songs"]["items"]["$ref"],
+            "#/components/schemas/Song"
+        );
+        assert!(schema["properties"].get("data").is_none());
     }
 
     #[test]

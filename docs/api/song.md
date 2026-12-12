@@ -17,14 +17,159 @@ http.method = "GET"
 [params.ids]
 wire = "c"
 encoding = "json_object_array:id"
+
+[response]
+model = "SongDetailData"
+payload = "top"
 ```
 -->
 
 * `ids` `number[]` - 音乐 id，每次查询建议不超过 1000 首。
 
-**Returns** `Promise<unknown>`
+**Returns** `Promise<SongDetailData>`
 
 按 id 批量查询歌曲详情。返回对象保留同级的 `songs` 和 `privileges` 字段，分别包含歌曲详情和播放权限。
+
+<details>
+<summary>Example: 歌曲详情</summary>
+
+```json
+{
+  "code": 200,
+  "songs": [
+    {
+      "id": 3445943822,
+      "name": "奔向刹那之后（刹那のその先へ）",
+      "mainTitle": "奔向刹那之后（刹那のその先へ）",
+      "additionalTitle": "《阴阳师》十周年印象曲",
+      "ar": [
+        {
+          "alias": [],
+          "id": 12531080,
+          "name": "R!N/Gemie",
+          "tns": []
+        },
+        {
+          "alias": [],
+          "id": 36058808,
+          "name": "网易阴阳师手游",
+          "tns": []
+        }
+      ],
+      "al": {
+        "id": 402981386,
+        "name": "奔向刹那之后（刹那のその先へ）",
+        "pic": 109951174082495840,
+        "picUrl": "https://p3.music.126.net/eHXWF4eAUii1bxAfYL35GA==/109951174082495840.jpg",
+        "pic_str": "109951174082495840",
+        "tns": []
+      },
+      "alia": [],
+      "dt": 210285,
+      "fee": 8,
+      "mv": 0,
+      "cd": "01",
+      "no": 1,
+      "publishTime": 0,
+      "mark": 17717002240,
+      "h": {
+        "br": 320000,
+        "fid": 0,
+        "size": 8413485,
+        "sr": 48000
+      },
+      "m": {
+        "br": 192000,
+        "fid": 0,
+        "size": 5048109,
+        "sr": 48000
+      },
+      "l": {
+        "br": 128000,
+        "fid": 0,
+        "size": 3365421,
+        "sr": 48000
+      },
+      "sq": {
+        "br": 1027175,
+        "fid": 0,
+        "size": 27003912,
+        "sr": 48000
+      },
+      "hr": {
+        "br": 1791779,
+        "fid": 0,
+        "size": 47102081,
+        "sr": 48000
+      }
+    }
+  ],
+  "privileges": [
+    {
+      "id": 3445943822,
+      "fee": 8,
+      "maxbr": 999000,
+      "playMaxbr": 999000,
+      "downloadMaxbr": 999000,
+      "fl": 320000,
+      "st": 0,
+      "pl": 320000,
+      "dl": 0,
+      "sp": 7,
+      "cp": 1,
+      "subp": 1,
+      "flag": 1544192,
+      "payed": 0,
+      "cs": false,
+      "maxBrLevel": "jymaster",
+      "plLevel": "exhigh",
+      "dlLevel": "none",
+      "flLevel": "exhigh",
+      "chargeInfoList": [
+        {
+          "chargeMessage": null,
+          "chargeType": 0,
+          "chargeUrl": null,
+          "rate": 128000
+        },
+        {
+          "chargeMessage": null,
+          "chargeType": 0,
+          "chargeUrl": null,
+          "rate": 192000
+        },
+        {
+          "chargeMessage": null,
+          "chargeType": 0,
+          "chargeUrl": null,
+          "rate": 320000
+        },
+        {
+          "chargeMessage": null,
+          "chargeType": 1,
+          "chargeUrl": null,
+          "rate": 999000
+        },
+        {
+          "chargeMessage": null,
+          "chargeType": 1,
+          "chargeUrl": null,
+          "rate": 1999000
+        }
+      ],
+      "freeTrialPrivilege": {
+        "cannotListenReason": null,
+        "freeLimitTagType": null,
+        "listenType": null,
+        "playReason": null,
+        "resConsumable": false,
+        "userConsumable": false
+      }
+    }
+  ]
+}
+```
+</details>
 
 ## `song.url()`
 

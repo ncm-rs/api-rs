@@ -99,6 +99,208 @@ impl From<FfiSearchType> for ncm_api::SearchType {
         }
     }
 }
+/// 歌曲详情里的专辑引用。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct Album {
+    /// 专辑 id
+    pub id: u64,
+    /// 专辑名
+    pub name: Option<String>,
+    /// 封面资源 id
+    pub pic: Option<u64>,
+    /// 封面地址
+    pub pic_url: Option<String>,
+    /// 封面资源的字符串形式
+    pub pic_str: Option<String>,
+    /// 专辑别名
+    pub tns: Option<Vec<String>>,
+}
+impl From<ncm_api::Album> for Album {
+    fn from(value: ncm_api::Album) -> Self {
+        Self {
+            id: value.id,
+            name: value.name,
+            pic: value.pic,
+            pic_url: value.pic_url,
+            pic_str: value.pic_str,
+            tns: value.tns,
+        }
+    }
+}
+/// 歌曲详情里的歌手引用。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct Artist {
+    /// 歌手 id
+    pub id: u64,
+    /// 歌手名
+    pub name: Option<String>,
+    /// 歌手别名
+    pub alias: Option<Vec<String>>,
+    /// 歌手译名
+    pub tns: Option<Vec<String>>,
+}
+impl From<ncm_api::Artist> for Artist {
+    fn from(value: ncm_api::Artist) -> Self {
+        Self {
+            id: value.id,
+            name: value.name,
+            alias: value.alias,
+            tns: value.tns,
+        }
+    }
+}
+/// 某一码率的收费信息。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct ChargeInfo {
+    /// 码率
+    pub rate: Option<u64>,
+    /// 收费类型
+    pub charge_type: Option<u64>,
+    /// 付费地址
+    pub charge_url: Option<String>,
+    /// 付费提示
+    pub charge_message: Option<String>,
+}
+impl From<ncm_api::ChargeInfo> for ChargeInfo {
+    fn from(value: ncm_api::ChargeInfo) -> Self {
+        Self {
+            rate: value.rate,
+            charge_type: value.charge_type,
+            charge_url: value.charge_url,
+            charge_message: value.charge_message,
+        }
+    }
+}
+/// 试听权限。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct FreeTrialPrivilege {
+    /// 资源是否可消耗
+    pub res_consumable: Option<bool>,
+    /// 用户是否可消耗
+    pub user_consumable: Option<bool>,
+}
+impl From<ncm_api::FreeTrialPrivilege> for FreeTrialPrivilege {
+    fn from(value: ncm_api::FreeTrialPrivilege) -> Self {
+        Self {
+            res_consumable: value.res_consumable,
+            user_consumable: value.user_consumable,
+        }
+    }
+}
+/// 歌曲的播放权限，与 `Song` 一一对应。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct Privilege {
+    /// 歌曲 id
+    pub id: u64,
+    /// 收费类型
+    pub fee: Option<u64>,
+    /// 可用的最高码率
+    pub maxbr: Option<u64>,
+    /// 播放可用的最高码率
+    pub play_max_br: Option<u64>,
+    /// 下载可用的最高码率
+    pub download_max_br: Option<u64>,
+    /// 免费试听码率
+    pub fl: Option<u64>,
+    /// 权限状态
+    pub st: Option<u64>,
+    /// 播放码率
+    pub pl: Option<u64>,
+    /// 下载码率
+    pub dl: Option<u64>,
+    /// 权限来源
+    pub sp: Option<u64>,
+    /// 版权类型
+    pub cp: Option<u64>,
+    /// 子权限
+    pub subp: Option<u64>,
+    /// 权限位掩码
+    pub flag: Option<u64>,
+    /// 已付费状态
+    pub payed: Option<u64>,
+    /// 是否为试听片段
+    pub cs: Option<bool>,
+    /// 可用的最高音质
+    pub max_br_level: Option<String>,
+    /// 播放音质
+    pub pl_level: Option<String>,
+    /// 下载音质
+    pub dl_level: Option<String>,
+    /// 试听音质
+    pub fl_level: Option<String>,
+    /// 各码率的收费信息
+    pub charge_info_list: Option<Vec<ChargeInfo>>,
+    /// 试听权限
+    pub free_trial_privilege: Option<FreeTrialPrivilege>,
+}
+impl From<ncm_api::Privilege> for Privilege {
+    fn from(value: ncm_api::Privilege) -> Self {
+        Self {
+            id: value.id,
+            fee: value.fee,
+            maxbr: value.maxbr,
+            play_max_br: value.play_max_br,
+            download_max_br: value.download_max_br,
+            fl: value.fl,
+            st: value.st,
+            pl: value.pl,
+            dl: value.dl,
+            sp: value.sp,
+            cp: value.cp,
+            subp: value.subp,
+            flag: value.flag,
+            payed: value.payed,
+            cs: value.cs,
+            max_br_level: value.max_br_level,
+            pl_level: value.pl_level,
+            dl_level: value.dl_level,
+            fl_level: value.fl_level,
+            charge_info_list: value
+                .charge_info_list
+                .map(|items| items.into_iter().map(Into::into).collect()),
+            free_trial_privilege: value.free_trial_privilege.map(Into::into),
+        }
+    }
+}
+/** 歌曲详情的响应载荷，`songs` 与 `privileges` 同处顶层。
+命名避开同名的 `song.detail` builder，避免生成后与 `SongDetail` 类型冲突。*/
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SongDetailData {
+    /// 歌曲详情，顺序与请求的 id 顺序一致
+    pub songs: Vec<Song>,
+    /// 与 `songs` 一一对应的播放权限
+    pub privileges: Vec<Privilege>,
+}
+impl From<ncm_api::SongDetailData> for SongDetailData {
+    fn from(value: ncm_api::SongDetailData) -> Self {
+        Self {
+            songs: value.songs.into_iter().map(Into::into).collect(),
+            privileges: value.privileges.into_iter().map(Into::into).collect(),
+        }
+    }
+}
+/// 歌曲某一音质档位的文件信息。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct SongQuality {
+    /// 码率
+    pub br: Option<u64>,
+    /// 文件 id，`0` 表示没有独立文件
+    pub fid: Option<u64>,
+    /// 文件大小，单位字节
+    pub size: Option<u64>,
+    /// 采样率
+    pub sr: Option<u64>,
+}
+impl From<ncm_api::SongQuality> for SongQuality {
+    fn from(value: ncm_api::SongQuality) -> Self {
+        Self {
+            br: value.br,
+            fid: value.fid,
+            size: value.size,
+            sr: value.sr,
+        }
+    }
+}
 /// 播放地址条目。
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct SongUrlItem {
@@ -130,6 +332,75 @@ impl From<ncm_api::SongUrlItem> for SongUrlItem {
             level: value.level,
             encode_type: value.encode_type,
             free_trial_info: value.free_trial_info.map(|value| value.to_string()),
+        }
+    }
+}
+/// 歌曲详情条目。只列出调用方常用的字段，其余字段保留在 `extra` 中。
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct Song {
+    /// 歌曲 id
+    pub id: u64,
+    /// 歌曲名
+    pub name: Option<String>,
+    /// 主标题，部分歌曲会拆分标题与副标题
+    pub main_title: Option<String>,
+    /// 副标题
+    pub additional_title: Option<String>,
+    /// 歌手，可能有多位
+    pub ar: Option<Vec<Artist>>,
+    /// 所属专辑
+    pub al: Option<Album>,
+    /// 歌曲别名
+    pub alia: Option<Vec<String>>,
+    /// 时长，单位毫秒
+    pub dt: Option<u64>,
+    /// 收费类型
+    pub fee: Option<u64>,
+    /// MV id，`0` 表示没有 MV
+    pub mv: Option<u64>,
+    /// 碟号
+    pub cd: Option<String>,
+    /// 曲目号
+    pub no: Option<u64>,
+    /// 发布时间，Unix 毫秒
+    pub publish_time: Option<u64>,
+    /// 歌曲标识
+    pub mark: Option<u64>,
+    /// 高音质文件
+    pub h: Option<SongQuality>,
+    /// 中音质文件
+    pub m: Option<SongQuality>,
+    /// 低音质文件
+    pub l: Option<SongQuality>,
+    /// 无损文件，未提供时为 `null`
+    pub sq: Option<SongQuality>,
+    /// 高解析度文件，未提供时为 `null`
+    pub hr: Option<SongQuality>,
+}
+impl From<ncm_api::Song> for Song {
+    fn from(value: ncm_api::Song) -> Self {
+        Self {
+            id: value.id,
+            name: value.name,
+            main_title: value.main_title,
+            additional_title: value.additional_title,
+            ar: value
+                .ar
+                .map(|items| items.into_iter().map(Into::into).collect()),
+            al: value.al.map(Into::into),
+            alia: value.alia,
+            dt: value.dt,
+            fee: value.fee,
+            mv: value.mv,
+            cd: value.cd,
+            no: value.no,
+            publish_time: value.publish_time,
+            mark: value.mark,
+            h: value.h.map(Into::into),
+            m: value.m.map(Into::into),
+            l: value.l.map(Into::into),
+            sq: value.sq.map(Into::into),
+            hr: value.hr.map(Into::into),
         }
     }
 }
@@ -1104,14 +1375,10 @@ impl NcmClient {
         &self,
         session: std::sync::Arc<NcmSession>,
         args: SongDetailArgs,
-    ) -> Result<String, FfiError> {
+    ) -> Result<SongDetailData, FfiError> {
         let mut builder = self.client.song_detail().ids(args.ids);
         let response = builder.execute_store(&session.store).await?;
-        Ok(json_string(
-            response
-                .into_optional_result()?
-                .unwrap_or(serde_json::Value::Null),
-        ))
+        Ok(response.into_result()?.into())
     }
     /// 按 id 批量查询歌曲详情。返回对象保留同级的 `songs` 和 `privileges` 字段，分别包含歌曲详情和播放权限。 (raw response: status, headers, body, JSON, location).
     pub async fn song_detail_raw(

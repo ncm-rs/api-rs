@@ -58,7 +58,7 @@ HTML 注释内的 TOML fence 只放 bullet 表达不了的信息：
 | `path` | 上游逻辑路径，必填 |
 | `summary` | 短标题，进入 OpenAPI `summary`；正文进入 `description` |
 | `envelope` | `weapi` / `eapi` / `xeapi` / `plain` / `ncbl` |
-| `platforms` | `pc` / `android` / `web` / `osx` 的数组 |
+| `platforms` | 官方客户端中使用该 API 的平台，`pc` / `android` / `web` / `osx` 的数组，按优先级排列；省略或留空表示未知 |
 | `host` | 省略时使用信封的默认主机。`clientlog` 使用经典行为日志主机，`clientlog3` 使用二进制日志上传主机，均可通过 profile 配置 |
 | `auth` | `anonymous` / `authenticated` / `unknown`，省略为 `unknown` |
 | `anti_cheat` | `v2` / `v3`，没有就省略 |
@@ -67,9 +67,13 @@ HTML 注释内的 TOML fence 只放 bullet 表达不了的信息：
 | `http.method` | 本地 HTTP 方法；没有时回落到上游 `method`。GET 与 POST 不互认 |
 | `[params.<name>]` | 可配置 `wire`、`ty`、`wire_type`、`encoding`、`default`、`default_on_falsy` 和 `trim_nonempty` |
 | `[fixed_params]` | 每次请求都会发送的固定字段，按上游 wire 名填写整数、字符串或布尔值 |
-| `[response]` | `model` 和 `list` |
+| `[response]` | `model`、`list` 和 `payload` |
+
+`platforms` 描述的是**官方客户端**中哪些平台会调用这个接口，不是调用方运行在什么系统上。数组按优先级排列，生成器取第一个值作为请求模拟的客户端指纹——它决定设备头、版本号和部分信封分支。需要模拟 `osx` 的接口（例如经典播放日志）必须把 `osx` 放在第一位；只用于记录的平台排在后面。省略或留空表示未知，此时生成的请求按 `pc` 指纹发送。
 
 参数名、类型、必选性从 bullet 读取；`[params]` 只做覆盖，所以默认情况下隐藏块很短。
+
+`[response]` 的 `model` 指向结构页，`list` 表示载荷是数组。`payload` 默认 `data`，即载荷位于 `data` 或 `result` 下；上游把业务字段和 `code` 并列返回时写 `payload = "top"`，OpenAPI 会把结构字段展开到 200 响应的顶层。`payload = "top"` 不接受 `list`。
 
 `ty` 决定调用方传入的类型。`wire_type` 决定参数进入上游 JSON 信封时的类型，默认 `string`。例如，`song_id` 可接收 Rust 的 `u64` 并发送字符串 `"37"`。使用 `integer` 可发送无符号整数，也可让取值均为十进制无符号整数的枚举发送数字。布尔参数用 `boolean` 发送布尔值，`object` 或 `json` 参数用 `json` 保留传入的 JSON 值。
 
@@ -154,4 +158,8 @@ wire = "encodeType"
 ````
 
 `number` / `string` / `boolean` / `number[]` / `string[]` / `object` 的映射与参数一致。
+字段类型还可以写另一个结构页的名字（如 `Album`）或它的数组（如 `Artist[]`），生成器据此产出嵌套结构、OpenAPI `$ref` 和 FFI record。结构引用必须成 DAG：循环引用会让 Rust 类型无限大，生成器直接报错。结构名不能和同名 builder 冲突，例如 `song.detail` 的响应结构不能叫 `SongDetail`。
+
 响应结构中的 `(optional)` 表示字段可省略，也可显式返回 `null`。Rust 对应 `Option<T>`，OpenAPI 同时声明这两种情况。
+
+响应结构只要求标识字段必填（例如 `id`），其余字段默认 `(optional)`：上游在不同地区、不同账号下可能省略或返回 `null`。只有能确认始终存在的字段才去掉 `(optional)`。未列出的字段保留在 `extra` 中，调用方仍可读取。

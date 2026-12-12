@@ -1,6 +1,203 @@
 {
   "components": {
     "schemas": {
+      "Album": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pic": {
+            "anyOf": [
+              {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "picUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pic_str": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tns": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "Artist": {
+        "additionalProperties": true,
+        "properties": {
+          "alias": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tns": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "ChargeInfo": {
+        "additionalProperties": true,
+        "properties": {
+          "chargeMessage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "chargeType": {
+            "anyOf": [
+              {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "chargeUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "FreeTrialPrivilege": {
+        "additionalProperties": true,
+        "properties": {
+          "resConsumable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "userConsumable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
       "ImmerseType": {
         "enum": [
           "c51",
@@ -34,6 +231,249 @@
         ],
         "type": "string"
       },
+      "Privilege": {
+        "additionalProperties": true,
+        "properties": {
+          "chargeInfoList": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ChargeInfo"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cp": {
+            "anyOf": [
+              {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cs": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dl": {
+            "anyOf": [
+              {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dlLevel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "downloadMaxbr": {
+            "anyOf": [
+              {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fee": {
+            "anyOf": [
+              {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fl": {
+            "anyOf": [
+              {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "flLevel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "flag": {
+            "anyOf": [
+              {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "freeTrialPrivilege": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FreeTrialPrivilege"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxBrLevel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxbr": {
+            "anyOf": [
+              {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payed": {
+            "anyOf": [
+              {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pl": {
+            "anyOf": [
+              {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plLevel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "playMaxbr": {
+            "anyOf": [
+              {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sp": {
+            "anyOf": [
+              {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "st": {
+            "anyOf": [
+              {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subp": {
+            "anyOf": [
+              {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
       "SearchType": {
         "enum": [
           "1",
@@ -48,6 +488,295 @@
           "1018"
         ],
         "type": "string"
+      },
+      "Song": {
+        "additionalProperties": true,
+        "properties": {
+          "additionalTitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "al": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Album"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "alia": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ar": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Artist"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dt": {
+            "anyOf": [
+              {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fee": {
+            "anyOf": [
+              {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "h": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SongQuality"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hr": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SongQuality"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "maximum": 18446744073709551615,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "l": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SongQuality"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "m": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SongQuality"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mainTitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mark": {
+            "anyOf": [
+              {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mv": {
+            "anyOf": [
+              {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "no": {
+            "anyOf": [
+              {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "publishTime": {
+            "anyOf": [
+              {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sq": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SongQuality"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "SongDetailData": {
+        "additionalProperties": true,
+        "properties": {
+          "privileges": {
+            "items": {
+              "$ref": "#/components/schemas/Privilege"
+            },
+            "type": "array"
+          },
+          "songs": {
+            "items": {
+              "$ref": "#/components/schemas/Song"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "songs",
+          "privileges"
+        ],
+        "type": "object"
+      },
+      "SongQuality": {
+        "additionalProperties": true,
+        "properties": {
+          "br": {
+            "anyOf": [
+              {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fid": {
+            "anyOf": [
+              {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "size": {
+            "anyOf": [
+              {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sr": {
+            "anyOf": [
+              {
+                "maximum": 18446744073709551615,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
       },
       "SongUrlItem": {
         "additionalProperties": true,
@@ -4701,6 +5430,181 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "歌曲详情": {
+                    "summary": "歌曲详情",
+                    "value": {
+                      "code": 200,
+                      "privileges": [
+                        {
+                          "chargeInfoList": [
+                            {
+                              "chargeMessage": null,
+                              "chargeType": 0,
+                              "chargeUrl": null,
+                              "rate": 128000
+                            },
+                            {
+                              "chargeMessage": null,
+                              "chargeType": 0,
+                              "chargeUrl": null,
+                              "rate": 192000
+                            },
+                            {
+                              "chargeMessage": null,
+                              "chargeType": 0,
+                              "chargeUrl": null,
+                              "rate": 320000
+                            },
+                            {
+                              "chargeMessage": null,
+                              "chargeType": 1,
+                              "chargeUrl": null,
+                              "rate": 999000
+                            },
+                            {
+                              "chargeMessage": null,
+                              "chargeType": 1,
+                              "chargeUrl": null,
+                              "rate": 1999000
+                            }
+                          ],
+                          "cp": 1,
+                          "cs": false,
+                          "dl": 0,
+                          "dlLevel": "none",
+                          "downloadMaxbr": 999000,
+                          "fee": 8,
+                          "fl": 320000,
+                          "flLevel": "exhigh",
+                          "flag": 1544192,
+                          "freeTrialPrivilege": {
+                            "cannotListenReason": null,
+                            "freeLimitTagType": null,
+                            "listenType": null,
+                            "playReason": null,
+                            "resConsumable": false,
+                            "userConsumable": false
+                          },
+                          "id": 3445943822,
+                          "maxBrLevel": "jymaster",
+                          "maxbr": 999000,
+                          "payed": 0,
+                          "pl": 320000,
+                          "plLevel": "exhigh",
+                          "playMaxbr": 999000,
+                          "sp": 7,
+                          "st": 0,
+                          "subp": 1
+                        }
+                      ],
+                      "songs": [
+                        {
+                          "additionalTitle": "《阴阳师》十周年印象曲",
+                          "al": {
+                            "id": 402981386,
+                            "name": "奔向刹那之后（刹那のその先へ）",
+                            "pic": 109951174082495840,
+                            "picUrl": "https://p3.music.126.net/eHXWF4eAUii1bxAfYL35GA==/109951174082495840.jpg",
+                            "pic_str": "109951174082495840",
+                            "tns": []
+                          },
+                          "alia": [],
+                          "ar": [
+                            {
+                              "alias": [],
+                              "id": 12531080,
+                              "name": "R!N/Gemie",
+                              "tns": []
+                            },
+                            {
+                              "alias": [],
+                              "id": 36058808,
+                              "name": "网易阴阳师手游",
+                              "tns": []
+                            }
+                          ],
+                          "cd": "01",
+                          "dt": 210285,
+                          "fee": 8,
+                          "h": {
+                            "br": 320000,
+                            "fid": 0,
+                            "size": 8413485,
+                            "sr": 48000
+                          },
+                          "hr": {
+                            "br": 1791779,
+                            "fid": 0,
+                            "size": 47102081,
+                            "sr": 48000
+                          },
+                          "id": 3445943822,
+                          "l": {
+                            "br": 128000,
+                            "fid": 0,
+                            "size": 3365421,
+                            "sr": 48000
+                          },
+                          "m": {
+                            "br": 192000,
+                            "fid": 0,
+                            "size": 5048109,
+                            "sr": 48000
+                          },
+                          "mainTitle": "奔向刹那之后（刹那のその先へ）",
+                          "mark": 17717002240,
+                          "mv": 0,
+                          "name": "奔向刹那之后（刹那のその先へ）",
+                          "no": 1,
+                          "publishTime": 0,
+                          "sq": {
+                            "br": 1027175,
+                            "fid": 0,
+                            "size": 27003912,
+                            "sr": 48000
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                "schema": {
+                  "additionalProperties": true,
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "privileges": {
+                      "items": {
+                        "$ref": "#/components/schemas/Privilege"
+                      },
+                      "type": "array"
+                    },
+                    "songs": {
+                      "items": {
+                        "$ref": "#/components/schemas/Song"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "songs",
+                    "privileges"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
             "description": "上游返回的 JSON；业务成功和业务错误都使用 HTTP 200，请检查 code"
           },
           "400": {

@@ -337,11 +337,42 @@ fn song_detail_c_preserves_large_integer_ids_duplicates_and_order() {
 
 #[cfg(feature = "api-song")]
 #[tokio::test]
-async fn song_detail_and_metadata_match_upstream() {
-    check_passthrough("song_detail", |client, case| {
-        client.song_detail().ids(case.ids())
-    })
-    .await;
+async fn song_detail_decodes_the_typed_payload() {
+    let case = &FIXTURES.cases["song_detail"];
+    let (client, mut session) = replay(case, case.params());
+    let builder = client.song_detail().ids(case.ids());
+    compare(case, &builder, Platform::Pc, case.params());
+    let response = builder.execute(&mut session).await.unwrap();
+    assert_eq!(response.code, 200);
+    let data = response.into_result().unwrap();
+    let [song] = data.songs.as_slice() else {
+        panic!("expected one song")
+    };
+    assert_eq!(song.id, 9);
+    assert_eq!(song.name.as_deref(), Some("Fixture song"));
+    // The committed fixture only carries the fields this test needs. Documented
+    // fields that upstream omits must decode as `None`, not fail the request.
+    assert!(song.dt.is_none());
+    assert!(song.al.is_none());
+    let artist = &song.ar.as_ref().unwrap()[0];
+    assert_eq!(artist.id, 11);
+    assert!(artist.name.is_none());
+    assert!(song.h.is_none());
+    assert!(
+        song.sq.is_none(),
+        "absent and null quality both map to None"
+    );
+    assert_eq!(data.extra["fixtureExtra"], "top-level");
+
+    let privilege = &data.privileges[0];
+    assert_eq!(privilege.id, 9);
+    assert!(privilege.max_br_level.is_none());
+    assert!(privilege.charge_info_list.is_none());
+}
+
+#[cfg(feature = "api-song")]
+#[tokio::test]
+async fn song_metadata_matches_upstream() {
     check_passthrough("song_music_detail", |client, case| {
         client.song_music_detail().song_id(case.song_id())
     })

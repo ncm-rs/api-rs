@@ -372,11 +372,9 @@ async def main() -> None:
         print("song_url_raw ->", raw.status, len(raw.body), raw.location)
 
         ids = [9, 4, 9]
-        details = json.loads(await client.song_detail(session, ncm_ffi.SongDetailArgs(ids=ids)))
-        assert details == {
-            "songs": [{"id": song_id} for song_id in ids],
-            "privileges": [{"id": 4, "fee": 0}],
-        }, details
+        details = await client.song_detail(session, ncm_ffi.SongDetailArgs(ids=ids))
+        assert [song.id for song in details.songs] == ids, details
+        assert [privilege.id for privilege in details.privileges] == [4], details
 
         for path, (name, args) in (DATA_ROUTES | SEARCH_ROUTES).items():
             payload = json.loads(await getattr(client, name)(session, *args))

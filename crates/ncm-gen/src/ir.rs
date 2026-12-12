@@ -95,6 +95,9 @@ pub struct Api {
     pub kind: Option<String>,
     #[serde(default)]
     pub category: Option<String>,
+    /// Official client platforms that call this endpoint, in priority order.
+    /// The first entry is the client fingerprint the generated request emulates.
+    /// Empty means unknown; the request then falls back to the `pc` fingerprint.
     #[serde(default)]
     pub platforms: Vec<String>,
     #[serde(default)]
@@ -226,6 +229,21 @@ pub struct Response {
     pub model: Option<String>,
     #[serde(default)]
     pub list: bool,
+    /// Where the documented payload lives in the upstream body. The Rust
+    /// decoder accepts `data` and `result` either way; this only decides the
+    /// OpenAPI shape and must match the endpoint being documented.
+    #[serde(default)]
+    pub payload: Payload,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Payload {
+    /// Payload under `data`, or `result` when the endpoint uses that key.
+    #[default]
+    Data,
+    /// Payload merged into the top-level response object next to `code`.
+    Top,
 }
 
 impl Param {
@@ -265,6 +283,11 @@ impl Param {
                 serde_json::from_str(text()?).map_err(|err| err.to_string())?
             }
             (Ty::String | Ty::Enum(_), WireType::String) => Value::from(text()?),
+            // `Ty::parse` never yields these for parameters; struct types are
+            // only valid in response-struct pages.
+            (Ty::Model(_) | Ty::ModelList(_), _) => {
+                return Err("response structs cannot be used as parameters".into());
+            }
         };
         Ok(Some(value))
     }
@@ -432,6 +455,10 @@ pub enum Ty {
     U64List,
     StringList,
     Enum(String),
+    /// A documented response struct, referenced by name.
+    Model(String),
+    /// An array of documented response structs.
+    ModelList(String),
 }
 
 impl Ty {
@@ -450,6 +477,28 @@ impl Ty {
         }
     }
 
+    /// Parse a type written in a response-struct bullet, which may name
+    /// another documented struct.
+    pub fn parse_field(raw: &str) -> Result<Self, String> {
+        let raw = raw.trim();
+        match raw {
+            "number" => Ok(Ty::U64),
+            "string" => Ok(Ty::String),
+            "boolean" => Ok(Ty::Bool),
+            "object" | "json" => Ok(Ty::Json),
+            "number[]" => Ok(Ty::U64List),
+            "string[]" => Ok(Ty::StringList),
+            other => match other.strip_suffix("[]") {
+                Some(name) if is_struct_name(name) => Ok(Ty::ModelList(name.to_owned())),
+                Some(name) => Err(format!("unsupported struct field type {name:?}")),
+                None if is_struct_name(other) => Ok(Ty::Model(other.to_owned())),
+                None => {
+                    Ty::parse(other).map_err(|_| format!("unsupported struct field type {other:?}"))
+                }
+            },
+        }
+    }
+
     pub fn rust_type(&self) -> String {
         match self {
             Ty::U64 => "u64".into(),
@@ -459,6 +508,16 @@ impl Ty {
             Ty::U64List => "Vec<u64>".into(),
             Ty::StringList => "Vec<String>".into(),
             Ty::Enum(name) => name.clone(),
+            Ty::Model(name) => name.clone(),
+            Ty::ModelList(name) => format!("Vec<{name}>"),
+        }
+    }
+
+    /// Name of the referenced struct, if any.
+    pub fn model_name(&self) -> Option<&str> {
+        match self {
+            Ty::Model(name) | Ty::ModelList(name) => Some(name),
+            _ => None,
         }
     }
 
@@ -597,8 +656,21 @@ impl Spec {
                     api.id
                 ));
             }
-            if api.platforms.is_empty() {
-                return Err(format!("{}: platforms must not be empty", api.id));
+            if let Some(response) = &api.response
+                && response.payload == Payload::Top
+            {
+                if response.model.is_none() {
+                    return Err(format!(
+                        "{}: payload = \"top\" requires a response model",
+                        api.id
+                    ));
+                }
+                if response.list {
+                    return Err(format!(
+                        "{}: payload = \"top\" cannot describe a list payload",
+                        api.id
+                    ));
+                }
             }
             for platform in &api.platforms {
                 if !["pc", "android", "web", "osx"].contains(&platform.as_str()) {
@@ -659,20 +731,103 @@ impl Spec {
                 }
             }
         }
+        let mut model_names = std::collections::BTreeSet::new();
+        for model in &self.model {
+            if !model_names.insert(model.name.as_str()) {
+                return Err(format!("duplicate model name: {}", model.name));
+            }
+        }
         for model in &self.model {
             for field in &model.fields {
-                if let Ty::Enum(name) = &field.ty
-                    && !self.enums.contains_key(name)
-                {
-                    return Err(format!(
-                        "model {}: field {} references unknown enum {name}",
-                        model.name, field.name
-                    ));
+                match &field.ty {
+                    Ty::Enum(name) if !self.enums.contains_key(name) => {
+                        return Err(format!(
+                            "model {}: field {} references unknown enum {name}",
+                            model.name, field.name
+                        ));
+                    }
+                    Ty::Model(name) | Ty::ModelList(name)
+                        if !model_names.contains(name.as_str()) =>
+                    {
+                        return Err(format!(
+                            "model {}: field {} references unknown struct {name}",
+                            model.name, field.name
+                        ));
+                    }
+                    _ => {}
                 }
             }
         }
+        for api in &self.api {
+            if let Some(model) = api.response.as_ref().and_then(|r| r.model.as_deref())
+                && !model_names.contains(model)
+            {
+                return Err(format!(
+                    "{}: response references unknown struct {model}",
+                    api.id
+                ));
+            }
+        }
+        for api in &self.api {
+            if model_names.contains(api.type_name().as_str()) {
+                return Err(format!(
+                    "{}: response struct {} collides with the generated builder type; \
+                     rename the struct page",
+                    api.id,
+                    api.type_name()
+                ));
+            }
+        }
+        self.validate_acyclic()?;
         Ok(())
     }
+
+    /// Reject struct cycles: the generated Rust type would be infinite-sized
+    /// and the JSON shape it describes cannot terminate.
+    fn validate_acyclic(&self) -> Result<(), String> {
+        let models: BTreeMap<&str, &Model> = self
+            .model
+            .iter()
+            .map(|model| (model.name.as_str(), model))
+            .collect();
+        let mut state: BTreeMap<&str, u8> = BTreeMap::new();
+        for model in &self.model {
+            Self::visit(model, &models, &mut state)?;
+        }
+        Ok(())
+    }
+
+    fn visit<'a>(
+        model: &'a Model,
+        models: &BTreeMap<&'a str, &'a Model>,
+        state: &mut BTreeMap<&'a str, u8>,
+    ) -> Result<(), String> {
+        match state.get(model.name.as_str()) {
+            Some(2) => return Ok(()),
+            Some(_) => {
+                return Err(format!(
+                    "model {} has a cyclic struct reference; response models must form a DAG",
+                    model.name
+                ));
+            }
+            None => {}
+        }
+        state.insert(model.name.as_str(), 1);
+        for field in &model.fields {
+            if let Some(name) = field.ty.model_name()
+                && let Some(target) = models.get(name)
+            {
+                Self::visit(target, models, state)?;
+            }
+        }
+        state.insert(model.name.as_str(), 2);
+        Ok(())
+    }
+}
+
+fn is_struct_name(raw: &str) -> bool {
+    let mut chars = raw.chars();
+    chars.next().is_some_and(|c| c.is_ascii_uppercase()) && chars.all(|c| c.is_ascii_alphanumeric())
 }
 
 pub fn to_snake(input: &str) -> String {
@@ -1093,5 +1248,163 @@ wire = "type"
         assert!(Encoding::parse(Some("json_array"), &Ty::Bool).is_err());
         assert!(Encoding::parse(Some("csv"), &Ty::String).is_err());
         assert!(Encoding::parse(Some("scalar"), &Ty::U64List).is_err());
+    }
+
+    #[test]
+    fn struct_fields_accept_named_structs_and_struct_arrays() {
+        assert_eq!(
+            Ty::parse_field("Song[]").unwrap(),
+            Ty::ModelList("Song".into())
+        );
+        assert_eq!(Ty::parse_field("Album").unwrap(), Ty::Model("Album".into()));
+        assert_eq!(Ty::parse_field("number[]").unwrap(), Ty::U64List);
+        assert_eq!(Ty::parse_field("object").unwrap(), Ty::Json);
+        assert_eq!(
+            Ty::parse_field("enum:Level").unwrap(),
+            Ty::Enum("Level".into())
+        );
+        for invalid in ["song", "song[]", "Song[", "Song{}"] {
+            assert!(Ty::parse_field(invalid).is_err(), "{invalid}");
+        }
+        assert_eq!(Ty::ModelList("Song".into()).rust_type(), "Vec<Song>");
+    }
+
+    fn field(name: &str, ty: Ty) -> ModelField {
+        ModelField {
+            name: name.into(),
+            wire: None,
+            ty,
+            optional: false,
+            doc: None,
+        }
+    }
+
+    fn response_api(id: &str, model: &str, list: bool, payload: Payload) -> Api {
+        let mut api: Api = toml::from_str(&format!(
+            r#"
+id = "{id}"
+path = "/api/example"
+envelope = "weapi"
+platforms = ["pc"]
+"#
+        ))
+        .unwrap();
+        api.response = Some(Response {
+            model: Some(model.into()),
+            list,
+            payload,
+        });
+        api
+    }
+
+    fn empty_spec(api: Vec<Api>, model: Vec<Model>) -> Spec {
+        Spec {
+            enums: BTreeMap::new(),
+            model,
+            api,
+        }
+    }
+
+    #[test]
+    fn empty_platforms_mean_unknown() {
+        let api: Api = toml::from_str(
+            r#"
+id = "song.example"
+path = "/api/example"
+envelope = "weapi"
+"#,
+        )
+        .unwrap();
+        assert!(api.platforms.is_empty());
+        empty_spec(vec![api], vec![]).validate().unwrap();
+    }
+
+    #[test]
+    fn response_structs_must_exist_and_stay_acyclic() {
+        let song = Model {
+            name: "Song".into(),
+            doc: None,
+            fields: vec![field("album", Ty::Model("Album".into()))],
+        };
+        let album = Model {
+            name: "Album".into(),
+            doc: None,
+            fields: vec![field("song", Ty::Model("Song".into()))],
+        };
+        let spec = empty_spec(
+            vec![response_api("song.example", "Song", false, Payload::Data)],
+            vec![song, album],
+        );
+        assert!(spec.validate().unwrap_err().contains("cyclic"));
+
+        let spec = empty_spec(
+            vec![response_api("song.example", "Song", false, Payload::Data)],
+            vec![Model {
+                name: "Song".into(),
+                doc: None,
+                fields: vec![field("album", Ty::Model("Album".into()))],
+            }],
+        );
+        assert_eq!(
+            spec.validate().unwrap_err(),
+            "model Song: field album references unknown struct Album"
+        );
+
+        let spec = empty_spec(
+            vec![response_api("song.example", "Song", false, Payload::Data)],
+            vec![],
+        );
+        assert_eq!(
+            spec.validate().unwrap_err(),
+            "song.example: response references unknown struct Song"
+        );
+    }
+
+    #[test]
+    fn response_struct_names_must_not_shadow_builders() {
+        let spec = empty_spec(
+            vec![response_api(
+                "song.detail",
+                "SongDetail",
+                false,
+                Payload::Data,
+            )],
+            vec![Model {
+                name: "SongDetail".into(),
+                doc: None,
+                fields: vec![],
+            }],
+        );
+        let error = spec.validate().unwrap_err();
+        assert!(
+            error.contains("collides with the generated builder type"),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn top_level_payloads_require_a_non_list_model() {
+        for (model, list, payload) in [
+            (None, false, Payload::Top),
+            (Some("Song"), true, Payload::Top),
+        ] {
+            let mut api = response_api("song.example", model.unwrap_or("Song"), list, payload);
+            if model.is_none() {
+                api.response = Some(Response {
+                    model: None,
+                    list: false,
+                    payload: Payload::Top,
+                });
+            }
+            let spec = empty_spec(
+                vec![api],
+                vec![Model {
+                    name: "Song".into(),
+                    doc: None,
+                    fields: vec![],
+                }],
+            );
+            assert!(spec.validate().is_err());
+        }
     }
 }

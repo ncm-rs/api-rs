@@ -74,6 +74,8 @@ struct ResponseMeta {
     model: Option<String>,
     #[serde(default)]
     list: bool,
+    #[serde(default)]
+    payload: crate::ir::Payload,
 }
 
 struct Bullet {
@@ -228,6 +230,7 @@ fn parse_section(path: &Path, category: &str, id: &str, lines: &[&str]) -> Resul
         Some(response) => Some(Response {
             model: response.model,
             list: response.list,
+            payload: response.payload,
         }),
         None => returns,
     };
@@ -492,6 +495,7 @@ fn parse_returns(rest: &str) -> Result<Option<Response>, String> {
     Ok(Some(Response {
         model: Some(model.to_owned()),
         list,
+        payload: crate::ir::Payload::default(),
     }))
 }
 
@@ -719,9 +723,9 @@ fn load_structs(dir: &Path) -> Result<Vec<Model>, String> {
             let over = meta.fields.get(&bullet.name);
             let ty = match over.and_then(|over| over.ty.clone()) {
                 Some(ty) => {
-                    Ty::parse(&ty).map_err(|error| format!("{}: {error}", path.display()))?
+                    Ty::parse_field(&ty).map_err(|error| format!("{}: {error}", path.display()))?
                 }
-                None => Ty::parse(&map_type(&bullet.ty)?)
+                None => Ty::parse_field(&bullet.ty)
                     .map_err(|error| format!("{}: {error}", path.display()))?,
             };
             let optional = over

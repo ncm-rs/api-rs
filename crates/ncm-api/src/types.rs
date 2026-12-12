@@ -193,6 +193,149 @@ impl SearchType {
         }
     }
 }
+/// 歌曲详情里的专辑引用。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct Album {
+    /// 专辑 id
+    pub id: u64,
+    /// 专辑名
+    pub name: Option<String>,
+    /// 封面资源 id
+    pub pic: Option<u64>,
+    /// 封面地址
+    #[serde(rename = "picUrl")]
+    pub pic_url: Option<String>,
+    /// 封面资源的字符串形式
+    pub pic_str: Option<String>,
+    /// 专辑别名
+    pub tns: Option<Vec<String>>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 歌曲详情里的歌手引用。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct Artist {
+    /// 歌手 id
+    pub id: u64,
+    /// 歌手名
+    pub name: Option<String>,
+    /// 歌手别名
+    pub alias: Option<Vec<String>>,
+    /// 歌手译名
+    pub tns: Option<Vec<String>>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 某一码率的收费信息。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct ChargeInfo {
+    /// 码率
+    pub rate: Option<u64>,
+    /// 收费类型
+    #[serde(rename = "chargeType")]
+    pub charge_type: Option<u64>,
+    /// 付费地址
+    #[serde(rename = "chargeUrl")]
+    pub charge_url: Option<String>,
+    /// 付费提示
+    #[serde(rename = "chargeMessage")]
+    pub charge_message: Option<String>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 试听权限。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct FreeTrialPrivilege {
+    /// 资源是否可消耗
+    #[serde(rename = "resConsumable")]
+    pub res_consumable: Option<bool>,
+    /// 用户是否可消耗
+    #[serde(rename = "userConsumable")]
+    pub user_consumable: Option<bool>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 歌曲的播放权限，与 `Song` 一一对应。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct Privilege {
+    /// 歌曲 id
+    pub id: u64,
+    /// 收费类型
+    pub fee: Option<u64>,
+    /// 可用的最高码率
+    pub maxbr: Option<u64>,
+    /// 播放可用的最高码率
+    #[serde(rename = "playMaxbr")]
+    pub play_max_br: Option<u64>,
+    /// 下载可用的最高码率
+    #[serde(rename = "downloadMaxbr")]
+    pub download_max_br: Option<u64>,
+    /// 免费试听码率
+    pub fl: Option<u64>,
+    /// 权限状态
+    pub st: Option<u64>,
+    /// 播放码率
+    pub pl: Option<u64>,
+    /// 下载码率
+    pub dl: Option<u64>,
+    /// 权限来源
+    pub sp: Option<u64>,
+    /// 版权类型
+    pub cp: Option<u64>,
+    /// 子权限
+    pub subp: Option<u64>,
+    /// 权限位掩码
+    pub flag: Option<u64>,
+    /// 已付费状态
+    pub payed: Option<u64>,
+    /// 是否为试听片段
+    pub cs: Option<bool>,
+    /// 可用的最高音质
+    #[serde(rename = "maxBrLevel")]
+    pub max_br_level: Option<String>,
+    /// 播放音质
+    #[serde(rename = "plLevel")]
+    pub pl_level: Option<String>,
+    /// 下载音质
+    #[serde(rename = "dlLevel")]
+    pub dl_level: Option<String>,
+    /// 试听音质
+    #[serde(rename = "flLevel")]
+    pub fl_level: Option<String>,
+    /// 各码率的收费信息
+    #[serde(rename = "chargeInfoList")]
+    pub charge_info_list: Option<Vec<ChargeInfo>>,
+    /// 试听权限
+    #[serde(rename = "freeTrialPrivilege")]
+    pub free_trial_privilege: Option<FreeTrialPrivilege>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/** 歌曲详情的响应载荷，`songs` 与 `privileges` 同处顶层。
+命名避开同名的 `song.detail` builder，避免生成后与 `SongDetail` 类型冲突。*/
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct SongDetailData {
+    /// 歌曲详情，顺序与请求的 id 顺序一致
+    pub songs: Vec<Song>,
+    /// 与 `songs` 一一对应的播放权限
+    pub privileges: Vec<Privilege>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 歌曲某一音质档位的文件信息。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct SongQuality {
+    /// 码率
+    pub br: Option<u64>,
+    /// 文件 id，`0` 表示没有独立文件
+    pub fid: Option<u64>,
+    /// 文件大小，单位字节
+    pub size: Option<u64>,
+    /// 采样率
+    pub sr: Option<u64>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
 /// 播放地址条目。
 #[derive(Debug, Clone, serde::Deserialize)]
 pub struct SongUrlItem {
@@ -214,6 +357,53 @@ pub struct SongUrlItem {
     /// 非 `null` 表示只给了试听片段
     #[serde(rename = "freeTrialInfo")]
     pub free_trial_info: Option<serde_json::Value>,
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
+}
+/// 歌曲详情条目。只列出调用方常用的字段，其余字段保留在 `extra` 中。
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct Song {
+    /// 歌曲 id
+    pub id: u64,
+    /// 歌曲名
+    pub name: Option<String>,
+    /// 主标题，部分歌曲会拆分标题与副标题
+    #[serde(rename = "mainTitle")]
+    pub main_title: Option<String>,
+    /// 副标题
+    #[serde(rename = "additionalTitle")]
+    pub additional_title: Option<String>,
+    /// 歌手，可能有多位
+    pub ar: Option<Vec<Artist>>,
+    /// 所属专辑
+    pub al: Option<Album>,
+    /// 歌曲别名
+    pub alia: Option<Vec<String>>,
+    /// 时长，单位毫秒
+    pub dt: Option<u64>,
+    /// 收费类型
+    pub fee: Option<u64>,
+    /// MV id，`0` 表示没有 MV
+    pub mv: Option<u64>,
+    /// 碟号
+    pub cd: Option<String>,
+    /// 曲目号
+    pub no: Option<u64>,
+    /// 发布时间，Unix 毫秒
+    #[serde(rename = "publishTime")]
+    pub publish_time: Option<u64>,
+    /// 歌曲标识
+    pub mark: Option<u64>,
+    /// 高音质文件
+    pub h: Option<SongQuality>,
+    /// 中音质文件
+    pub m: Option<SongQuality>,
+    /// 低音质文件
+    pub l: Option<SongQuality>,
+    /// 无损文件，未提供时为 `null`
+    pub sq: Option<SongQuality>,
+    /// 高解析度文件，未提供时为 `null`
+    pub hr: Option<SongQuality>,
     #[serde(flatten)]
     pub extra: serde_json::Map<String, serde_json::Value>,
 }

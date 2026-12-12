@@ -21,7 +21,7 @@ const authLabel =
     </h2>
     <div class="badges">
       <span class="badge badge-envelope">{api.envelope}</span>
-      {api.platforms.map((platform: string) => <span class="badge">{platform}</span>)}
+      {api.platforms.map((platform: string) => <span class="badge" title="使用该接口的官方客户端">{platform}</span>)}
       <span class="badge">{authLabel}</span>
       {!api.idempotent && <span class="badge badge-warn">非幂等</span>}
       {api.anti_cheat && <span class="badge">anti-cheat {api.anti_cheat}</span>}

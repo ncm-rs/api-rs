@@ -47,7 +47,13 @@ const toc = spec.structs.map((item: any) => ({
                     <span class="wire">wire {field.wire}</span>
                   )}
                 </td>
-                <td>{field.ty}</td>
+                <td>
+                  {field.type_href ? (
+                    <a href={field.type_href}>{field.ty}</a>
+                  ) : (
+                    field.ty
+                  )}
+                </td>
                 <td>{field.optional ? '可选' : '必填'}</td>
                 <td set:html={field.doc_html} />
               </tr>

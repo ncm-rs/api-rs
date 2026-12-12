@@ -136,6 +136,7 @@ struct FieldData {
     name: String,
     wire: Option<String>,
     ty: String,
+    type_href: Option<String>,
     optional: bool,
     doc_html: String,
 }
@@ -341,16 +342,20 @@ fn build_spec(root: &Path, config: &Config, spec: &Spec, base: &str) -> Result<S
             fields: model
                 .fields
                 .iter()
-                .map(|field| FieldData {
-                    name: field.name.clone(),
-                    wire: field.wire.clone(),
-                    ty: ty_label(&field.ty),
-                    optional: field.optional,
-                    doc_html: field
-                        .doc
-                        .as_deref()
-                        .map(markdown::inline_html)
-                        .unwrap_or_default(),
+                .map(|field| {
+                    let (ty, type_href) = field_type_view(&field.ty, base);
+                    FieldData {
+                        name: field.name.clone(),
+                        wire: field.wire.clone(),
+                        ty,
+                        type_href,
+                        optional: field.optional,
+                        doc_html: field
+                            .doc
+                            .as_deref()
+                            .map(markdown::inline_html)
+                            .unwrap_or_default(),
+                    }
                 })
                 .collect(),
         })
@@ -496,14 +501,42 @@ fn type_view(raw: &str, base: &str) -> (String, Option<String>) {
     }
 }
 
-fn ty_label(ty: &Ty) -> String {
+/// Render a struct field type and, for documented types, the page it links to.
+fn field_type_view(ty: &Ty, base: &str) -> (String, Option<String>) {
     match ty {
-        Ty::U64 => "number".into(),
-        Ty::String => "string".into(),
-        Ty::Bool => "boolean".into(),
-        Ty::Json => "json".into(),
-        Ty::U64List => "number[]".into(),
-        Ty::StringList => "string[]".into(),
-        Ty::Enum(name) => name.clone(),
+        Ty::U64 => ("number".into(), None),
+        Ty::String => ("string".into(), None),
+        Ty::Bool => ("boolean".into(), None),
+        Ty::Json => ("json".into(), None),
+        Ty::U64List => ("number[]".into(), None),
+        Ty::StringList => ("string[]".into(), None),
+        Ty::Enum(name) => (name.clone(), Some(format!("{base}api/enums/#{name}"))),
+        Ty::Model(name) => (name.clone(), Some(format!("{base}api/structs/#{name}"))),
+        Ty::ModelList(name) => (
+            format!("{name}[]"),
+            Some(format!("{base}api/structs/#{name}")),
+        ),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn struct_fields_link_documented_types() {
+        assert_eq!(
+            field_type_view(&Ty::Model("Album".into()), "/"),
+            ("Album".into(), Some("/api/structs/#Album".into()))
+        );
+        assert_eq!(
+            field_type_view(&Ty::ModelList("Song".into()), "/docs/"),
+            ("Song[]".into(), Some("/docs/api/structs/#Song".into()))
+        );
+        assert_eq!(
+            field_type_view(&Ty::Enum("Level".into()), "/"),
+            ("Level".into(), Some("/api/enums/#Level".into()))
+        );
+        assert_eq!(field_type_view(&Ty::U64, "/"), ("number".into(), None));
     }
 }

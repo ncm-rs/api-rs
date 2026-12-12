@@ -110,7 +110,7 @@ jobs:
           cargo check "${args[@]}" -p ncm-flows --lib
           cargo test "${args[@]}" -p ncm-flows
           graph=$(cargo tree --color never "${args[@]}" -p ncm-flows -p ncm-api --edges normal,dev --prefix none --format '{p}|{f}')
-          grep -E '^ncm-api v[^|]+\|api-playback,api-register,api-song$' <<< "$graph"
+          grep -E '^ncm-api v[^|]+\|api-login,api-playback,api-register,api-song$' <<< "$graph"
           if grep -E '^(reqwest|ncm-transport-reqwest) v' <<< "$graph"; then
             exit 1
           fi

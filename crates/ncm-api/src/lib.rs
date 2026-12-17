@@ -2,7 +2,7 @@
 
 #![allow(clippy::all)]
 use ncm_core::ClientHandle;
-pub use ncm_core::{Platform, Profile};
+pub use ncm_core::{BoxFuture, CheckTokenPolicy, CheckTokenStore, Platform, Profile};
 use std::ops::Deref;
 mod types;
 pub use types::*;
@@ -10,6 +10,7 @@ pub mod generated;
 /// Import this to get the shared traits and response types in scope.
 pub mod prelude {
     pub use ncm_core::{ApiResponse, Envelope, EnvelopeId, Error, RequestBuilder};
+    pub use ncm_core::{CheckTokenPolicy, CheckTokenStore};
 }
 /// Facade over [`ncm_core::Client`] exposing every generated endpoint.
 pub struct Client {
@@ -178,7 +179,7 @@ impl Client {
     pub fn cloud_match(&self) -> generated::cloud_match::CloudMatch {
         generated::cloud_match::CloudMatch::new(self.handle())
     }
-    /** 发送评论需要登录态和易盾 v3 token。`code = 200` 表示发送成功。响应只含 `{"code":200}` 时，Rust 的 `into_optional_result()` 返回 `Ok(None)`，FFI 返回 JSON 文本 `null`。
+    /** 发送评论需要登录态和易盾 Android token（`r=5`）。`code = 200` 表示发送成功。响应只含 `{"code":200}` 时，Rust 的 `into_optional_result()` 返回 `Ok(None)`，FFI 返回 JSON 文本 `null`。
     有业务数据时，优先返回 `data`，其次返回 `result`。两者都省略时，顶层业务字段作为一个对象返回。业务码为 `301` 时需要重新登录。*/
     #[cfg(feature = "api-comment")]
     pub fn comment_add(&self) -> generated::comment_add::CommentAdd {

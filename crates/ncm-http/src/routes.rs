@@ -1426,7 +1426,7 @@ pub static ROUTES: &[HttpRoute] = &[
         cookie_rules: &[],
         host: "envelope",
         decode: "json",
-        anti_cheat: "v3",
+        anti_cheat: "android",
         idempotent: false,
         sort_by_requested_ids: None,
         fixed_params: &[
@@ -6731,11 +6731,11 @@ pub static ROUTES: &[HttpRoute] = &[
         params: &[
             HttpParam {
                 name: "ids",
-                wire: "id",
+                wire: "ids",
                 ty: "u64_list",
                 enum_values: &[],
                 wire_type: "string",
-                encoding: "csv",
+                encoding: "json_array",
                 object_key: None,
                 required: true,
                 default: None,

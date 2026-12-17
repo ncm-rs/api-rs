@@ -817,10 +817,10 @@ impl Spec {
                     .map_err(|error| format!("{}: {error}", api.id))?;
             }
             if let Some(version) = &api.anti_cheat
-                && !["none", "v2", "v3"].contains(&version.as_str())
+                && !["none", "web", "android"].contains(&version.as_str())
             {
                 return Err(format!(
-                    "{}: unknown anti_cheat {version:?} (expected none, v2 or v3)",
+                    "{}: unknown anti_cheat {version:?} (expected none, web or android)",
                     api.id
                 ));
             }

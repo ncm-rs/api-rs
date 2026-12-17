@@ -8,9 +8,7 @@ use ncm_core::{
 };
 #[derive(Debug, Clone, Default)]
 pub struct SongUrlParams {
-    /** 音乐 id，可传多个。
-
-    NCM 参数名: `id`*/
+    /// 音乐 id，可传多个。
     pub ids: Vec<u64>,
     /// 码率，默认 `999000`。
     pub br: Option<u64>,
@@ -22,14 +20,8 @@ impl RequestParams for SongUrlParams {
         {
             let value = &self.ids;
             params.insert(
-                "id".to_string(),
-                serde_json::Value::String(
-                    value
-                        .iter()
-                        .map(|v| v.to_string())
-                        .collect::<Vec<_>>()
-                        .join(","),
-                ),
+                "ids".to_string(),
+                serde_json::Value::String(serde_json::to_string(value)?),
             );
         }
         match &self.br {

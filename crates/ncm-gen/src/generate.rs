@@ -319,7 +319,7 @@ fn lib_tokens(apis: &[&Api]) -> Result<TokenStream, String> {
         #![allow(clippy::all)]
         use std::ops::Deref;
         use ncm_core::ClientHandle;
-        pub use ncm_core::{Platform, Profile};
+        pub use ncm_core::{BoxFuture, CheckTokenPolicy, CheckTokenStore, Platform, Profile};
 
         mod types;
         pub use types::*;
@@ -329,6 +329,7 @@ fn lib_tokens(apis: &[&Api]) -> Result<TokenStream, String> {
         /// Import this to get the shared traits and response types in scope.
         pub mod prelude {
             pub use ncm_core::{ApiResponse, Envelope, EnvelopeId, Error, RequestBuilder};
+            pub use ncm_core::{CheckTokenPolicy, CheckTokenStore};
         }
 
         /// Facade over [`ncm_core::Client`] exposing every generated endpoint.
@@ -473,8 +474,8 @@ fn api_tokens(api: &Api) -> Result<TokenStream, String> {
     });
     let anti_cheat: syn::Expr = match api.anti_cheat.as_deref() {
         None | Some("none") => syn::parse_str("AntiCheat::None").unwrap(),
-        Some("v2") => syn::parse_str("AntiCheat::V2").unwrap(),
-        Some("v3") => syn::parse_str("AntiCheat::V3").unwrap(),
+        Some("web") => syn::parse_str("AntiCheat::Web").unwrap(),
+        Some("android") => syn::parse_str("AntiCheat::Android").unwrap(),
         Some(other) => return Err(format!("{}: unknown anti_cheat {other:?}", api.id)),
     };
 
@@ -1172,7 +1173,7 @@ fn ffi_model_tokens(model: &Model, spec: &Spec) -> Result<TokenStream, String> {
 }
 
 fn ffi_needs_args(api: &Api) -> bool {
-    !api.param.is_empty() || matches!(api.anti_cheat.as_deref(), Some("v2" | "v3"))
+    !api.param.is_empty() || matches!(api.anti_cheat.as_deref(), Some("web" | "android"))
 }
 
 fn ffi_args_tokens(api: &Api) -> Result<TokenStream, String> {
@@ -1193,7 +1194,7 @@ fn ffi_args_tokens(api: &Api) -> Result<TokenStream, String> {
         })
         .collect::<Result<Vec<_>, String>>()?;
 
-    let anti_cheat = if matches!(api.anti_cheat.as_deref(), Some("v2" | "v3")) {
+    let anti_cheat = if matches!(api.anti_cheat.as_deref(), Some("web" | "android")) {
         quote! {
             /// 易盾 token; supplied by the host.
             pub anti_cheat_token: Option<String>,
@@ -1262,7 +1263,7 @@ fn ffi_builder_statements(api: &Api) -> Result<Vec<TokenStream>, String> {
         }
     }
 
-    let anti_cheat = if matches!(api.anti_cheat.as_deref(), Some("v2" | "v3")) {
+    let anti_cheat = if matches!(api.anti_cheat.as_deref(), Some("web" | "android")) {
         quote! {
             if let Some(token) = args.anti_cheat_token {
                 builder = builder.header_str("X-antiCheatToken", &token);
@@ -1729,6 +1730,23 @@ fn openapi(spec: &Spec) -> Result<String, String> {
                 required.push(Value::String(param.name.clone()));
             }
         }
+        parameters.push(json!({
+            "name": "anticheat",
+            "in": "query",
+            "required": false,
+            "description": "Override check-token source: none, web, android, random, or fixed. Omit to use auto.",
+            "schema": {
+                "type": "string",
+                "enum": ["none", "web", "android", "random", "fixed"],
+            },
+        }));
+        parameters.push(json!({
+            "name": "checkToken",
+            "in": "query",
+            "required": false,
+            "description": "Fixed check token; consumed only when anticheat=fixed.",
+            "schema": { "type": "string" },
+        }));
 
         let body_required = !required.is_empty();
         let body_schema = json!({
@@ -1907,6 +1925,59 @@ fn openapi(spec: &Spec) -> Result<String, String> {
         }
         let path_item = paths.entry(route).or_insert_with(|| json!({}));
         path_item[method.to_ascii_lowercase()] = operation;
+    }
+
+    for (route, r_value, field) in [
+        ("/checktoken/web", 1, "d"),
+        ("/checktoken/android", 5, "dt"),
+    ] {
+        let mut token_properties = serde_json::Map::new();
+        token_properties.insert("code".into(), json!({ "type": "integer" }));
+        token_properties.insert("r".into(), json!({ "type": "integer", "enum": [r_value] }));
+        token_properties.insert(field.to_owned(), json!({ "type": "string" }));
+        token_properties.insert("checkToken".into(), json!({ "type": "string" }));
+        let operation = json!({
+            "tags": ["HTTP"],
+            "summary": format!("Register a {field} value for check tokens"),
+            "operationId": format!("checktoken_{field}"),
+            "parameters": [{
+                "name": "refresh",
+                "in": "query",
+                "required": false,
+                "description": "Force a new registration and replace the cached value.",
+                "schema": { "type": "boolean" },
+            }],
+            "responses": {
+                "200": {
+                    "description": "Newly generated check token",
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": Value::Object(token_properties),
+                                "required": ["code", "r", field, "checkToken"],
+                            }
+                        }
+                    }
+                },
+                "502": {
+                    "description": "Registration failed",
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "code": { "type": "integer" },
+                                    "msg": { "type": "string" },
+                                },
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        let path_item = paths.entry(route.to_owned()).or_insert_with(|| json!({}));
+        path_item["get"] = operation;
     }
 
     let mut schemas = serde_json::Map::new();
@@ -2199,6 +2270,30 @@ default_on_falsy = true
         assert_eq!(
             responses["502"]["content"]["application/json"]["examples"]["default"]["value"],
             json!({"code": 502, "msg": "upstream returned no JSON"})
+        );
+    }
+
+    #[test]
+    fn openapi_documents_http_token_controls() {
+        let document = openapi_document();
+        assert!(document["paths"]["/checktoken/web"]["get"].is_object());
+        assert!(document["paths"]["/checktoken/android"]["get"].is_object());
+        let parameters = document["paths"]["/comment/add"]["post"]["parameters"]
+            .as_array()
+            .unwrap();
+        assert!(
+            parameters
+                .iter()
+                .any(|parameter| parameter["name"] == "anticheat")
+        );
+        assert!(
+            parameters
+                .iter()
+                .any(|parameter| parameter["name"] == "checkToken")
+        );
+        assert_eq!(
+            parameter(&document, "/checktoken/web", "get", "refresh")["schema"]["type"],
+            "boolean"
         );
     }
 

@@ -794,7 +794,7 @@ async fn recent_songs_limit_matches_upstream() {
 async fn song_url_id_encoding_bitrate_and_request_order() {
     for name in ["song_url", "song_url.explicit"] {
         let case = &FIXTURES.cases[name];
-        let expected = case.params_with(json!({"ids": "[\"9\",\"4\"]"}), json!({"id": "9,4"}));
+        let expected = case.params_with(json!({"ids": "[\"9\",\"4\"]"}), json!({"ids": "[9,4]"}));
         let (client, mut session) = replay(case, &expected);
         let mut builder = client.song_url().ids(case.ids());
         if let Some(br) = case.query.get("br") {
@@ -1091,7 +1091,9 @@ async fn comment_add_resource_identifiers_and_code_only_success() {
     .enumerate()
     {
         let case = &FIXTURES.cases[name];
-        let (client, mut session) = replay(case, case.params());
+        let mut wire = case.params().clone();
+        wire.insert("checkToken".into(), json!("fixture"));
+        let (client, mut session) = replay(case, &wire);
         let builder = client
             .comment_add()
             .resource_id(case.text("id").to_owned())

@@ -370,7 +370,8 @@ function capture(path, params, options) {
     params,
     // util/request.js resolves an empty crypto option using APP_CONF.encrypt.
     envelope: options.crypto || (config.APP_CONF.encrypt ? 'eapi' : 'api'),
-    antiCheat: options.checkToken || 'none',
+    // api-enhanced still records the old labels; this project only speaks web/android.
+    antiCheat: options.checkToken === 'v3' ? 'android' : options.checkToken === 'v2' ? 'web' : (options.checkToken || 'none'),
     cookie: options.cookie ?? null,
     ...(options.domain && { domain: options.domain }),
   }

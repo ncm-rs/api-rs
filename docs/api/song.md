@@ -183,8 +183,8 @@ auth = "anonymous"
 http.method = "GET"
 
 [params.ids]
-wire = "id"
-encoding = "csv"
+wire = "ids"
+encoding = "json_array"
 
 [params.br]
 wire_type = "integer"

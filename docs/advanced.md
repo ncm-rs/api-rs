@@ -43,13 +43,77 @@ async fn report_listen(
 
 经典兼容入口 `playback::scrobble` 依次向 `clientlog.music.163.com` 发送 `startplay` 和 `play`。它沿用结构化会话 cookie 的 `os`，缺省时用 `osx`。上游另支持传入原始 Cookie 字符串，该分支会将已有的 `os` 替换为 `osx`。两个入口均由宿主显式调用。账户的最近播放可用 `client.playback_recent_songs()` 查询，周榜和总榜可用 `client.user_record()` 查询。入榜时间与计数以网易云返回的记录为准。
 
+## CheckToken 策略与 Store
+
+Client 不再固定 token 来源，而是持有一个 `CheckTokenStore`；每次请求通过策略选择 token 行为：
+
+```rust
+use ncm_api::prelude::*;
+use ncm_api::{CheckTokenPolicy, Client};
+
+let core = ncm_core::Client::builder()
+    .check_token_store(store)
+    .build();
+let client = Client::from_core(core);
+
+client
+    .comment_add()
+    .resource_type(0u64)
+    .resource_id("33894312")
+    .content("hello")
+    .anticheat(CheckTokenPolicy::Auto)
+    .execute(&mut session)
+    .await?;
+```
+
+不写 `.anticheat(...)` 时等价于 `Auto`。策略是单次调用属性：
+
+```rust
+pub enum CheckTokenPolicy {
+    Auto,
+    None,
+    Web,
+    Android,
+    Random,
+    Fixed(String),
+}
+```
+
+- `Auto`：按端点 `anti_cheat` metadata 选择；metadata 为 `none` 时不带 token；
+- `None`：明确不带 token；
+- `Web` / `Android`：强制使用对应渠道，即使端点 metadata 不同；
+- `Random`：使用稳定的 64 位 hex 占位串，不调用 store；
+- `Fixed(token)`：直接使用传入 token，不调用 store。
+
+固定 token 也走同一个策略 enum，不再提供单独的 `.check_token(...)` 或 client 级 mode。
+
+`.anticheat(...)` 返回一个包装后的 builder；端点参数 setter 需要在它之前调用，之后仍可使用 `envelope`、`header_str`、`execute` 等 `RequestBuilder` 方法。
+
+`CheckTokenStore` 由调用方实现，负责提供最终 token，例如缓存 d/dt 或按需注册：
+
+```rust
+use ncm_core::{AntiCheat, BoxFuture, CheckTokenStore, Error};
+
+pub trait CheckTokenStore: Send + Sync {
+    fn token<'a>(
+        &'a self,
+        kind: AntiCheat,
+    ) -> BoxFuture<'a, Result<Option<String>, Error>>;
+}
+```
+
+`kind` 只会是 `Web` / `Android`。`Ok(None)` 表示本次不发送 token，`Err` 中止请求。没有 store 且请求确实需要 token 时，请求会返回 `AntiCheatUnavailable`。
+
+Web 策略会去掉请求中的 App 设备类 cookie。Web/Android 的 `d`/`dt` 注册辅助函数仍为 `ncm_flows::mint_web_d()`（需要 `web-checktoken` feature）和 `Client::mint_android_dt()`；是否缓存、何时刷新由 store 实现决定。
+
 ## 自定义 Transport
+
 
 `ncm-core`、`ncm-api` 和 `ncm-flows` 默认通过 `reqwest-transport` feature 使用 reqwest。关闭它后，可以用 `ncm_core::Client::builder().transport(...)` 注入自己的实现。未注入时使用仅支持本地 IP 明文 HTTP 的 `TcpTransport`；`ncm-transport-reqwest` 继续提供 `ReqwestTransport` 的导入入口。
 
 实现要遵守 `Transport` 的契约：收发原始字节，不合并 cookie、不跟随重定向、不自动解压、不重试；返回状态码、响应头和原始正文。内置 transport 的响应正文上限为 64 MiB，eapi 和 xeapi 解密与解压后的正文上限为 128 MiB。
 
-手写 `CallSpec` 结构体字面量时，普通请求填 `host: ncm_core::RequestHost::Envelope`。自定义 `Profile` 可在 `Profile::pc()` 等预置值上修改 `clientlog_host` 和 `clientlog3_host`，也可使用 `with_base_url` 统一指定代理。对 `Platform` 或 `EnvelopeId` 做穷举匹配的调用方需分别处理 `Osx` 和启用 `ncbl` feature 后的 `Ncbl`。
+手写 `CallSpec` 结构体字面量时，普通请求填 `host: ncm_core::RequestHost::Envelope`，没有单次策略时 `check_token_policy` 填 `None`。自定义 `Profile` 可在 `Profile::pc()` 等预置值上修改 `clientlog_host` 和 `clientlog3_host`，也可使用 `with_base_url` 统一指定代理。对 `Platform` 或 `EnvelopeId` 做穷举匹配的调用方需分别处理 `Osx` 和启用 `ncbl` feature 后的 `Ncbl`。
 
 FFI 宿主侧的自定义 transport 见 [FFI 的自定义 Transport](ffi.md#自定义-transport)。
 

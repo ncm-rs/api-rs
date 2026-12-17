@@ -13,8 +13,8 @@ use crate::session::Session;
 use crate::session_store::SessionStore;
 use crate::transport::{DefaultTransport, Transport};
 use crate::types::{
-    AntiCheat, AntiCheatProvider, CallSpec, Clock, DecodeKind, EnvelopeId, OsRngImpl, ParamsMap,
-    Platform, PlatformProfiles, Profile, RequestHost, Rng, SystemClock,
+    AntiCheat, CallSpec, CheckTokenPolicy, CheckTokenStore, Clock, DecodeKind, EnvelopeId,
+    OsRngImpl, ParamsMap, Platform, PlatformProfiles, Profile, RequestHost, Rng, SystemClock,
 };
 use crate::util::encode_form;
 
@@ -24,7 +24,8 @@ pub struct ClientInner {
     pub(crate) transport: Arc<dyn Transport>,
     pub(crate) clock: Arc<dyn Clock>,
     pub(crate) rng: Arc<dyn Rng>,
-    pub(crate) anti_cheat: Option<Arc<dyn AntiCheatProvider>>,
+    pub(crate) check_token_store: Option<Arc<dyn CheckTokenStore>>,
+    pub(crate) random_check_token: String,
 }
 
 /// Cheap, cloneable handle used by generated builders.
@@ -42,7 +43,7 @@ pub struct ClientBuilder {
     transport: Option<Arc<dyn Transport>>,
     clock: Arc<dyn Clock>,
     rng: Arc<dyn Rng>,
-    anti_cheat: Option<Arc<dyn AntiCheatProvider>>,
+    check_token_store: Option<Arc<dyn CheckTokenStore>>,
 }
 
 impl Client {
@@ -55,7 +56,7 @@ impl Client {
             transport: None,
             clock: Arc::new(SystemClock),
             rng: Arc::new(OsRngImpl),
-            anti_cheat: None,
+            check_token_store: None,
         }
     }
 
@@ -117,6 +118,35 @@ impl Client {
         self.handle().ensure_xeapi_store(store).await
     }
 
+    /// Register a fresh Android `dt` at `ac.dun.163.com/v2/m/d`.
+    ///
+    /// Callers usually cache the result for about 20 hours and expose it via a
+    /// [`CheckTokenStore`].
+    pub async fn mint_android_dt(&self) -> Result<String, Error> {
+        let body = crate::check_token::mint_android_body()?;
+        let request = http::Request::post("https://ac.dun.163.com/v2/m/d")
+            .header(
+                http::header::CONTENT_TYPE,
+                "application/x-www-form-urlencoded",
+            )
+            .header(http::header::USER_AGENT, "okhttp/3.12.13")
+            .body(Bytes::from(body))?;
+        let response = self.inner.transport.execute(request).await?;
+        if !response.status().is_success() {
+            return Err(Error::AntiCheat(format!(
+                "android dt registration HTTP {}",
+                response.status()
+            )));
+        }
+        let value: serde_json::Value = serde_json::from_slice(response.body())?;
+        value
+            .get("result")
+            .and_then(|result| result.get("dt"))
+            .and_then(|dt| dt.as_str())
+            .map(str::to_owned)
+            .ok_or_else(|| Error::AntiCheat("android dt registration returned no dt".into()))
+    }
+
     /// Call an endpoint that is not in the generated registry, reusing the full
     /// pipeline (cookies, device id, csrf, xeapi session, error normalisation).
     /// Opt in to NMTID retries with [`RawCall::idempotent`] for repeatable calls.
@@ -132,6 +162,7 @@ impl Client {
             headers: HeaderMap::new(),
             decode: DecodeKind::Json,
             anti_cheat: AntiCheat::None,
+            check_token_policy: None,
             idempotent: false,
             error: None,
         };
@@ -188,10 +219,9 @@ impl ClientBuilder {
         self
     }
 
-    /// Provider for 易盾 tokens. Needed by endpoints whose metadata says
-    /// `anti_cheat = "v2" | "v3"`, unless the caller injects the header itself.
-    pub fn anti_cheat_provider(mut self, provider: impl AntiCheatProvider + 'static) -> Self {
-        self.anti_cheat = Some(Arc::new(provider));
+    /// Supply check tokens for `Auto`, `Web`, and `Android` policies.
+    pub fn check_token_store(mut self, store: impl CheckTokenStore + 'static) -> Self {
+        self.check_token_store = Some(Arc::new(store));
         self
     }
 
@@ -206,7 +236,8 @@ impl ClientBuilder {
                 transport,
                 clock: self.clock,
                 rng: self.rng,
-                anti_cheat: self.anti_cheat,
+                check_token_store: self.check_token_store,
+                random_check_token: crate::check_token::random_check_token(),
             }),
         }
     }
@@ -316,6 +347,55 @@ impl XeapiHandshake {
     }
 }
 
+struct ResolvedCheckToken {
+    token: Option<String>,
+    strip_app_cookies: bool,
+}
+
+async fn resolve_check_token(
+    store: Option<Arc<dyn CheckTokenStore>>,
+    policy: CheckTokenPolicy,
+    required: AntiCheat,
+    random: String,
+    explicit: Option<String>,
+) -> Result<ResolvedCheckToken, Error> {
+    if let Some(token) = explicit {
+        let strip_app_cookies = matches!(&policy, CheckTokenPolicy::Web)
+            || (matches!(&policy, CheckTokenPolicy::Auto) && required == AntiCheat::Web);
+        return Ok(ResolvedCheckToken {
+            token: Some(token),
+            strip_app_cookies,
+        });
+    }
+
+    let (token, strip_app_cookies) = match policy {
+        CheckTokenPolicy::Auto => {
+            if required.is_required() {
+                let kind = required;
+                let store = store.ok_or(Error::AntiCheatUnavailable)?;
+                (store.token(kind).await?, kind == AntiCheat::Web)
+            } else {
+                (None, false)
+            }
+        }
+        CheckTokenPolicy::None => (None, false),
+        CheckTokenPolicy::Web => {
+            let store = store.ok_or(Error::AntiCheatUnavailable)?;
+            (store.token(AntiCheat::Web).await?, true)
+        }
+        CheckTokenPolicy::Android => {
+            let store = store.ok_or(Error::AntiCheatUnavailable)?;
+            (store.token(AntiCheat::Android).await?, false)
+        }
+        CheckTokenPolicy::Random => (Some(random), false),
+        CheckTokenPolicy::Fixed(token) => (Some(token), false),
+    };
+    Ok(ResolvedCheckToken {
+        token,
+        strip_app_cookies,
+    })
+}
+
 impl ClientHandle {
     pub fn now_ms(&self) -> u64 {
         self.0.clock.now_ms()
@@ -385,7 +465,7 @@ impl ClientHandle {
             mut snapshot,
             identity_checked_at,
         } = session.into();
-        let spec = match prepare(&snapshot)? {
+        let mut spec = match prepare(&snapshot)? {
             ControlFlow::Break(value) => {
                 if let SessionTarget::Shared { store, epoch } = target {
                     store.read_current(epoch, &snapshot, |_| ())?;
@@ -395,6 +475,33 @@ impl ClientHandle {
             ControlFlow::Continue(spec) => spec,
         };
         let inner = &self.0;
+        if !spec.headers.contains_key("X-antiCheatToken") {
+            let policy = spec
+                .check_token_policy
+                .as_deref()
+                .cloned()
+                .unwrap_or(CheckTokenPolicy::Auto);
+            let resolved = resolve_check_token(
+                inner.check_token_store.clone(),
+                policy,
+                spec.anti_cheat,
+                inner.random_check_token.clone(),
+                None,
+            )
+            .await?;
+            if let Some(token) = resolved.token.filter(|token| !token.is_empty()) {
+                let value = HeaderValue::from_str(&token)
+                    .map_err(|error| Error::Build(format!("anti-cheat token: {error}")))?;
+                spec.headers.insert("X-antiCheatToken", value);
+            } else {
+                // Mark this call as resolved so dispatch cannot wait on the
+                // store again after the final session check.
+                spec.check_token_policy = Some(Box::new(CheckTokenPolicy::Fixed(String::new())));
+            }
+            if resolved.strip_app_cookies {
+                spec.strip_app_cookies = true;
+            }
+        }
         let profile = inner
             .profiles
             .get(spec.platform.unwrap_or(inner.default_platform));
@@ -438,8 +545,9 @@ impl ClientHandle {
                 clock: &request_time,
                 ..ctx
             };
-            let response = self
-                .dispatch(&spec, &*envelope, &seal_ctx)
+            // Keep the pipeline future off the caller's stack; generated
+            // callers may chain many requests in one future.
+            let response = Box::pin(self.dispatch(&spec, &*envelope, &seal_ctx))
                 .await
                 .map(|response| {
                     let received_at = inner.clock.now_ms();
@@ -496,22 +604,45 @@ impl ClientHandle {
         envelope: &dyn Envelope,
         ctx: &CallContext<'_>,
     ) -> Result<http::Response<Bytes>, Error> {
-        let mut request = envelope.seal(spec, ctx)?;
-        for (name, value) in spec.headers.iter() {
-            request.headers_mut().insert(name.clone(), value.clone());
-        }
+        let mut owned = spec.clone();
 
-        // Tokens are single-use. An explicit header supplies the token for this request.
-        if spec.anti_cheat.is_required() && !request.headers().contains_key("X-antiCheatToken") {
-            let provider = self
-                .0
-                .anti_cheat
-                .as_ref()
-                .ok_or(Error::AntiCheatUnavailable)?;
-            let token = provider.token(spec.anti_cheat)?;
+        // An explicit header wins; otherwise apply this call's token policy.
+        let explicit = owned
+            .headers
+            .get("X-antiCheatToken")
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_owned);
+        let policy = owned
+            .check_token_policy
+            .as_deref()
+            .cloned()
+            .unwrap_or(CheckTokenPolicy::Auto);
+        let resolved = resolve_check_token(
+            self.0.check_token_store.clone(),
+            policy,
+            owned.anti_cheat,
+            self.0.random_check_token.clone(),
+            explicit,
+        )
+        .await?;
+        let token = resolved.token;
+        let strip_app_cookies = resolved.strip_app_cookies;
+
+        if let Some(token) = token.filter(|token| !token.is_empty()) {
             let value = HeaderValue::from_str(&token)
                 .map_err(|e| Error::Build(format!("anti-cheat token: {e}")))?;
-            request.headers_mut().insert("X-antiCheatToken", value);
+            owned
+                .params
+                .insert("checkToken".to_owned(), serde_json::Value::String(token));
+            owned.headers.insert("X-antiCheatToken", value);
+        }
+        if strip_app_cookies {
+            owned.strip_app_cookies = true;
+        }
+
+        let mut request = envelope.seal(&owned, ctx)?;
+        for (name, value) in owned.headers.iter() {
+            request.headers_mut().insert(name.clone(), value.clone());
         }
         Ok(self.0.transport.execute(request).await?)
     }
@@ -888,6 +1019,7 @@ pub struct RawCall {
     headers: HeaderMap,
     decode: DecodeKind,
     anti_cheat: AntiCheat,
+    check_token_policy: Option<CheckTokenPolicy>,
     idempotent: bool,
     error: Option<Error>,
 }
@@ -949,6 +1081,11 @@ impl RawCall {
         self
     }
 
+    pub fn anticheat(mut self, policy: CheckTokenPolicy) -> Self {
+        self.check_token_policy = Some(policy);
+        self
+    }
+
     pub fn idempotent(mut self, idempotent: bool) -> Self {
         self.idempotent = idempotent;
         self
@@ -970,9 +1107,11 @@ impl RawCall {
             host: self.host,
             params: self.params.clone(),
             cookie_overrides: Default::default(),
+            strip_app_cookies: false,
             headers: self.headers.clone(),
             decode: self.decode,
             anti_cheat: self.anti_cheat,
+            check_token_policy: self.check_token_policy.clone().map(Box::new),
             idempotent: self.idempotent,
         }
     }

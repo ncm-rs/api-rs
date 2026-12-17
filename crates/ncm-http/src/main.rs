@@ -8,6 +8,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
 use std::net::SocketAddr;
 use std::sync::{Arc, RwLock};
+use std::time::{Duration, Instant};
 
 use axum::body::Bytes;
 use axum::extract::{OriginalUri, State};
@@ -20,8 +21,8 @@ mod response;
 mod routes;
 
 use ncm_core::{
-    AntiCheat, CallSpec, DecodeKind, EnvelopeId, EnvelopeRef, ParamsMap, Platform, RequestHost,
-    Session, SessionStore,
+    AntiCheat, CallSpec, CheckTokenPolicy, DecodeKind, EnvelopeId, EnvelopeRef, ParamsMap,
+    Platform, RequestHost, Session, SessionStore,
 };
 use routes::{HttpParam, HttpRoute, ROUTES};
 use serde_json::{Value, json};
@@ -31,7 +32,11 @@ struct AppState {
     client: Arc<Client>,
     default_session: Arc<SessionStore>,
     sessions: Arc<RwLock<HashMap<String, Arc<SessionStore>>>>,
+    web_d: Arc<tokio::sync::Mutex<Option<(String, Instant)>>>,
+    android_dt: Arc<tokio::sync::Mutex<Option<(String, Instant)>>>,
 }
+
+const CHECK_TOKEN_TTL: Duration = Duration::from_secs(20 * 3600);
 
 impl AppState {
     fn store_for(&self, identity: Option<&Identity>) -> Arc<SessionStore> {
@@ -131,13 +136,125 @@ fn forward_ip_headers(source: &HeaderMap, target: &mut HeaderMap) {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum RequestTokenMode {
+    None,
+    Web,
+    Android,
+    Random,
+    Fixed,
+}
+
+#[derive(Debug, Default)]
+struct RequestControls {
+    requested: Option<String>,
+    check_token: Option<String>,
+}
+
+fn parse_token_mode(raw: &str) -> Option<RequestTokenMode> {
+    match raw {
+        "none" => Some(RequestTokenMode::None),
+        "web" => Some(RequestTokenMode::Web),
+        "android" => Some(RequestTokenMode::Android),
+        "random" => Some(RequestTokenMode::Random),
+        "fixed" => Some(RequestTokenMode::Fixed),
+        _ => None,
+    }
+}
+
+fn select_mode(route: &HttpRoute, requested: Option<&str>) -> Result<RequestTokenMode, String> {
+    if let Some(raw) = requested {
+        return parse_token_mode(raw).ok_or_else(|| format!("unknown anticheat mode: {raw:?}"));
+    }
+    match route.anti_cheat {
+        "none" => Ok(RequestTokenMode::None),
+        "web" => Ok(RequestTokenMode::Web),
+        "android" => Ok(RequestTokenMode::Android),
+        other => Err(format!("unknown endpoint anticheat mode: {other:?}")),
+    }
+}
+
+fn split_controls(query: Option<&str>) -> (Option<String>, RequestControls) {
+    let mut serializer = form_urlencoded::Serializer::new(String::new());
+    let mut controls = RequestControls::default();
+    if let Some(query) = query {
+        for (name, value) in form_urlencoded::parse(query.as_bytes()) {
+            match name.as_ref() {
+                "anticheat" => controls.requested = Some(value.into_owned()),
+                "checkToken" => controls.check_token = Some(value.into_owned()),
+                _ => {
+                    serializer.append_pair(&name, &value);
+                }
+            }
+        }
+    }
+    let query = serializer.finish();
+    ((!query.is_empty()).then_some(query), controls)
+}
+
+fn query_flag(query: Option<&str>, key: &str) -> bool {
+    query.is_some_and(|query| {
+        form_urlencoded::parse(query.as_bytes())
+            .any(|(name, value)| name == key && matches!(value.as_ref(), "true" | "1"))
+    })
+}
+
+async fn get_web_d(state: &AppState, refresh: bool) -> Result<String, ncm_core::Error> {
+    let mut cache = state.web_d.lock().await;
+    if !refresh
+        && let Some((d, at)) = cache.as_ref()
+        && at.elapsed() < CHECK_TOKEN_TTL
+    {
+        return Ok(d.clone());
+    }
+    let d = ncm_flows::mint_web_d().await?;
+    *cache = Some((d.clone(), Instant::now()));
+    Ok(d)
+}
+
+async fn get_android_dt(state: &AppState, refresh: bool) -> Result<String, ncm_core::Error> {
+    let mut cache = state.android_dt.lock().await;
+    if !refresh
+        && let Some((dt, at)) = cache.as_ref()
+        && at.elapsed() < CHECK_TOKEN_TTL
+    {
+        return Ok(dt.clone());
+    }
+    let dt = state.client.core().mint_android_dt().await?;
+    *cache = Some((dt.clone(), Instant::now()));
+    Ok(dt)
+}
+
+async fn acquire_policy(
+    state: &AppState,
+    mode: RequestTokenMode,
+    controls: &RequestControls,
+) -> Result<CheckTokenPolicy, ncm_core::Error> {
+    match mode {
+        RequestTokenMode::None => Ok(CheckTokenPolicy::None),
+        RequestTokenMode::Fixed => Ok(CheckTokenPolicy::Fixed(
+            controls.check_token.clone().unwrap_or_default(),
+        )),
+        RequestTokenMode::Random => Ok(CheckTokenPolicy::Random),
+        RequestTokenMode::Web => {
+            let d = get_web_d(state, false).await?;
+            Ok(CheckTokenPolicy::Fixed(ncm_core::build_web_token(&d)))
+        }
+        RequestTokenMode::Android => {
+            let dt = get_android_dt(state, false).await?;
+            Ok(CheckTokenPolicy::Fixed(ncm_core::build_android_token(&dt)))
+        }
+    }
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let config = Config::from_args()?;
-    let client = Arc::new(match &config.base_url {
-        Some(base) => Client::with_base_url(base),
-        None => Client::new(),
-    });
+    let mut core = ncm_core::Client::builder();
+    if let Some(base) = &config.base_url {
+        core = core.base_url(base);
+    }
+    let client = Arc::new(Client::from_core(core.build()));
     let session = match &config.session {
         Some(path) => {
             let text = std::fs::read_to_string(path)?;
@@ -149,6 +266,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         client,
         default_session: Arc::new(SessionStore::new(session)),
         sessions: Arc::new(RwLock::new(HashMap::new())),
+        web_d: Arc::new(tokio::sync::Mutex::new(None)),
+        android_dt: Arc::new(tokio::sync::Mutex::new(None)),
     };
 
     let app = Router::new().fallback(any(dispatch)).with_state(state);
@@ -210,6 +329,16 @@ async fn dispatch(
         return axum::response::Html(scalar_reference()).into_response();
     }
 
+    if matches!(uri.path(), "/checktoken/web" | "/checktoken/android") {
+        if !matches!(method, Method::GET | Method::POST) {
+            return json_error(StatusCode::METHOD_NOT_ALLOWED, 405, "method not allowed");
+        }
+        return match uri.path() {
+            "/checktoken/web" => check_token_web(&state, query_flag(uri.query(), "refresh")).await,
+            _ => check_token_android(&state, query_flag(uri.query(), "refresh")).await,
+        };
+    }
+
     let Some(route) = ROUTES.iter().find(|route| route.route == uri.path()) else {
         return json_error(StatusCode::NOT_FOUND, 404, "route not found");
     };
@@ -217,7 +346,8 @@ async fn dispatch(
         return json_error(StatusCode::METHOD_NOT_ALLOWED, 405, "method not allowed");
     }
 
-    let inputs = match collect_inputs(uri.query(), &headers, &body) {
+    let (biz_query, controls) = split_controls(uri.query());
+    let inputs = match collect_inputs(biz_query.as_deref(), &headers, &body) {
         Ok(inputs) => inputs,
         Err(message) => return json_error(StatusCode::BAD_REQUEST, 400, &message),
     };
@@ -234,6 +364,25 @@ async fn dispatch(
         Err(message) => return json_error(StatusCode::INTERNAL_SERVER_ERROR, 500, &message),
     };
     forward_ip_headers(&headers, &mut spec.headers);
+
+    let requested = controls.requested.as_deref();
+    let mode = match select_mode(route, requested) {
+        Ok(mode) => mode,
+        Err(message) => return json_error(StatusCode::BAD_REQUEST, 400, &message),
+    };
+    if mode == RequestTokenMode::Fixed && controls.check_token.is_none() {
+        return json_error(
+            StatusCode::BAD_REQUEST,
+            400,
+            "anticheat=fixed requires checkToken",
+        );
+    }
+    let policy = match acquire_policy(&state, mode, &controls).await {
+        Ok(policy) => policy,
+        Err(error) => return json_error(StatusCode::BAD_GATEWAY, 502, &error.to_string()),
+    };
+    spec.strip_app_cookies = mode == RequestTokenMode::Web;
+    spec.check_token_policy = Some(Box::new(policy));
     let session = state.store_for(Identity::from_headers(&headers).as_ref());
 
     match state.client.handle().send_store(&session, spec).await {
@@ -249,6 +398,26 @@ async fn dispatch(
                 None => json_error(StatusCode::BAD_GATEWAY, 502, "upstream returned no JSON"),
             },
         },
+        Err(error) => json_error(StatusCode::BAD_GATEWAY, 502, &error.to_string()),
+    }
+}
+
+async fn check_token_web(state: &AppState, refresh: bool) -> Response {
+    match get_web_d(state, refresh).await {
+        Ok(d) => {
+            let token = ncm_core::build_web_token(&d);
+            Json(json!({"code": 200, "r": 1, "d": d, "checkToken": token})).into_response()
+        }
+        Err(error) => json_error(StatusCode::BAD_GATEWAY, 502, &error.to_string()),
+    }
+}
+
+async fn check_token_android(state: &AppState, refresh: bool) -> Response {
+    match get_android_dt(state, refresh).await {
+        Ok(dt) => {
+            let token = ncm_core::build_android_token(&dt);
+            Json(json!({"code": 200, "r": 5, "dt": dt, "checkToken": token})).into_response()
+        }
         Err(error) => json_error(StatusCode::BAD_GATEWAY, 502, &error.to_string()),
     }
 }
@@ -653,8 +822,8 @@ fn call_spec(route: &HttpRoute, params: ParamsMap) -> Result<CallSpec, String> {
     };
     let anti_cheat = match route.anti_cheat {
         "none" => AntiCheat::None,
-        "v2" => AntiCheat::V2,
-        "v3" => AntiCheat::V3,
+        "web" => AntiCheat::Web,
+        "android" => AntiCheat::Android,
         other => return Err(format!("unknown anti-cheat {other:?}")),
     };
     let mut headers = HeaderMap::new();
@@ -691,9 +860,11 @@ fn call_spec(route: &HttpRoute, params: ParamsMap) -> Result<CallSpec, String> {
         host,
         params,
         cookie_overrides,
+        strip_app_cookies: false,
         headers,
         decode,
         anti_cheat,
+        check_token_policy: None,
         idempotent: route.idempotent,
     })
 }
@@ -735,7 +906,7 @@ mod tests {
         inputs.insert("ids".into(), Value::String("1,2".into()));
         inputs.insert("br".into(), Value::String("320000".into()));
         let params = build_params(route, &inputs).unwrap();
-        assert_eq!(params["id"], "1,2");
+        assert_eq!(params["ids"], "[1,2]");
         assert_eq!(params["br"], 320000);
     }
 
@@ -778,6 +949,36 @@ mod tests {
         let identity = Identity::from_headers(&headers).unwrap();
         assert_eq!(identity.music_u.as_deref(), Some("direct"));
         assert!(identity.music_a.is_none());
+    }
+
+    #[test]
+    fn splits_check_token_controls_from_business_query() {
+        let (query, controls) =
+            split_controls(Some("ids=1&anticheat=android&checkToken=abc&br=320000"));
+        assert_eq!(query.as_deref(), Some("ids=1&br=320000"));
+        assert_eq!(controls.requested.as_deref(), Some("android"));
+        assert_eq!(controls.check_token.as_deref(), Some("abc"));
+    }
+
+    #[test]
+    fn selects_endpoint_and_override_modes() {
+        let song = route("song.url");
+        assert_eq!(select_mode(song, None).unwrap(), RequestTokenMode::None);
+        assert_eq!(
+            select_mode(song, Some("random")).unwrap(),
+            RequestTokenMode::Random
+        );
+        assert!(select_mode(song, Some("bogus")).is_err());
+
+        let comment = route("comment.add");
+        assert_eq!(
+            select_mode(comment, None).unwrap(),
+            RequestTokenMode::Android
+        );
+        assert_eq!(
+            select_mode(comment, Some("none")).unwrap(),
+            RequestTokenMode::None
+        );
     }
 
     #[test]

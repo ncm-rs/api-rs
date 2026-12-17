@@ -193,7 +193,7 @@ async fn csv_params_are_joined() {
         "http://127.0.0.1:9/eapi/song/enhance/player/url"
     );
     let payload = eapi_payload(&captured[0].body);
-    assert_eq!(payload["id"], "1,2,3");
+    assert_eq!(payload["ids"], "[1,2,3]");
     assert_eq!(payload["br"], 320000);
 }
 
@@ -324,7 +324,8 @@ async fn comment_add_combines_the_resource_type_and_id_before_sealing() {
         payload,
         serde_json::json!({
             "threadId": "R_SO_4_33894312", "content": "hello",
-            "resourceType": "0", "expressionPicId": "-1", "bubbleId": "-1"
+            "resourceType": "0", "expressionPicId": "-1", "bubbleId": "-1",
+            "checkToken": "test-token"
         })
     );
 }
@@ -531,20 +532,23 @@ async fn anti_cheat_endpoint_requires_a_provider() {
 struct StaticToken;
 
 #[cfg(feature = "api-comment")]
-impl ncm_core::AntiCheatProvider for StaticToken {
-    fn token(&self, _kind: ncm_core::AntiCheat) -> Result<String, ncm_core::Error> {
-        Ok("provider-token".into())
+impl ncm_core::CheckTokenStore for StaticToken {
+    fn token<'a>(
+        &'a self,
+        _kind: ncm_core::AntiCheat,
+    ) -> ncm_core::BoxFuture<'a, Result<Option<String>, ncm_core::Error>> {
+        Box::pin(async { Ok(Some("provider-token".into())) })
     }
 }
 
 #[cfg(feature = "api-comment")]
 #[tokio::test]
-async fn anti_cheat_provider_injects_header() {
+async fn check_token_store_injects_header() {
     let (log, transport) = capture(r#"{"code":200,"data":{}}"#);
     let core = ncm_core::Client::builder()
         .base_url("http://127.0.0.1:9")
         .transport(transport)
-        .anti_cheat_provider(StaticToken)
+        .check_token_store(StaticToken)
         .build();
     let client = Client::from_core(core);
     let mut session = session();
@@ -563,4 +567,144 @@ async fn anti_cheat_provider_injects_header() {
         log.lock().unwrap()[0].headers["X-antiCheatToken"],
         "provider-token"
     );
+}
+
+#[cfg(feature = "api-comment")]
+#[tokio::test]
+async fn fixed_policy_goes_to_body_and_header() {
+    let (log, transport) = capture(r#"{"code":200,"data":{}}"#);
+    let core = ncm_core::Client::builder()
+        .base_url("http://127.0.0.1:9")
+        .transport(transport)
+        .build();
+    let client = Client::from_core(core);
+    let mut session = session();
+
+    let _ = client
+        .comment_add()
+        .resource_type(0u64)
+        .resource_id("1")
+        .content("x")
+        .anticheat(ncm_core::CheckTokenPolicy::Fixed("fixed-token".into()))
+        .envelope(EnvelopeId::Eapi)
+        .execute(&mut session)
+        .await
+        .unwrap();
+
+    let log = log.lock().unwrap();
+    assert_eq!(log[0].headers["X-antiCheatToken"], "fixed-token");
+    assert_eq!(eapi_payload(&log[0].body)["checkToken"], "fixed-token");
+}
+
+#[cfg(feature = "api-comment")]
+#[tokio::test]
+async fn per_call_policy_overrides_and_reaches_body() {
+    let (log, transport) = capture(r#"{"code":200,"data":{}}"#);
+    let client = client(transport);
+    let mut session = session();
+
+    let _ = client
+        .comment_add()
+        .resource_type(0u64)
+        .resource_id("1")
+        .content("x")
+        .anticheat(ncm_core::CheckTokenPolicy::Fixed("call-token".into()))
+        .envelope(EnvelopeId::Eapi)
+        .execute(&mut session)
+        .await
+        .unwrap();
+
+    let log = log.lock().unwrap();
+    assert_eq!(log[0].headers["X-antiCheatToken"], "call-token");
+    assert_eq!(eapi_payload(&log[0].body)["checkToken"], "call-token");
+}
+
+#[cfg(feature = "api-comment")]
+#[tokio::test]
+async fn none_policy_suppresses_required_token() {
+    let (log, transport) = capture(r#"{"code":200,"data":{}}"#);
+    let core = ncm_core::Client::builder()
+        .base_url("http://127.0.0.1:9")
+        .transport(transport)
+        .check_token_store(StaticToken)
+        .build();
+    let client = Client::from_core(core);
+    let mut session = session();
+
+    let _ = client
+        .comment_add()
+        .resource_type(0u64)
+        .resource_id("1")
+        .content("x")
+        .anticheat(ncm_core::CheckTokenPolicy::None)
+        .envelope(EnvelopeId::Eapi)
+        .execute(&mut session)
+        .await
+        .unwrap();
+
+    let log = log.lock().unwrap();
+    assert!(!log[0].headers.contains_key("X-antiCheatToken"));
+    assert!(eapi_payload(&log[0].body).get("checkToken").is_none());
+}
+
+#[cfg(feature = "api-comment")]
+#[tokio::test]
+async fn random_policy_is_stable_per_client() {
+    let (log, transport) = capture(r#"{"code":200,"data":{}}"#);
+    let client = client(transport);
+    let mut session = session();
+
+    for _ in 0..2 {
+        let _ = client
+            .comment_add()
+            .resource_type(0u64)
+            .resource_id("1")
+            .content("x")
+            .anticheat(ncm_core::CheckTokenPolicy::Random)
+            .envelope(EnvelopeId::Eapi)
+            .execute(&mut session)
+            .await
+            .unwrap();
+    }
+
+    let log = log.lock().unwrap();
+    let first = log[0].headers["X-antiCheatToken"].to_str().unwrap();
+    let second = log[1].headers["X-antiCheatToken"].to_str().unwrap();
+    assert_eq!(first, second);
+    assert_eq!(first.len(), 64);
+    assert!(first.bytes().all(|byte| byte.is_ascii_hexdigit()));
+}
+
+#[cfg(feature = "api-comment")]
+#[tokio::test]
+async fn web_policy_strips_app_device_cookies() {
+    let (log, transport) = capture(r#"{"code":200,"data":{}}"#);
+    let core = ncm_core::Client::builder()
+        .base_url("http://127.0.0.1:9")
+        .transport(transport)
+        .check_token_store(StaticToken)
+        .build();
+    let client = Client::from_core(core);
+    let mut session = session();
+    session.set_cookie("deviceId", "app-device");
+    session.set_cookie("os", "android");
+    session.set_cookie("channel", "netease");
+
+    let _ = client
+        .comment_add()
+        .resource_type(0u64)
+        .resource_id("1")
+        .content("x")
+        .anticheat(ncm_core::CheckTokenPolicy::Web)
+        .envelope(EnvelopeId::Eapi)
+        .execute(&mut session)
+        .await
+        .unwrap();
+
+    let log = log.lock().unwrap();
+    let cookie = log[0].headers[http::header::COOKIE].to_str().unwrap();
+    for name in ["deviceId=", "os=", "channel="] {
+        assert!(!cookie.contains(name), "unexpected {name} in {cookie}");
+    }
+    assert!(cookie.contains("__remember_me=true"));
 }

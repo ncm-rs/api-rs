@@ -1143,6 +1143,7 @@ dependencies = [
 name = "ncm-core"
 version = "0.1.0"
 dependencies = [
+ "aes",
  "async-lock",
  "base64 0.22.1",
  "bytes",
@@ -1150,9 +1151,11 @@ dependencies = [
  "hex",
  "http",
  "httpdate",
+ "md-5",
  "ncm-crypto",
  "rand 0.8.8",
  "reqwest",
+ "rsa",
  "serde",
  "serde_json",
  "thiserror",
@@ -1207,15 +1210,20 @@ version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
  "bytes",
+ "getrandom 0.2.17",
  "http",
  "ncm-api",
  "ncm-core",
  "ncm-crypto",
+ "rustls",
+ "rustls-pki-types",
  "serde",
  "serde_json",
  "sha2",
  "thiserror",
  "tokio",
+ "tokio-rustls",
+ "webpki-roots",
 ]
 
 [[package]]
@@ -1242,6 +1250,7 @@ dependencies = [
  "http",
  "ncm-api",
  "ncm-core",
+ "ncm-flows",
  "serde_json",
  "tokio",
  "utoipa-scalar",

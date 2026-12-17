@@ -104,7 +104,7 @@ fn base_headers(spec: &CallSpec, ctx: &CallContext<'_>) -> HeaderMap {
         http::header::USER_AGENT,
         HeaderValue::from_str(ctx.profile.user_agent).unwrap_or(HeaderValue::from_static("")),
     );
-    let cookie = if spec.cookie_overrides.is_empty() {
+    let cookie = if spec.cookie_overrides.is_empty() && !spec.strip_app_cookies {
         ctx.session
             .cookie_header_at(ctx.profile, ctx.clock.now_ms())
     } else {
@@ -112,7 +112,11 @@ fn base_headers(spec: &CallSpec, ctx: &CallContext<'_>) -> HeaderMap {
         for (name, value) in &spec.cookie_overrides {
             session.set_cookie(name, value);
         }
-        session.cookie_header_at(ctx.profile, ctx.clock.now_ms())
+        if spec.strip_app_cookies {
+            session.cookie_header_at_without_app_cookies(ctx.profile, ctx.clock.now_ms())
+        } else {
+            session.cookie_header_at(ctx.profile, ctx.clock.now_ms())
+        }
     };
     headers.insert(
         http::header::COOKIE,
@@ -380,6 +384,9 @@ impl Envelope for EapiEnvelope {
             let mut headers = HeaderMap::new();
             let cookie = header
                 .iter()
+                .filter(|(name, _)| {
+                    !spec.strip_app_cookies || !crate::session::is_app_device_cookie(name)
+                })
                 .map(|(name, value)| format!("{name}={}", encode_uri_component(value)))
                 .collect::<Vec<_>>()
                 .join("; ");

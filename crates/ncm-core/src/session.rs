@@ -10,6 +10,24 @@ use crate::error::Error;
 use crate::types::{Clock, Profile, Rng, SystemClock};
 
 const IDENTITY_COOKIES: [&str; 2] = ["MUSIC_U", "MUSIC_A"];
+const APP_DEVICE_COOKIE_KEYS: [&str; 12] = [
+    "deviceId",
+    "sDeviceId",
+    "os",
+    "osver",
+    "appver",
+    "versioncode",
+    "mobilename",
+    "buildver",
+    "resolution",
+    "screenType",
+    "brand",
+    "channel",
+];
+
+pub(crate) fn is_app_device_cookie(name: &str) -> bool {
+    APP_DEVICE_COOKIE_KEYS.contains(&name)
+}
 
 /// Everything identity-related that survives across calls.
 ///
@@ -305,6 +323,23 @@ impl Session {
     }
 
     pub(crate) fn cookie_header_at(&self, profile: &Profile, now_ms: u64) -> String {
+        self.cookie_header_at_with(profile, now_ms, false)
+    }
+
+    pub(crate) fn cookie_header_at_without_app_cookies(
+        &self,
+        profile: &Profile,
+        now_ms: u64,
+    ) -> String {
+        self.cookie_header_at_with(profile, now_ms, true)
+    }
+
+    fn cookie_header_at_with(
+        &self,
+        profile: &Profile,
+        now_ms: u64,
+        strip_app_cookies: bool,
+    ) -> String {
         let mut pairs: Vec<(&str, &str)> = self
             .cookies
             .iter()
@@ -312,18 +347,23 @@ impl Session {
                 name.as_str() != "NMTID"
                     && !self.is_expired(name, now_ms)
                     && !(value.is_empty() && clears_on_empty(name))
+                    && !(strip_app_cookies && APP_DEVICE_COOKIE_KEYS.contains(&name.as_str()))
             })
             .map(|(name, value)| (name.as_str(), value.as_str()))
             .collect();
 
-        let defaults = [
-            ("__remember_me", "true"),
-            ("os", profile.os),
-            ("appver", profile.appver),
-            ("channel", profile.channel),
-            ("deviceId", self.device_id.as_str()),
-        ];
-        for (name, value) in defaults {
+        let defaults: &[(&str, &str)] = if strip_app_cookies {
+            &[("__remember_me", "true")]
+        } else {
+            &[
+                ("__remember_me", "true"),
+                ("os", profile.os),
+                ("appver", profile.appver),
+                ("channel", profile.channel),
+                ("deviceId", self.device_id.as_str()),
+            ]
+        };
+        for (name, value) in defaults.iter().copied() {
             if !pairs.iter().any(|(cookie, _)| *cookie == name) {
                 pairs.push((name, value));
             }
@@ -611,5 +651,27 @@ mod tests {
         assert_eq!(header.matches("NMTID=").count(), 1);
         assert!(header.contains("NMTID=current"));
         assert!(!header.contains("MUSIC_U="));
+    }
+
+    #[test]
+    fn web_cookie_header_drops_app_device_fields() {
+        let mut session = Session::new("device");
+        session.set_cookie("MUSIC_U", "account");
+        for (name, value) in [
+            ("deviceId", "app-device"),
+            ("os", "android"),
+            ("appver", "9.9.9"),
+            ("channel", "netease"),
+            ("brand", "brand"),
+        ] {
+            session.set_cookie(name, value);
+        }
+        let now = 1_700_000_000_000;
+        let header = session.cookie_header_at_without_app_cookies(&Profile::pc(), now);
+        assert!(header.contains("MUSIC_U=account"));
+        assert!(header.contains("__remember_me=true"));
+        for name in ["deviceId=", "os=", "appver=", "channel=", "brand="] {
+            assert!(!header.contains(name), "unexpected {name} in {header}");
+        }
     }
 }

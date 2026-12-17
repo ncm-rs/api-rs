@@ -64,7 +64,7 @@ HTML 注释内的 TOML fence 只放 bullet 表达不了的信息：
 | `cookie_overrides_when` | 按必填字符串或枚举参数覆盖本次请求的 Cookie 字段 |
 | `host` | 省略时使用信封的默认主机。`clientlog` 使用经典行为日志主机，`clientlog3` 使用二进制日志上传主机，均可通过 profile 配置 |
 | `auth` | `anonymous` / `authenticated` / `unknown`，省略为 `unknown` |
-| `anti_cheat` | `v2` / `v3`，没有就省略 |
+| `anti_cheat` | `web` / `android`，没有就省略 |
 | `idempotent` | 写操作设 `false`。生成的调用默认 `true`，只有幂等调用会在学到不同的 NMTID 后重试一次 |
 | `http.route` | 本地 HTTP 服务暴露的路由；没有时回落到上游 `path` |
 | `http.method` | 本地 HTTP 方法；没有时回落到上游 `method`。GET 与 POST 不互认 |

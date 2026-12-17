@@ -3,7 +3,7 @@
 尚未实现的能力：
 
 - 登录流程（二维码、手机号/邮箱）
-- 易盾 v3 provider；v2 需要宿主注入
+- 易盾 Web r=1 / Android r=5 provider；`Random` 仅用于只判非空的接口
 - 媒体上传 / NOS 直传
 - HTTP server 的完整错误映射、认证与管理接口
 - FFI facade 由文档生成；Kotlin/Swift 绑定的 CI

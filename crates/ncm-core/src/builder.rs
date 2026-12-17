@@ -10,7 +10,8 @@ use crate::error::Error;
 use crate::session::Session;
 use crate::session_store::SessionStore;
 use crate::types::{
-    AntiCheat, CallSpec, DecodeKind, EnvelopeId, Platform, RequestHost, RequestParams,
+    AntiCheat, CallSpec, CheckTokenPolicy, DecodeKind, EnvelopeId, Platform, RequestHost,
+    RequestParams,
 };
 
 /// Base trait implemented by every completed generated builder.
@@ -94,6 +95,14 @@ pub trait RequestBuilder: Sized {
         self
     }
 
+    /// Choose the check-token policy for this call. Defaults to `Auto`.
+    fn anticheat(self, policy: CheckTokenPolicy) -> CheckTokenBuilder<Self> {
+        CheckTokenBuilder {
+            inner: self,
+            policy,
+        }
+    }
+
     /// Lower to the transport-independent call description. Pure: no I/O and no
     /// session mutation.
     fn prepare(&self) -> Result<CallSpec, Error> {
@@ -111,9 +120,11 @@ pub trait RequestBuilder: Sized {
             host: Self::HOST,
             params: self.params().encode()?,
             cookie_overrides: Default::default(),
+            strip_app_cookies: false,
             headers: self.extra_headers_ref().clone(),
             decode: Self::DECODE,
             anti_cheat: Self::ANTI_CHEAT,
+            check_token_policy: None,
             idempotent: Self::IDEMPOTENT,
         };
         self.apply_spec_overrides(&mut spec)?;
@@ -200,6 +211,88 @@ pub trait RequestBuilder: Sized {
             Self::postprocess_response(self.params(), &mut response);
             Ok(response)
         }
+    }
+}
+
+/// A completed builder with a per-call check-token policy attached.
+///
+/// Endpoint-specific setters must be called before this wrapper; `RequestBuilder`
+/// methods such as `envelope`, `header_str`, and `execute` remain available.
+pub struct CheckTokenBuilder<B> {
+    inner: B,
+    policy: CheckTokenPolicy,
+}
+
+impl<B: RequestBuilder> RequestBuilder for CheckTokenBuilder<B> {
+    type Params = B::Params;
+    type Response = B::Response;
+
+    const LABEL: &'static str = B::LABEL;
+    const PATH: &'static str = B::PATH;
+    const METHOD: http::Method = B::METHOD;
+    const ENVELOPE: EnvelopeId = B::ENVELOPE;
+    const PLATFORM: Platform = B::PLATFORM;
+    const HOST: RequestHost = B::HOST;
+    const DECODE: DecodeKind = B::DECODE;
+    const ANTI_CHEAT: AntiCheat = B::ANTI_CHEAT;
+    const IDEMPOTENT: bool = B::IDEMPOTENT;
+
+    fn params(&self) -> &Self::Params {
+        self.inner.params()
+    }
+
+    fn params_mut(&mut self) -> &mut Self::Params {
+        self.inner.params_mut()
+    }
+
+    fn envelope_override(&mut self) -> &mut Option<EnvelopeRef> {
+        self.inner.envelope_override()
+    }
+
+    fn envelope_ref(&self) -> &Option<EnvelopeRef> {
+        self.inner.envelope_ref()
+    }
+
+    fn extra_headers(&mut self) -> &mut HeaderMap {
+        self.inner.extra_headers()
+    }
+
+    fn extra_headers_ref(&self) -> &HeaderMap {
+        self.inner.extra_headers_ref()
+    }
+
+    fn client(&self) -> &ClientHandle {
+        self.inner.client()
+    }
+
+    fn label(&self) -> &'static str {
+        self.inner.label()
+    }
+
+    fn platform(&self) -> Platform {
+        self.inner.platform()
+    }
+
+    fn decode(&self) -> DecodeKind {
+        self.inner.decode()
+    }
+
+    fn anti_cheat(&self) -> AntiCheat {
+        self.inner.anti_cheat()
+    }
+
+    fn validate(&self) -> Result<(), Error> {
+        self.inner.validate()
+    }
+
+    fn postprocess_response(params: &Self::Params, response: &mut ApiResponse<Self::Response>) {
+        B::postprocess_response(params, response);
+    }
+
+    fn prepare(&self) -> Result<CallSpec, Error> {
+        let mut spec = self.inner.prepare()?;
+        spec.check_token_policy = Some(Box::new(self.policy.clone()));
+        Ok(spec)
     }
 }
 

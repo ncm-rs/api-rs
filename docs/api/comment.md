@@ -9,7 +9,7 @@ path = "/api/resource/comments/add"
 envelope = "xeapi"
 platforms = ["android"]
 auth = "authenticated"
-anti_cheat = "v3"
+anti_cheat = "android"
 idempotent = false
 http.route = "/comment/add"
 
@@ -34,7 +34,7 @@ prefixes = ["R_SO_4_", "R_MV_5_", "A_PL_0_", "R_AL_3_", "A_DJ_1_", "R_VI_62_", "
 
 **Returns** `Promise<unknown>`
 
-发送评论需要登录态和易盾 v3 token。`code = 200` 表示发送成功。响应只含 `{"code":200}` 时，Rust 的 `into_optional_result()` 返回 `Ok(None)`，FFI 返回 JSON 文本 `null`。
+发送评论需要登录态和易盾 Android token（`r=5`）。`code = 200` 表示发送成功。响应只含 `{"code":200}` 时，Rust 的 `into_optional_result()` 返回 `Ok(None)`，FFI 返回 JSON 文本 `null`。
 有业务数据时，优先返回 `data`，其次返回 `result`。两者都省略时，顶层业务字段作为一个对象返回。业务码为 `301` 时需要重新登录。
 
 ## `comment.default.text()`

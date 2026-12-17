@@ -6,6 +6,7 @@ use serde_json::Value;
 
 use crate::envelope::EnvelopeRef;
 use crate::error::Error;
+use crate::transport::BoxFuture;
 
 /// Ordered wire fields supplied to an envelope.
 ///
@@ -110,36 +111,58 @@ impl DecodeKind {
     }
 }
 
-/// NetEase anti-cheat (易盾) requirement for one endpoint. The token is fetched
-/// per request; v2 and v3 have completely different acquisition mechanisms.
+/// Which check-token channel an endpoint needs. The token source is chosen
+/// per call by [`CheckTokenPolicy`]; this only describes the wire contract.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AntiCheat {
+pub enum CheckToken {
     None,
-    V2,
-    V3,
+    /// Web `r=1` token, generated from a WEB_DID (`d`).
+    Web,
+    /// Android `r=5` (v4) token, built from a `dt` supplied by the store.
+    Android,
 }
 
-impl AntiCheat {
+impl CheckToken {
     pub const fn as_str(self) -> &'static str {
         match self {
-            AntiCheat::None => "none",
-            AntiCheat::V2 => "v2",
-            AntiCheat::V3 => "v3",
+            CheckToken::None => "none",
+            CheckToken::Web => "web",
+            CheckToken::Android => "android",
         }
     }
 
     pub fn parse(raw: &str) -> Option<Self> {
         match raw {
-            "none" | "" => Some(AntiCheat::None),
-            "v2" => Some(AntiCheat::V2),
-            "v3" => Some(AntiCheat::V3),
+            "none" | "" => Some(CheckToken::None),
+            "web" => Some(CheckToken::Web),
+            "android" => Some(CheckToken::Android),
             _ => None,
         }
     }
 
     pub const fn is_required(self) -> bool {
-        !matches!(self, AntiCheat::None)
+        !matches!(self, CheckToken::None)
     }
+}
+
+/// Backwards-compatible name used by generated code.
+pub type AntiCheat = CheckToken;
+
+/// Per-call check-token behavior.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CheckTokenPolicy {
+    /// Use the endpoint's `anti_cheat` metadata.
+    Auto,
+    /// Never send a check token.
+    None,
+    /// Request a web token from the store, even for an Android endpoint.
+    Web,
+    /// Request an Android token from the store, even for a web endpoint.
+    Android,
+    /// Send a stable per-client placeholder token.
+    Random,
+    /// Send this exact token without consulting the store.
+    Fixed(String),
 }
 
 /// Select the destination independently of the envelope and client fingerprint.
@@ -181,9 +204,12 @@ pub struct CallSpec {
     pub params: ParamsMap,
     /// Per-call cookie values merged over the session cookie without changing it.
     pub cookie_overrides: BTreeMap<String, String>,
+    /// Drop App device cookies and their profile defaults from the Cookie header.
+    pub strip_app_cookies: bool,
     pub headers: HeaderMap,
     pub decode: DecodeKind,
     pub anti_cheat: AntiCheat,
+    pub check_token_policy: Option<Box<CheckTokenPolicy>>,
     /// Safe to retry without changing observable behavior.
     pub idempotent: bool,
 }
@@ -410,9 +436,11 @@ impl Rng for OsRngImpl {
     }
 }
 
-/// Supplies 易盾 tokens. v3 is plain HTTP and can be implemented by the crate;
-/// v2 needs a browser JS runtime, so it must be supplied by the host (also the
-/// natural UniFFI foreign-trait case).
-pub trait AntiCheatProvider: Send + Sync {
-    fn token(&self, kind: AntiCheat) -> Result<String, Error>;
+/// Supplies check tokens for endpoints that use the store.
+///
+/// Implement this to cache `d`/`dt`, register devices, or return prebuilt
+/// tokens. `kind` is only [`CheckToken::Web`] or [`CheckToken::Android`].
+pub trait CheckTokenStore: Send + Sync {
+    /// `Ok(None)` deliberately sends no token; `Err` aborts the request.
+    fn token<'a>(&'a self, kind: CheckToken) -> BoxFuture<'a, Result<Option<String>, Error>>;
 }

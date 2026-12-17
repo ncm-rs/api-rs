@@ -8,6 +8,7 @@ description = "NCM business operations and credential updates over generated req
 
 [features]
 default = ["reqwest-transport"]
+web-checktoken = ["dep:tokio", "dep:tokio-rustls", "dep:rustls", "dep:rustls-pki-types", "dep:webpki-roots", "dep:getrandom"]
 reqwest-transport = ["ncm-api/reqwest-transport"]
 
 [dependencies]
@@ -18,6 +19,13 @@ serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 http.workspace = true
+
+tokio = { version = "1", features = ["net", "io-util", "time"], optional = true }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring"], optional = true }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"], optional = true }
+rustls-pki-types = { version = "1", optional = true }
+webpki-roots = { version = "1", optional = true }
+getrandom = { version = "0.2", optional = true }
 
 [dev-dependencies]
 sha2 = "0.10"

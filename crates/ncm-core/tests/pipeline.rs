@@ -7,13 +7,13 @@ use std::task::{Context, Waker};
 use bytes::Bytes;
 use http::{HeaderMap, HeaderValue, Response, StatusCode};
 use ncm_core::{
-    AntiCheat, ApiResponse, BoxFuture, CallSpec, Client, Clock, DecodeKind, EnvelopeId,
-    EnvelopeRef, Error, MockTransport, ParamsMap, RequestParams, Rng, Session, SessionStore,
-    Transport, TransportError,
+    AntiCheat, ApiResponse, BoxFuture, CallSpec, CheckTokenStore, Client, Clock, DecodeKind,
+    EnvelopeId, EnvelopeRef, Error, MockTransport, ParamsMap, RequestParams, Rng, Session,
+    SessionStore, Transport, TransportError,
 };
 use ncm_crypto::{EAPI_KEY, XeapiServerKey, aes128_ecb_encrypt, eapi_decrypt};
 use serde_json::{Value, json};
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::{Notify, mpsc, oneshot};
 
 #[derive(Debug)]
 struct FixedClock(u64);
@@ -74,9 +74,11 @@ fn spec(path: &str, envelope: EnvelopeId, params: &[(&str, &str)]) -> CallSpec {
             .map(|(k, v)| ((*k).to_string(), (*v).into()))
             .collect(),
         cookie_overrides: Default::default(),
+        strip_app_cookies: false,
         headers: HeaderMap::new(),
         decode: DecodeKind::Json,
         anti_cheat: AntiCheat::None,
+        check_token_policy: None,
         idempotent: true,
     }
 }
@@ -202,6 +204,86 @@ async fn osx_eapi_uses_imported_login_fields_and_respects_an_explicit_user_agent
         assert_eq!(payload["header"]["deviceId"], "login+device");
         assert_eq!(payload["header"]["MUSIC_U"], "token+1=/");
     }
+}
+
+#[tokio::test]
+async fn osx_eapi_web_cookie_shape_drops_app_device_fields() {
+    use http::header;
+    use ncm_core::{Platform, Profile, RequestHost};
+
+    let mut profile = Profile::osx();
+    profile.clientlog_host = "https://classic.invalid".into();
+    let mut session = session();
+    session.set_cookie("MUSIC_U", "token");
+    session.set_cookie("deviceId", "app-device");
+    session.set_cookie("appver", "9.9.9");
+    session.set_cookie("os", "android");
+    let (captured, transport) = capture();
+    let client = Client::builder()
+        .profile(profile)
+        .transport(transport)
+        .build();
+    let mut call = spec("/api/feedback/weblog", EnvelopeId::Eapi, &[("logs", "[]")]);
+    call.platform = Some(Platform::Osx);
+    call.host = RequestHost::ClientLog;
+    call.strip_app_cookies = true;
+    call.idempotent = false;
+    client.handle().send(&mut session, call).await.unwrap();
+
+    let captured = captured.lock().unwrap();
+    let cookie = captured[0].headers[header::COOKIE].to_str().unwrap();
+    for field in ["deviceId=", "appver=", "os="] {
+        assert!(!cookie.contains(field), "unexpected {field} in {cookie}");
+    }
+    assert!(cookie.contains("MUSIC_U=token"));
+}
+
+struct SlowTokenStore {
+    started: Arc<Notify>,
+    release: Arc<Notify>,
+}
+
+impl CheckTokenStore for SlowTokenStore {
+    fn token<'a>(&'a self, _kind: AntiCheat) -> BoxFuture<'a, Result<Option<String>, Error>> {
+        Box::pin(async move {
+            self.started.notify_one();
+            self.release.notified().await;
+            Ok(Some("late-token".into()))
+        })
+    }
+}
+
+#[tokio::test]
+async fn token_store_wait_does_not_send_after_session_replacement() {
+    let started = Arc::new(Notify::new());
+    let release = Arc::new(Notify::new());
+    let (captured, transport) = capture();
+    let client = Client::builder()
+        .base_url("http://127.0.0.1:9")
+        .transport(transport)
+        .check_token_store(SlowTokenStore {
+            started: started.clone(),
+            release: release.clone(),
+        })
+        .build();
+    let store = SessionStore::new(session());
+    let store_for_task = store.clone();
+    let mut call = spec("/api/comment/add", EnvelopeId::Eapi, &[("x", "y")]);
+    call.anti_cheat = AntiCheat::Android;
+    let pending = tokio::spawn(async move {
+        client
+            .handle()
+            .send_store(&store_for_task, call)
+            .await
+            .map(|_| ())
+    });
+
+    started.notified().await;
+    store.replace(session());
+    release.notify_one();
+    let result = pending.await.unwrap();
+    assert!(matches!(result, Err(Error::SessionChanged)));
+    assert!(captured.lock().unwrap().is_empty());
 }
 
 const WIRE_SESSION_KEY: [u8; 16] = [8; 16];

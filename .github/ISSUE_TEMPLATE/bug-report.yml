@@ -1,0 +1,18 @@
+name: Bug report
+description: Report a problem with the project
+labels: ["kind/bug", "bridge/received"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: 你遇到了什么问题？
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: 复现步骤、预期行为、实际行为。
+    validations:
+      required: true
